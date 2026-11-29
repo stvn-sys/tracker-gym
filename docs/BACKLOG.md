@@ -6,7 +6,7 @@
 
 ## Done in 1.7.0
 kg/lb per exercise with starting weight in Progression; rep range type fields only (4/8
-placeholders); live rest countdown notification (notifee); shorter ⋯ menu labels;
+placeholders); live rest countdown notification (local module modules/rest-countdown; 1.7.0 used notifee, which crashed on start); shorter ⋯ menu labels;
 supersets in log and share; Discord code block share format; machine series per Pin/Plate.
 
 ## Done in 1.6.0

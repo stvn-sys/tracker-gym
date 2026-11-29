@@ -1,30 +1,19 @@
 /**
  * Rest timer on the lock screen: an ongoing notification with a live countdown
- * ("1:39 left", Android chronometer via notifee) plus a scheduled "Rest over" alert,
+ * ("1:39 left", Android chronometer via a small local module in modules/rest-countdown) plus a scheduled "Rest over" alert,
  * so the app can be closed between sets. Skip / +30 s buttons on the countdown.
  */
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { ensureNotificationPermission } from './Reminders';
 
-type Notifee = typeof import('@notifee/react-native');
-// Loaded lazily: the native module only exists in the Android app.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const nf = (): Notifee | null => { try { return Platform.OS === 'android' ? require('@notifee/react-native') as Notifee : null; } catch { return null; } };
+import RestCountdown from '../../modules/rest-countdown';
+
 const actionListeners = new Set<(a: 'skip' | 'add30') => void>();
-const emit = (id: string | undefined) => {
-  const a = id === 'rest-skip' ? 'skip' : id === 'rest-add30' ? 'add30' : null;
-  if (a) actionListeners.forEach((l) => l(a));
-};
-// Button presses arrive as foreground or background events (app open or not).
-(() => {
-  const m = nf();
-  if (!m) return;
-  try {
-    m.default.onForegroundEvent(({ detail }) => emit(detail.pressAction?.id));
-    m.default.onBackgroundEvent(async ({ detail }) => emit(detail.pressAction?.id));
-  } catch { /* not available */ }
-})();
+// Skip / +30 s on the countdown notification.
+try {
+  RestCountdown?.addListener('onAction', (e) => actionListeners.forEach((l) => l(e.action)));
+} catch { /* module unavailable */ }
 
 export const REST_IDS = ['rest-now', 'rest-end'];
 let channelReady = false;
@@ -47,23 +36,8 @@ export async function showRest(endsAt: number, exercise: string, alert: { sound:
       categoryReady = true;
     }
     await clearRest();
-    const m = nf();
-    if (m) {
-      const channelId = await m.default.createChannel({ id: 'rest-countdown', name: 'Rest timer (countdown)', importance: m.AndroidImportance.LOW });
-      await m.default.displayNotification({
-        id: 'rest-now',
-        title: 'Resting',
-        body: `Next: ${exercise}`,
-        android: {
-          channelId, ongoing: true, onlyAlertOnce: true, autoCancel: false,
-          showChronometer: true, chronometerDirection: 'down', timestamp: endsAt,
-          pressAction: { id: 'default' },
-          actions: [
-            { title: 'Skip rest', pressAction: { id: 'rest-skip' } },
-            { title: '+30 s', pressAction: { id: 'rest-add30' } },
-          ],
-        },
-      });
+    if (RestCountdown) {
+      RestCountdown.show(endsAt, 'Resting', `Next: ${exercise}`);
     } else {
       const until = new Date(endsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       await Notifications.scheduleNotificationAsync({
@@ -84,7 +58,7 @@ export async function showRest(endsAt: number, exercise: string, alert: { sound:
 export async function clearRest() {
   if (Platform.OS === 'web') return;
   try {
-    await nf()?.default.cancelNotification('rest-now');
+    try { RestCountdown?.cancel(); } catch { /* ignore */ }
     for (const id of REST_IDS) {
       await Notifications.cancelScheduledNotificationAsync(id);
       await Notifications.dismissNotificationAsync(id);
