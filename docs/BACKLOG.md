@@ -8,7 +8,13 @@
   (9.07 kg). Consider showing the machine's lb value next to the kg value in the
   workout so the pin number is easy to find.
 - Rep range in the exercise editor: remove the preset chips (3–5, 8–12, …); keep only the
-  two type fields. Empty boxes on existing exercises show 8 / 12 placeholders.
+  two type fields. Empty boxes show 4 / 8 as example placeholders.
+
+## Rest notification countdown
+- Lock-screen rest notification shows time left counting down ("1:39 left") instead of
+  "Resting until 12:34:32". expo-notifications can't do a live countdown, so use a
+  library with an Android countdown chronometer (e.g. notifee: showChronometer +
+  chronometerDirection 'down' + timestamp = rest end), keeping Skip / +30 s.
 
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
