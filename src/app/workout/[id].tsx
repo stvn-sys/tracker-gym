@@ -8,7 +8,9 @@ import { restAlert } from '../../components/alerts';
 import { showAlert } from '../../components/Dialog';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { estimateFromItems } from '../../components/fitness/WorkoutChips';
+import { setLiveRest } from '../../components/liveRest';
 import { clearRest, onRestAction, showRest } from '../../components/restNotify';
+import { PlateLoader, usesPlates } from '../../components/PlateLoader';
 import { NumPad, RIR_COLORS } from '../../components/NumPad';
 import { usePrefs } from '../../components/Prefs';
 import { useProfile } from '../../components/ProfileContext';
@@ -16,14 +18,13 @@ import { SwipeRow } from '../../components/SwipeRow';
 import { useKeyboardHeight } from '../../components/useKeyboardHeight';
 import { Button, inputStyle, styles } from '../../components/ui';
 import { equipmentLines, loadMode, type LoadMode } from '../../data/equipment';
-import { barWeightKg, PLATES_KG, PLATES_LBS, platesPerSide } from '../../domain/plates';
 import { formatWeight, fromDisplay, toDisplay } from '../../domain/units';
 import { formatDuration } from '../../domain/workout';
 import { mixHex } from '../../domain/volume';
 import { listBrands, type Brand } from '../../repo/brands';
 import { setExerciseNotes } from '../../repo/exercises';
 import {
-  addExerciseToWorkout, addSet, addWarmups, deleteSet, discardWorkout, finishWorkout, getWorkout,
+  addExerciseToWorkout, addSet, reorderWorkoutExercises, addWarmups, deleteSet, discardWorkout, finishWorkout, getWorkout,
   linkSuperset, removeWorkoutExercise, setExerciseNote, swapExercise, unlinkSuperset, updateRoutineFromWorkout, updateSet,
   type WorkoutDetail, type WorkoutExercise, type WorkoutSet,
 } from '../../repo/workouts';
@@ -57,6 +58,8 @@ export default function ActiveWorkout() {
   const [w, setW] = useState<WorkoutDetail | null>(null);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [page, setPage] = useState(0);
+  // Exercise ids being reordered (modal open), null = closed.
+  const [reorder, setReorder] = useState<string[] | null>(null);
   const [sel, setSel] = useState<{ setId: string; field: Field } | null>(null);
   const [draft, setDraft] = useState({ text: '', fresh: true });
   const [picker, setPicker] = useState<{ kind: 'swap' | 'add'; we?: WorkoutExercise } | null>(null);
@@ -84,6 +87,7 @@ export default function ActiveWorkout() {
   }, []);
 
   const restLeft = rest ? Math.max(0, rest.endsAt - nowMs) : 0;
+  useEffect(() => { setLiveRest(rest?.endsAt ?? null); }, [rest]);
   // Buttons on the lock-screen rest notification.
   const restRef = useRef(rest);
   const prefsRef = useRef(prefs);
@@ -221,10 +225,10 @@ export default function ActiveWorkout() {
 
   const finish = () => {
     const done = w.exercises.some((e) => e.sets.some((s) => s.completedAt));
-    const discard = { text: 'Discard', style: 'destructive' as const, onPress: async () => { clearRest(); await discardWorkout(db, w.id); router.back(); } };
+    const discard = { text: 'Discard', style: 'destructive' as const, onPress: async () => { clearRest(); setLiveRest(null); await discardWorkout(db, w.id); router.back(); } };
     const save = async (updateRoutine: boolean) => {
       if (updateRoutine) await updateRoutineFromWorkout(db, w.id);
-      clearRest();
+      clearRest(); setLiveRest(null);
       await finishWorkout(db, w.id);
       router.replace({ pathname: '/history/[id]', params: { id: w.id } });
     };
@@ -250,17 +254,6 @@ export default function ActiveWorkout() {
       ]
     : [];
 
-  const plateText = (() => {
-    if (!selWe || sel?.field !== 'weight' || (selWe.exercise.equipment !== 'barbell' && selWe.exercise.equipment !== 'smith') || selectedSet?.weightKg == null) return null;
-    const r2 = (n: number) => Math.round(n * 100) / 100;
-    const bar = r2(toDisplay(selWe.exercise.startWeightKg ?? barWeightKg(selWe.exercise.barType), unit));
-    const total = r2(toDisplay(selectedSet.weightKg, unit));
-    if (bar === 0) return null;
-    const r = platesPerSide(total, bar, unit === 'kg' ? PLATES_KG : PLATES_LBS);
-    if (!r) return `Below the empty bar (${bar} ${unit})`;
-    const side = r.plates.length ? r.plates.join(' + ') : 'no plates';
-    return `Per side: ${side}${r.rest ? ` (+${r.rest} ${unit} left over)` : ''} · bar ${bar} ${unit}`;
-  })();
 
   // Estimate for the whole workout (all working sets), shown next to the elapsed time.
   const estimate = estimateFromItems(w.exercises.map((e) => ({
@@ -357,27 +350,31 @@ export default function ActiveWorkout() {
                     if (!(await addWarmups(db, we))) showAlert('Enter a working weight first');
                     reload();
                   } },
-                  ...(!prefs.autoRest ? [{ label: 'Rest timer', onPress: () => startRest(restFor(we)) }] : []),
-                  { label: 'Edit', onPress: () => router.push({ pathname: '/exercise/[id]', params: { id: we.exercise.id } }) },
-                  ...((() => {
+                  { label: 'Superset', onPress: () => {
                     const canPrev = prevEx && !(we.supersetId && prevEx.supersetId === we.supersetId);
                     const canNext = nextEx && !(we.supersetId && nextEx.supersetId === we.supersetId);
-                    if (!canPrev && !canNext && !we.supersetId) return [];
-                    return [{ label: 'Superset', onPress: () => showAlert('Superset', `Do ${we.exercise.name} back to back with another exercise.`, [
+                    showAlert('Superset', canPrev || canNext || we.supersetId ? `Do ${we.exercise.name} back to back with another exercise.` : 'Add another exercise first.', [
                       ...(canPrev ? [{ text: `With previous · ${prevEx!.exercise.name}`, onPress: async () => { await linkSuperset(db, prevEx!, we); setPage(pageOf(prevEx!)); reload(); } }] : []),
                       ...(canNext ? [{ text: `With next · ${nextEx!.exercise.name}`, onPress: async () => { await linkSuperset(db, we, nextEx!); reload(); } }] : []),
                       ...(we.supersetId ? [{ text: 'Unlink superset', style: 'destructive' as const, onPress: async () => { await unlinkSuperset(db, we); reload(); } }] : []),
                       { text: 'Cancel', style: 'cancel' as const },
-                    ]) }];
-                  })()),
-                  { label: 'Swap', onPress: () => setPicker({ kind: 'swap', we }) },
-                  { label: we.note || we.exercise.notes ? 'Edit notes' : 'Notes', onPress: () => { setNoteText(we.note ?? ''); setKeepText(we.exercise.notes ?? ''); setNoteFor(we); } },
-                  { label: 'Remove', onPress: () => showAlert(`Remove ${we.exercise.name}?`, undefined, [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'Remove', style: 'destructive', onPress: async () => { setSel(null); await removeWorkoutExercise(db, we.id); reload(); } },
+                    ]);
+                  } },
+                  { label: '⋯', onPress: () => showAlert(we.exercise.name, undefined, [
+                    ...(!prefs.autoRest ? [{ text: 'Start rest timer', onPress: () => startRest(restFor(we)) }] : []),
+                    { text: 'Edit exercise', onPress: () => router.push({ pathname: '/exercise/[id]', params: { id: we.exercise.id } }) },
+                    { text: 'Swap exercise', onPress: () => setPicker({ kind: 'swap', we }) },
+                    { text: we.note || we.exercise.notes ? 'Edit notes' : 'Notes', onPress: () => { setNoteText(we.note ?? ''); setKeepText(we.exercise.notes ?? ''); setNoteFor(we); } },
+                    ...(w.exercises.length > 1 ? [{ text: 'Reorder exercises', onPress: () => setReorder(w.exercises.map((e) => e.id)) }] : []),
+                    { text: 'Remove from workout', style: 'destructive' as const, onPress: () => showAlert(`Remove ${we.exercise.name}?`, undefined, [
+                      { text: 'Cancel', style: 'cancel' },
+                      { text: 'Remove', style: 'destructive', onPress: async () => { setSel(null); await removeWorkoutExercise(db, we.id); reload(); } },
+                    ]) },
+                    { text: 'Cancel', style: 'cancel' as const },
                   ]) },
                 ]}
                 onAddSet={async () => { await addSet(db, we.id); reload(); }}
+                onSetWeight={(setId, kg) => writeSet(setId, { weightKg: kg })}
               />
             );
           })}
@@ -396,14 +393,54 @@ export default function ActiveWorkout() {
         </ScrollView>
       )}
 
-      {plateText && (
-        <View style={{ backgroundColor: colors.surface, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.surfaceAlt }}>
-          <Text style={{ color: colors.text, fontWeight: '700' }}>🏋 {plateText}</Text>
-        </View>
-      )}
       {sel && selectedSet && (
         <NumPad field={sel.field} rir={selectedSet.rir} onKey={onKey} onRir={onRir} onDone={onDone} steps={steps} onStep={onStep} />
       )}
+
+      <Modal visible={reorder != null} transparent animationType="slide" onRequestClose={() => setReorder(null)}>
+        <Pressable style={{ flex: 1, backgroundColor: '#000a' }} onPress={() => setReorder(null)} />
+        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 8, maxHeight: '75%' }}>
+          <Text style={[styles.section, { marginTop: 0 }]}>Reorder exercises</Text>
+          <Text style={styles.dim}>Supersets move together.</Text>
+          <ScrollView contentContainerStyle={{ gap: 6 }}>
+            {reorder && (() => {
+              const byId = new Map(w.exercises.map((e) => [e.id, e]));
+              // Blocks: a superset is one block.
+              const blocks: string[][] = [];
+              for (const rid of reorder) {
+                const e = byId.get(rid)!;
+                const last = blocks[blocks.length - 1];
+                const prev = last && byId.get(last[last.length - 1]);
+                if (last && e.supersetId && prev?.supersetId === e.supersetId) last.push(rid); else blocks.push([rid]);
+              }
+              const move = (i: number, d: -1 | 1) => {
+                const j = i + d; if (j < 0 || j >= blocks.length) return;
+                const nb = [...blocks]; [nb[i], nb[j]] = [nb[j], nb[i]]; setReorder(nb.flat());
+              };
+              return blocks.map((bl, i) => (
+                <View key={bl.join()} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: colors.surfaceAlt }}>
+                  <View style={{ flex: 1 }}>
+                    {bl.map((rid) => <Text key={rid} style={[styles.text, { fontWeight: '700' }]} numberOfLines={1}>{byId.get(rid)!.exercise.name}</Text>)}
+                    {bl.length > 1 && <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800' }}>SUPERSET</Text>}
+                  </View>
+                  <Pressable onPress={() => move(i, -1)} disabled={i === 0} hitSlop={6} style={{ padding: 8, opacity: i === 0 ? 0.3 : 1 }}><Text style={styles.text}>▲</Text></Pressable>
+                  <Pressable onPress={() => move(i, 1)} disabled={i === blocks.length - 1} hitSlop={6} style={{ padding: 8, opacity: i === blocks.length - 1 ? 0.3 : 1 }}><Text style={styles.text}>▼</Text></Pressable>
+                </View>
+              ));
+            })()}
+          </ScrollView>
+          <Button label="Save order" onPress={async () => {
+            const order = reorder!;
+            const current = pages[pageIdx]?.[0]?.id;
+            await reorderWorkoutExercises(db, order);
+            setReorder(null);
+            const next = await getWorkout(db, id);
+            setW(next);
+            // Stay on the exercise you were doing.
+            if (next && current) setPage(Math.max(0, toPages(next.exercises).findIndex((p) => p.some((e) => e.id === current))));
+          }} />
+        </View>
+      </Modal>
 
       <ExercisePicker
         visible={picker !== null}
@@ -456,7 +493,7 @@ function weightText(kg: number | null, mode: LoadMode, unit: 'kg' | 'lbs', withU
   return mode === 'assisted' ? `−${v}` : mode === 'added' ? `+${v}` : v;
 }
 
-function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, actions, onAddSet }: {
+function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, actions, onAddSet, onSetWeight }: {
   we: WorkoutExercise; unit: 'kg' | 'lbs'; meta: string[];
   sel: { setId: string; field: Field } | null;
   onSelect: (s: WorkoutSet, f: Field) => void;
@@ -464,6 +501,7 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
   onDelete: (s: WorkoutSet) => void;
   actions: { label: string; onPress: () => void }[];
   onAddSet: () => void;
+  onSetWeight: (setId: string, kg: number) => void;
 }) {
   const mode = loadMode(we.exercise);
   const working = we.sets.filter((s) => !s.isWarmup);
@@ -537,6 +575,13 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
       <Pressable onPress={onAddSet} style={{ paddingVertical: 12, alignItems: 'center' }}>
         <Text style={{ color: colors.accent, fontWeight: '700' }}>+ Add set</Text>
       </Pressable>
+      {usesPlates(we.exercise) && (() => {
+        // The selected set of this exercise, else the first unfinished working set.
+        const target = we.sets.find((s) => s.id === sel?.setId) ?? we.sets.find((s) => !s.isWarmup && !s.completedAt) ?? we.sets[we.sets.length - 1];
+        if (!target) return null;
+        const n = target.isWarmup ? 'Warm-up' : `Set ${working.indexOf(target) + 1}`;
+        return <PlateLoader exercise={we.exercise} weightKg={target.weightKg} setLabel={n} onChange={(kg) => onSetWeight(target.id, kg)} />;
+      })()}
     </View>
   );
 }

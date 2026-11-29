@@ -32,6 +32,8 @@ export default function WorkoutEditor() {
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [picking, setPicking] = useState(false);
+  // Key of the item being swapped (picker replaces it), null = adding.
+  const [swapKey, setSwapKey] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<number | null>(null);
   // Exercise details are looked up live so names stay right after "Edit exercise".
   const [exercises, setExercises] = useState<Map<string, Exercise>>(new Map());
@@ -180,6 +182,7 @@ export default function WorkoutEditor() {
             {canLinkPrev && <MenuRow label="Superset with previous" onPress={() => { linkWithNext(menuFor! - 1); setMenuFor(null); }} />}
             {canLinkNext && <MenuRow label="Superset with next" onPress={() => { linkWithNext(menuFor!); setMenuFor(null); }} />}
             {menuItem?.supersetId && <MenuRow label="Remove from superset" onPress={() => { unlink(menuFor!); setMenuFor(null); }} />}
+            <MenuRow label="Swap exercise" onPress={() => { setSwapKey(menuItem!.key); setMenuFor(null); setPicking(true); }} />
             <MenuRow label="Edit exercise" onPress={() => { const exId = menuItem!.exerciseId; setMenuFor(null); router.push({ pathname: '/exercise/[id]', params: { id: exId } }); }} />
             <MenuRow label="Remove from workout" danger onPress={() => { const k = menuItem!.key; setItems((l) => tidy(l.filter((x) => x.key !== k))); setMenuFor(null); }} />
             <MenuRow label="Cancel" muted onPress={() => setMenuFor(null)} />
@@ -189,11 +192,17 @@ export default function WorkoutEditor() {
 
       <ExercisePicker
         visible={picking}
-        title="Add exercise"
-        onClose={() => setPicking(false)}
+        title={swapKey ? 'Swap exercise' : 'Add exercise'}
+        onClose={() => { setPicking(false); setSwapKey(null); }}
         onPick={(ex) => {
           setExercises((m) => new Map(m).set(ex.id, ex));
-          setItems((l) => [...l, { key: `${ex.id}-${Date.now()}`, exerciseId: ex.id, targetSets: 3, targetReps: ex.repMin ?? 8, targetRepsMax: ex.repMax ?? 12, supersetId: null }]);
+          if (swapKey) {
+            // Same place, sets, rep range and superset; only the exercise changes.
+            setItems((l) => l.map((x) => (x.key === swapKey ? { ...x, exerciseId: ex.id } : x)));
+            setSwapKey(null);
+          } else {
+            setItems((l) => [...l, { key: `${ex.id}-${Date.now()}`, exerciseId: ex.id, targetSets: 3, targetReps: ex.repMin ?? 8, targetRepsMax: ex.repMax ?? 12, supersetId: null }]);
+          }
           setPicking(false);
         }}
       />

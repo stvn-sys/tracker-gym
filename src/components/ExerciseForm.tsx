@@ -37,8 +37,8 @@ function withEquipment(f: ExerciseInput, eq: Equipment): ExerciseInput {
     pulleys: supportsPulleys(eq) ? (f.pulleys ?? 1) : null,
     barType: supportsBarType(eq) ? (f.barType ?? 'Olympic barbell') : null,
     variant: supportsVariant(eq) ? (f.variant && VARIANTS[eq]!.includes(f.variant) ? f.variant : VARIANTS[eq]![0]) : null,
-    brandId: supportsBrand(eq) ? f.brandId : null,
-    seriesId: supportsBrand(eq) ? f.seriesId : null,
+    brandId: supportsBrand(eq, 'Machine') ? f.brandId : null,
+    seriesId: supportsBrand(eq, 'Machine') ? f.seriesId : null,
     machineLoad: eq === 'machine' ? (f.machineLoad ?? 'pin') : null,
     startWeightKg: supportsStartWeight(eq) && f.equipment === eq ? f.startWeightKg : null,
   };
@@ -65,7 +65,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const isNew = id == null;
   const db = useSQLiteContext();
   const { profile } = useProfile();
-  const { prefs } = usePrefs();
+  const { prefs, setPrefs } = usePrefs();
   const unit = profile.unit;
 
   const start = initialEquipment ? withEquipment({ ...blank, name: initialName }, initialEquipment) : { ...blank, name: initialName };
@@ -75,6 +75,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const [newBrand, setNewBrand] = useState('');
   const [newSeries, setNewSeries] = useState('');
   const [otherBrand, setOtherBrand] = useState(false);
+  const [otherAtt, setOtherAtt] = useState<string | null>(null);
   const [otherSeries, setOtherSeries] = useState(false);
   const [customPlate, setCustomPlate] = useState<string | null>(null);
   const [startText, setStartText] = useState('');
@@ -145,7 +146,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const brand = brands.find((b) => b.id === form.brandId);
   const eq = form.equipment;
   const eqAttachments = prefs.attachmentsByEq[eq] ?? [];
-  const attachments = eqAttachments.length ? [...new Set([...eqAttachments, ...(form.attachment ? [form.attachment] : [])])] : [];
+  const attachments = [...new Set([...eqAttachments, ...(form.attachment ? [form.attachment] : [])])];
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: 48 }]} keyboardShouldPersistTaps="handled">
@@ -170,12 +171,12 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
 
       {supportsVariant(eq) && (
         <>
-          <SectionTitle>Type</SectionTitle>
+          <SectionTitle>{eq === 'band' ? 'Assisted by' : 'Type'}</SectionTitle>
           <ChipRow wrap>
             {VARIANTS[eq]!.map((v) => <Chip key={v} label={v} active={form.variant === v} onPress={() => set('variant', v)} />)}
           </ChipRow>
           <Text style={styles.dim}>
-            {form.variant?.startsWith('Assisted') ? 'You log the assistance as −kg; less assistance means more progress.'
+            {eq === 'band' ? 'You log the assistance as −kg; less assistance means more progress.'
               : form.variant === 'Weighted' ? 'You log the extra weight as +kg.' : 'Reps only, no weight.'}
           </Text>
         </>
@@ -201,15 +202,22 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         </>
       )}
 
-      {attachments.length > 0 && (
-        <>
-          <SectionTitle>Attachment</SectionTitle>
-          <ChipRow wrap>
-            {attachments.map((a) => (
-              <Chip key={a} label={a} active={form.attachment === a} onPress={() => set('attachment', form.attachment === a ? null : a)} />
-            ))}
-          </ChipRow>
-        </>
+      <SectionTitle>Attachment</SectionTitle>
+      <ChipRow wrap>
+        {attachments.map((a) => (
+          <Chip key={a} label={a} active={form.attachment === a} onPress={() => { setOtherAtt(null); set('attachment', form.attachment === a ? null : a); }} />
+        ))}
+        <Chip label={attachments.length ? 'Other' : '+ Add attachment'} active={otherAtt != null} onPress={() => setOtherAtt((o) => (o == null ? '' : null))} />
+      </ChipRow>
+      {otherAtt != null && (
+        <AddRow value={otherAtt} onChange={setOtherAtt} placeholder="Attachment name, e.g. Rope" onAdd={() => {
+          const v = otherAtt.trim();
+          if (!v) return;
+          // Saved to this equipment's list in Settings so it can be picked next time.
+          if (!eqAttachments.some((x) => x.toLowerCase() === v.toLowerCase())) setPrefs({ attachmentsByEq: { ...prefs.attachmentsByEq, [eq]: [...eqAttachments, v] } });
+          set('attachment', v);
+          setOtherAtt(null);
+        }} />
       )}
 
       {eq === 'machine' && (
@@ -221,7 +229,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         </>
       )}
 
-      {supportsBrand(eq) && (
+      {supportsBrand(eq, form.variant) && (
         <>
           <SectionTitle>Brand</SectionTitle>
           <ChipRow wrap>
@@ -275,7 +283,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         {REST_OPTIONS.map((r) => <Chip key={r} label={mmss(r)} active={form.restSeconds === r} onPress={() => set('restSeconds', r)} />)}
       </ChipRow>
 
-      {eq !== 'band' && (
+      {(
         <>
           <SectionTitle>Progression</SectionTitle>
           <Card style={{ gap: 10 }}>

@@ -275,4 +275,11 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE exercises ADD COLUMN rep_min INTEGER;
   ALTER TABLE exercises ADD COLUMN rep_max INTEGER;
   `,
+  // 12: "Band" became "Assisted" (Machine / Band); band resistance exercises move to Other
+  `
+  UPDATE exercises SET equipment = 'band', variant = 'Machine' WHERE equipment = 'bodyweight' AND variant = 'Assisted (machine)';
+  UPDATE exercises SET equipment = 'band', variant = 'Band' WHERE equipment = 'bodyweight' AND variant = 'Assisted (band)';
+  UPDATE exercises SET variant = 'Band' WHERE equipment = 'band' AND variant = 'Assisted (band)';
+  UPDATE exercises SET equipment = 'other', variant = NULL WHERE equipment = 'band' AND (variant IS NULL OR variant = 'Band resistance');
+  `,
 ];

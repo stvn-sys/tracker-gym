@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Share, Text, View } from 'react-native';
 import { showAlert } from '../../components/Dialog';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -11,6 +11,7 @@ import { loadMode, type LoadMode } from '../../data/equipment';
 import { bestE1rm, formatWorkoutDuration } from '../../domain/workout';
 import { discardWorkout, getWorkout, type WorkoutDetail } from '../../repo/workouts';
 import { routineFromWorkout } from '../../repo/routines';
+import { workoutSummary } from '../../repo/sharing';
 import { colors } from '../../theme/colors';
 
 export default function WorkoutDetailScreen() {
@@ -68,6 +69,11 @@ export default function WorkoutDetailScreen() {
       })}
 
       <View style={{ marginTop: 16 }}>
+        <Button label="Share workout" onPress={async () => {
+          const text = await workoutSummary(db, w, unit);
+          await Share.share({ message: text, title: w.name });
+        }} />
+        <View style={{ height: 10 }} />
         <Button label="Save as routine workout" variant="ghost" onPress={async () => {
           const rid = await routineFromWorkout(db, w);
           showAlert('Added to your routine', `"${w.name}" is now a workout you can start again or edit.`, [

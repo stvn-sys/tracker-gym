@@ -11,13 +11,13 @@ export type Equipment = (typeof EQUIPMENT)[number];
 export const EQUIPMENT_LABEL: Record<Equipment, string> = {
   barbell: 'Bar', dumbbell: 'Dumbbell', cable: 'Cable',
   machine: 'Machine', smith: 'Smith', plate: 'Weight plate',
-  bodyweight: 'Bodyweight', band: 'Band', other: 'Other',
+  bodyweight: 'Bodyweight', band: 'Assisted', other: 'Other',
 };
 
 /** Default "+" step in kg for a new exercise of this equipment type. */
 export const DEFAULT_INCREMENT_KG: Record<Equipment, number> = {
   barbell: 2.5, dumbbell: 2, cable: 2.5, machine: 5, smith: 2.5,
-  plate: 2.5, bodyweight: 2.5, band: 0, other: 2.5,
+  plate: 2.5, bodyweight: 2.5, band: 5, other: 2.5,
 };
 
 /** Default add-on plates (kg) you can hang on a stack for small jumps. */
@@ -27,10 +27,10 @@ export const isCable = (e: Equipment) => e === 'cable';
 export const isMachine = (e: Equipment) => e === 'machine';
 
 /** Uni/bilateral applies to dumbbells, cables and machines. */
-export const supportsLaterality = (e: Equipment) =>
-  e === 'dumbbell' || isCable(e) || isMachine(e);
+/** Bilateral / unilateral applies to every equipment type. */
+export const supportsLaterality = (_e: Equipment) => true;
 /** Brand + series applies to machines (and smith machines). */
-export const supportsBrand = (e: Equipment) => isMachine(e) || e === 'smith';
+export const supportsBrand = (e: Equipment, variant?: string | null) => isMachine(e) || e === 'smith' || (e === 'band' && variant === 'Machine');
 /** Number of pulleys used on a cable exercise. */
 export const PULLEY_OPTIONS = [1, 2, 3, 4] as const;
 /** Pulleys only apply to cables. Attachments are per equipment type (Settings). */
@@ -41,7 +41,7 @@ export const supportsAddonPlates = (e: Equipment, machineLoad?: 'pin' | 'plate' 
   isCable(e) || (isMachine(e) && machineLoad !== 'plate');
 /** Equipment with a weight before anything is added (empty bar, sled, stack start). */
 export const supportsStartWeight = (e: Equipment) => e === 'barbell' || e === 'smith' || e === 'cable' || e === 'machine';
-export const MACHINE_LOADS = [{ value: 'pin', label: 'Pin-loaded (stack)' }, { value: 'plate', label: 'Plate-loaded' }] as const;
+export const MACHINE_LOADS = [{ value: 'pin', label: 'Pin' }, { value: 'plate', label: 'Plate' }] as const;
 
 export type Laterality = 'bilateral' | 'unilateral';
 
@@ -57,17 +57,20 @@ export const BAR_WEIGHTS_KG: Record<string, number> = {
 };
 export const supportsBarType = (e: Equipment) => e === 'barbell';
 
-/** Variants for bodyweight and band exercises; they decide how a set's weight is entered. */
+/**
+ * Variants that decide how a set's weight is entered. "band" is the Assisted
+ * equipment type (id kept for existing data): assisted by a machine or a band.
+ */
 export const VARIANTS: Partial<Record<Equipment, string[]>> = {
-  bodyweight: ['Bodyweight', 'Weighted', 'Assisted (machine)', 'Assisted (band)'],
-  band: ['Band resistance', 'Assisted (band)'],
+  bodyweight: ['Bodyweight', 'Weighted'],
+  band: ['Machine', 'Band'],
 };
 export const supportsVariant = (e: Equipment) => !!VARIANTS[e];
 
 /**
  * How the weight of a set is entered and shown:
  *  - weight:   normal external load (kg)
- *  - none:     reps only (plain bodyweight, band resistance)
+ *  - none:     reps only (plain bodyweight)
  *  - added:    bodyweight plus extra weight, shown as +kg
  *  - assisted: bodyweight minus assistance, shown as −kg
  */
@@ -76,7 +79,7 @@ export function loadMode(e: { equipment: Equipment; variant?: string | null }): 
   const v = e.variant ?? '';
   if (v.startsWith('Assisted')) return 'assisted';
   if (e.equipment === 'bodyweight') return v === 'Weighted' ? 'added' : 'none';
-  if (e.equipment === 'band') return 'none';
+  if (e.equipment === 'band') return 'assisted';
   return 'weight';
 }
 
@@ -109,6 +112,7 @@ type EqLike = { equipment: Equipment; laterality?: Laterality | null; machineLoa
 export function equipmentLines(e: EqLike, brands: { id: string; name: string; series: { id: string; name: string }[] }[] = []) {
   const top: string[] = [EQUIPMENT_LABEL[e.equipment]];
   if (e.equipment === 'machine' && e.machineLoad) top.push(e.machineLoad === 'plate' ? 'Plate-loaded' : 'Pin-loaded');
+  if (e.equipment === 'band' && e.variant) top.push(e.variant);
   const sub: string[] = [];
   if (e.brandId) {
     const b = brands.find((x) => x.id === e.brandId);
@@ -116,7 +120,7 @@ export function equipmentLines(e: EqLike, brands: { id: string; name: string; se
     if (b) sub.push([b.name, s?.name].filter(Boolean).join(' '));
   }
   if (e.equipment === 'barbell' && e.barType) sub.push(e.barType);
-  if (supportsVariant(e.equipment) && e.variant && e.variant !== VARIANTS[e.equipment]![0]) sub.push(e.variant);
+  if (e.equipment === 'bodyweight' && e.variant && e.variant !== VARIANTS.bodyweight![0]) sub.push(e.variant);
   if (e.equipment === 'cable' && e.pulleys) sub.push(`${e.pulleys} ${e.pulleys === 1 ? 'pulley' : 'pulleys'}`);
   if (e.laterality === 'unilateral') sub.push('Unilateral');
   return { equipment: top.join(' · '), sub: sub.join(' · ') || null, attachment: e.attachment || null };

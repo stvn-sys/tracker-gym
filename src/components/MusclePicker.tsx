@@ -1,13 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { groupOf, MUSCLE_GROUPS, MUSCLE_LABEL, MUSCLE_REGIONS, type Muscle } from '../data/muscles';
 import { mixHex } from '../domain/volume';
 import { colors } from '../theme/colors';
 import { BodyMap } from './BodyMap';
-import { Segmented } from './SettingsUI';
 import { inputStyle, styles } from './ui';
 
-type Mode = 'primary' | 'secondary';
 
 /**
  * Primary + secondary muscle picker: tap muscles on the body map or in the
@@ -17,13 +15,21 @@ export function MusclePicker({ primary, secondary, onChange }: {
   primary: Muscle; secondary: Muscle[];
   onChange: (primary: Muscle, secondary: Muscle[]) => void;
 }) {
-  const [mode, setMode] = useState<Mode>('primary');
   const [query, setQuery] = useState('');
+  // Single tap = primary, double tap = toggle secondary (single tap waits briefly for a second tap).
+  const pending = useRef<{ m: Muscle; t: ReturnType<typeof setTimeout> } | null>(null);
   const secondaryColor = mixHex(colors.accent, colors.bg, 0.3);
 
   const tap = (m: Muscle) => {
-    if (mode === 'primary') onChange(m, secondary.filter((x) => x !== m));
-    else if (m !== primary) onChange(primary, secondary.includes(m) ? secondary.filter((x) => x !== m) : [...secondary, m]);
+    const p = pending.current;
+    if (p && p.m === m) {
+      clearTimeout(p.t);
+      pending.current = null;
+      if (m !== primary) onChange(primary, secondary.includes(m) ? secondary.filter((x) => x !== m) : [...secondary, m]);
+      return;
+    }
+    if (p) clearTimeout(p.t);
+    pending.current = { m, t: setTimeout(() => { pending.current = null; onChange(m, secondary.filter((x) => x !== m)); }, 260) };
   };
   const q = query.trim().toLowerCase();
   const match = (m: Muscle) => !q || MUSCLE_LABEL[m].toLowerCase().includes(q) || groupOf(m).toLowerCase().includes(q);
@@ -40,12 +46,10 @@ export function MusclePicker({ primary, secondary, onChange }: {
         </Text>
       </View>
 
-      <Segmented options={[{ label: 'Choose primary', value: 'primary' }, { label: 'Add secondary', value: 'secondary' }]} value={mode} onChange={setMode} />
-
       <BodyMap height={260} onPressMuscle={tap}
         colorFor={(m) => (m === primary ? colors.accent : secondary.includes(m) ? secondaryColor : null)} />
       <Text style={[styles.dim, { fontSize: 12, textAlign: 'center' }]}>
-        {mode === 'primary' ? 'Tap the main muscle on the body or in the list' : 'Tap muscles that also work; tap again to remove'}
+        Tap = primary · double-tap = secondary (double-tap again to remove)
       </Text>
 
       <TextInput value={query} onChangeText={setQuery} placeholder="Search muscles" placeholderTextColor={colors.textDim} style={inputStyle} />
@@ -64,12 +68,11 @@ export function MusclePicker({ primary, secondary, onChange }: {
                     const isP = m === primary;
                     const isS = secondary.includes(m);
                     return (
-                      <Pressable key={m} onPress={() => tap(m)} disabled={mode === 'secondary' && isP}
+                      <Pressable key={m} onPress={() => tap(m)}
                         style={{
                           paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1.5,
                           borderColor: isP || isS ? colors.accent : colors.border,
                           backgroundColor: isP ? colors.accent : isS ? colors.accentDim : colors.surfaceAlt,
-                          opacity: mode === 'secondary' && isP ? 0.6 : 1,
                         }}>
                         <Text style={{ color: isP ? '#06121F' : isS ? colors.accent : colors.text, fontWeight: isP || isS ? '800' : '600', fontSize: 14 }}>
                           {isP ? '● ' : isS ? '○ ' : ''}{MUSCLE_LABEL[m]}

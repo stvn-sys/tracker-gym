@@ -11,7 +11,7 @@ test('stepWeight adds/subtracts and never goes below 0', () => {
 
 test('option availability per equipment', () => {
   assert.ok(supportsLaterality('dumbbell') && supportsLaterality('cable') && supportsLaterality('machine'));
-  assert.ok(!supportsLaterality('barbell'));
+  assert.ok(supportsLaterality('barbell'));
   assert.ok(supportsAttachment('cable') && !supportsAttachment('machine'));
   assert.ok(supportsBrand('machine') && supportsBrand('smith') && !supportsBrand('dumbbell') && !supportsBrand('cable'));
 });

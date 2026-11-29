@@ -363,3 +363,11 @@ export async function updateRoutineFromWorkout(db: SQLiteDatabase, workoutId: st
   await db.withTransactionAsync(async () => { await writeItems(db, w.routineId!, items); });
   return true;
 }
+
+/** Saves a new exercise order for a workout (ids in the new order). */
+export async function reorderWorkoutExercises(db: SQLiteDatabase, ids: string[]) {
+  const t = now();
+  await db.withTransactionAsync(async () => {
+    for (const [i, id] of ids.entries()) await db.runAsync('UPDATE workout_exercises SET position = ?, updated_at = ? WHERE id = ?', i, t, id);
+  });
+}

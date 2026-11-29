@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { CommitInput } from '../../components/CommitInput';
@@ -7,6 +7,7 @@ import { showAlert } from '../../components/Dialog';
 import { RoutineBody, VolumeList } from '../../components/fitness/RoutineMuscles';
 import { Button, Card, inputStyle, SectionTitle, styles } from '../../components/ui';
 import { DAYS, startOrResume } from '../../components/widgets/WodCard';
+import { exportRoutine } from '../../repo/sharing';
 import { WorkoutChips } from '../../components/fitness/WorkoutChips';
 import { deleteGroup, getGroup, renameGroup, reorderRoutines, setActiveGroup, type RoutineGroup } from '../../repo/routines';
 import { repsLabel } from '../../repo/routines';
@@ -66,6 +67,10 @@ export default function RoutineGroupScreen() {
             </View>
             <Small label="▲" disabled={i === 0} onPress={() => move(i, -1)} />
             <Small label="▼" disabled={i === g.workouts.length - 1} onPress={() => move(i, 1)} />
+            <Small label="Share" onPress={async () => {
+              const code = await exportRoutine(db, g.id, w.id);
+              await Share.share({ message: `${w.name} — open Kinetic › Fitness › Routines › Import routine and paste this:\n\n${code}`, title: w.name });
+            }} />
             <Small label="Edit" onPress={() => router.push({ pathname: '/routine/[id]', params: { id: w.id } })} />
           </View>
           {w.exercises.map((e, n) => (
@@ -87,7 +92,11 @@ export default function RoutineGroupScreen() {
         <VolumeList workouts={g.workouts} />
       </Card>
 
-      <View style={{ marginTop: 16 }}>
+      <View style={{ marginTop: 16, gap: 10 }}>
+        <Button label="Share routine" variant="ghost" onPress={async () => {
+          const code = await exportRoutine(db, g.id);
+          await Share.share({ message: `${g.name} — open Kinetic › Fitness › Routines › Import routine and paste this:\n\n${code}`, title: g.name });
+        }} />
         <Button label="Delete routine" variant="danger" onPress={remove} />
       </View>
     </ScrollView>

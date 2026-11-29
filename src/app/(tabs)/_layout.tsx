@@ -1,6 +1,7 @@
 import { View, type ColorValue } from 'react-native';
 import { Icon, type IconName } from '../../components/Icon';
 import { BottomTabBar, Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
+import { MiniWorkoutBar } from '../../components/MiniWorkoutBar';
 import { SubTabProvider, SubTabRow } from '../../components/SubTabs';
 import { colors } from '../../theme/colors';
 
@@ -13,7 +14,8 @@ function icon(name: IconName) {
 function TabBarWithSubTabs(props: BottomTabBarProps) {
   const route = props.state.routes[props.state.index].name;
   return (
-    <View>
+    <View style={{ backgroundColor: colors.bg }}>
+      <MiniWorkoutBar />
       <SubTabRow route={route} />
       <BottomTabBar {...props} />
     </View>

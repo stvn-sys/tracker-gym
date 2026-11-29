@@ -1,11 +1,15 @@
 import { useCallback, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { showAlert } from '../Dialog';
+import { useKeyboardHeight } from '../useKeyboardHeight';
+import { importRoutine } from '../../repo/sharing';
 import { WorkoutChips } from './WorkoutChips';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { createGroup, listGroups, reorderGroups, type RoutineGroup } from '../../repo/routines';
 import { colors } from '../../theme/colors';
-import { Card, inputStyle, styles } from '../ui';
+import { Button, Card, inputStyle, styles } from '../ui';
 import { DAYS, WodCard } from '../widgets/WodCard';
 import { RoutineBody } from './RoutineMuscles';
 
@@ -14,6 +18,8 @@ export function RoutinesView() {
   const db = useSQLiteContext();
   const [groups, setGroups] = useState<RoutineGroup[]>([]);
   const [newName, setNewName] = useState('');
+  const [importing, setImporting] = useState<string | null>(null);
+  const keyboard = useKeyboardHeight();
   const reload = useCallback(() => { listGroups(db).then(setGroups); }, [db]);
   useFocusEffect(reload);
 
@@ -77,6 +83,27 @@ export function RoutinesView() {
           <Text style={{ color: '#06121F', fontWeight: '800' }}>+ Routine</Text>
         </Pressable>
       </View>
+      <Pressable onPress={() => setImporting('')} style={{ alignItems: 'center', paddingVertical: 12 }}>
+        <Text style={{ color: colors.accent, fontWeight: '700' }}>Import routine from someone</Text>
+      </Pressable>
+      <Modal visible={importing != null} transparent animationType="slide" onRequestClose={() => setImporting(null)}>
+        <Pressable style={{ flex: 1, backgroundColor: '#000a' }} onPress={() => setImporting(null)} />
+        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 10, marginBottom: keyboard }}>
+          <Text style={[styles.section, { marginTop: 0 }]}>Import routine</Text>
+          <Text style={styles.dim}>Paste the routine code someone shared with you (it starts with KINETIC-ROUTINE:).</Text>
+          <TextInput value={importing ?? ''} onChangeText={setImporting} multiline placeholder="Paste here" placeholderTextColor={colors.textDim}
+            style={[inputStyle, { minHeight: 90, maxHeight: 180, textAlignVertical: 'top' }]} />
+          {Platform.OS !== 'web' && <Button label="Paste from clipboard" variant="ghost" onPress={async () => setImporting(await Clipboard.getStringAsync())} />}
+          <Button label="Import" onPress={async () => {
+            try {
+              const r = await importRoutine(db, importing ?? '');
+              setImporting(null);
+              reload();
+              showAlert('Routine imported', `"${r.name}": ${r.workouts} workout${r.workouts === 1 ? '' : 's'}${r.newExercises ? `, ${r.newExercises} new exercise${r.newExercises === 1 ? '' : 's'} added to your library` : ''}.`);
+            } catch (e) { showAlert('Could not import', (e as Error).message); }
+          }} />
+        </View>
+      </Modal>
     </View>
   );
 }
