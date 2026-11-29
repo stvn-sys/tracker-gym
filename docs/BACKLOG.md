@@ -16,6 +16,20 @@
   library with an Android countdown chronometer (e.g. notifee: showChronometer +
   chronometerDirection 'down' + timestamp = rest end), keeping Skip / +30 s.
 
+## Workout ⋯ menu wording
+- Live workout ⋯ menu: drop "exercise" from the labels → Edit, Swap, Notes, Reorder,
+  Remove from workout.
+
+## Workout log & sharing format
+- Show supersets in the workout log (history detail) and in the shared summary, e.g. a
+  "Superset A" label grouping the exercises.
+- Shared text wrapped in a Discord code block (```), so it keeps its layout when pasted.
+- Each exercise in the shared text on separate lines, like:
+    Calf Press (Straight-Knee)
+    Matrix - Pin Loaded - Versa
+    Unilateral
+  then the sets underneath.
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
