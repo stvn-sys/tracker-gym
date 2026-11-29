@@ -30,6 +30,16 @@
     Unilateral
   then the sets underneath.
 
+## Machines overhaul: series per loading type
+- Each machine series is Pin or Plate (e.g. Matrix Versa = Pin, Matrix Magnum Plate-loaded
+  = Plate; a brand can have both). In the exercise editor, pick Pin/Plate first; the brand
+  and series lists then only show series of that type (brands without such series hidden).
+  "Other" adds a new series with the chosen type.
+- Settings › Equipment › Machine: series grouped under Pin / Plate per brand, with a
+  Pin/Plate toggle on each series.
+- Migration: existing series have no type yet → infer from the exercises using them
+  (their Pin/Plate choice); untyped series show in both lists until set.
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
