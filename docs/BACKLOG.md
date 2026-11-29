@@ -7,8 +7,8 @@
   what the machine says (e.g. 20 lb), it is stored and shown converted to kg
   (9.07 kg). Consider showing the machine's lb value next to the kg value in the
   workout so the pin number is easy to find.
-- Small fix: existing exercises show empty rep range boxes — show placeholders 8 / 12
-  (or the default) instead of blank.
+- Rep range in the exercise editor: remove the preset chips (3–5, 8–12, …); keep only the
+  two type fields. Empty boxes on existing exercises show 8 / 12 placeholders.
 
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
