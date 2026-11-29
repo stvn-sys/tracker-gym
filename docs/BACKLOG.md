@@ -45,6 +45,15 @@
 - Loading chips in the exercise editor: "Pin" and "Plate" (instead of "Pin-loaded (stack)" /
   "Plate-loaded"). Descriptions under exercises keep "Pin-loaded" / "Plate-loaded".
 
+## Sharing
+- Share a logged workout: "Share" on a workout in the log/history opens the phone's share
+  sheet with a readable summary (name, date, gym, duration, each exercise with sets as
+  weight × reps @RIR, total volume), optionally as an image card.
+- Export / import routines and workouts for other people: "Share routine" (whole routine
+  or one workout) creates a file/code with exercises (incl. equipment, muscles, rep ranges,
+  sets, supersets). Importing it on another phone adds the routine and creates any missing
+  exercises (matched by name + equipment), without touching their history.
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
