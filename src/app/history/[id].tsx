@@ -11,7 +11,7 @@ import { loadMode, type LoadMode } from '../../data/equipment';
 import { bestE1rm, formatWorkoutDuration } from '../../domain/workout';
 import { discardWorkout, getWorkout, type WorkoutDetail } from '../../repo/workouts';
 import { routineFromWorkout } from '../../repo/routines';
-import { workoutSummary } from '../../repo/sharing';
+import { supersetLetters, workoutSummary } from '../../repo/sharing';
 import { colors } from '../../theme/colors';
 
 export default function WorkoutDetailScreen() {
@@ -25,6 +25,7 @@ export default function WorkoutDetailScreen() {
   if (!w) return <View style={styles.screen} />;
 
   const allSets = w.exercises.flatMap((e) => e.sets);
+  const letter = supersetLetters(w.exercises);
   const date = new Date(w.startedAt);
 
   const remove = () =>
@@ -45,13 +46,17 @@ export default function WorkoutDetailScreen() {
         <Stat label="Sets" value={String(allSets.filter((s) => !s.isWarmup && s.completedAt).length)} />
       </View>
 
-      {w.exercises.map((e) => {
+      {w.exercises.map((e, idx) => {
         const e1rm = bestE1rm(e.sets);
         let n = 0;
+        const L = letter(e.supersetId);
+        const firstOfSuperset = L && w.exercises[idx - 1]?.supersetId !== e.supersetId;
         return (
-          <Card key={e.id} style={{ gap: 6 }}>
+          <View key={e.id} style={{ gap: 6 }}>
+          {firstOfSuperset && <Text style={{ color: colors.accent, fontWeight: '800', fontSize: 12, letterSpacing: 0.5, marginTop: 4 }}>SUPERSET {L}</Text>}
+          <Card style={{ gap: 6, borderLeftWidth: L ? 3 : 0, borderLeftColor: colors.accent }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={[styles.text, { fontWeight: '700', flex: 1 }]}>{e.exercise.name}</Text>
+              <Text style={[styles.text, { fontWeight: '700', flex: 1 }]}>{L ? `${L}${w.exercises.filter((x) => x.supersetId === e.supersetId).indexOf(e) + 1} · ` : ''}{e.exercise.name}</Text>
               {e1rm > 0 && <Text style={{ color: colors.accent }}>e1RM {formatWeight(e1rm, unit)}</Text>}
             </View>
             {e.note && <Text style={[styles.dim, { fontStyle: 'italic' }]}>📝 {e.note}</Text>}
@@ -65,6 +70,7 @@ export default function WorkoutDetailScreen() {
               </View>
             ))}
           </Card>
+          </View>
         );
       })}
 

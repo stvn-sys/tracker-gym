@@ -282,4 +282,13 @@ export const MIGRATIONS: string[] = [
   UPDATE exercises SET variant = 'Band' WHERE equipment = 'band' AND variant = 'Assisted (band)';
   UPDATE exercises SET equipment = 'other', variant = NULL WHERE equipment = 'band' AND (variant IS NULL OR variant = 'Band resistance');
   `,
+  // 13: unit a machine is labelled in; machine series are pin- or plate-loaded
+  `
+  ALTER TABLE exercises ADD COLUMN input_unit TEXT;
+  ALTER TABLE machine_series ADD COLUMN load_type TEXT;
+  UPDATE machine_series SET load_type = (
+    SELECT e.machine_load FROM exercises e WHERE e.series_id = machine_series.id AND e.machine_load IS NOT NULL
+    GROUP BY e.machine_load ORDER BY COUNT(*) DESC LIMIT 1
+  );
+  `,
 ];

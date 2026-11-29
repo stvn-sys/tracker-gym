@@ -1,48 +1,13 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
-## Weight units per machine
-- Exercise editor: move "Starting weight" into the Progression card (starting weight,
-  weight per + tap, mini plates together).
-- kg / lb toggle on those fields, saved per exercise (machine labelled in lb): you type
-  what the machine says (e.g. 20 lb), it is stored and shown converted to kg
-  (9.07 kg). Consider showing the machine's lb value next to the kg value in the
-  workout so the pin number is easy to find.
-- Rep range in the exercise editor: remove the preset chips (3–5, 8–12, …); keep only the
-  two type fields. Empty boxes show 4 / 8 as example placeholders.
-
-## Rest notification countdown
-- Lock-screen rest notification shows time left counting down ("1:39 left") instead of
-  "Resting until 12:34:32". expo-notifications can't do a live countdown, so use a
-  library with an Android countdown chronometer (e.g. notifee: showChronometer +
-  chronometerDirection 'down' + timestamp = rest end), keeping Skip / +30 s.
-
-## Workout ⋯ menu wording
-- Live workout ⋯ menu: drop "exercise" from the labels → Edit, Swap, Notes, Reorder,
-  Remove from workout.
-
-## Workout log & sharing format
-- Show supersets in the workout log (history detail) and in the shared summary, e.g. a
-  "Superset A" label grouping the exercises.
-- Shared text wrapped in a Discord code block (```), so it keeps its layout when pasted.
-- Each exercise in the shared text on separate lines, like:
-    Calf Press (Straight-Knee)
-    Matrix - Pin Loaded - Versa
-    Unilateral
-  then the sets underneath.
-
-## Machines overhaul: series per loading type
-- Each machine series is Pin or Plate (e.g. Matrix Versa = Pin, Matrix Magnum Plate-loaded
-  = Plate; a brand can have both). In the exercise editor, pick Pin/Plate first; the brand
-  and series lists then only show series of that type (brands without such series hidden).
-  "Other" adds a new series with the chosen type.
-- Settings › Equipment › Machine: series grouped under Pin / Plate per brand, with a
-  Pin/Plate toggle on each series.
-- Migration: existing series have no type yet → infer from the exercises using them
-  (their Pin/Plate choice); untyped series show in both lists until set.
-
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
+
+## Done in 1.7.0
+kg/lb per exercise with starting weight in Progression; rep range type fields only (4/8
+placeholders); live rest countdown notification (notifee); shorter ⋯ menu labels;
+supersets in log and share; Discord code block share format; machine series per Pin/Plate.
 
 ## Done in 1.6.0
 Double-tap secondary muscles; reorder mid-workout; swap in builder; Assisted (Machine/Band)

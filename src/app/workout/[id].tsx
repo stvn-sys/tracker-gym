@@ -362,10 +362,10 @@ export default function ActiveWorkout() {
                   } },
                   { label: '⋯', onPress: () => showAlert(we.exercise.name, undefined, [
                     ...(!prefs.autoRest ? [{ text: 'Start rest timer', onPress: () => startRest(restFor(we)) }] : []),
-                    { text: 'Edit exercise', onPress: () => router.push({ pathname: '/exercise/[id]', params: { id: we.exercise.id } }) },
-                    { text: 'Swap exercise', onPress: () => setPicker({ kind: 'swap', we }) },
+                    { text: 'Edit', onPress: () => router.push({ pathname: '/exercise/[id]', params: { id: we.exercise.id } }) },
+                    { text: 'Swap', onPress: () => setPicker({ kind: 'swap', we }) },
                     { text: we.note || we.exercise.notes ? 'Edit notes' : 'Notes', onPress: () => { setNoteText(we.note ?? ''); setKeepText(we.exercise.notes ?? ''); setNoteFor(we); } },
-                    ...(w.exercises.length > 1 ? [{ text: 'Reorder exercises', onPress: () => setReorder(w.exercises.map((e) => e.id)) }] : []),
+                    ...(w.exercises.length > 1 ? [{ text: 'Reorder', onPress: () => setReorder(w.exercises.map((e) => e.id)) }] : []),
                     { text: 'Remove from workout', style: 'destructive' as const, onPress: () => showAlert(`Remove ${we.exercise.name}?`, undefined, [
                       { text: 'Cancel', style: 'cancel' },
                       { text: 'Remove', style: 'destructive', onPress: async () => { setSel(null); await removeWorkoutExercise(db, we.id); reload(); } },
@@ -551,7 +551,8 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
               </Text>
               {mode !== 'none' && (
                 <View style={{ flex: 1 }}>
-                  <Cell value={s.weightKg != null ? weightText(s.weightKg, mode, unit) : ''} active={isSel('weight')} onPress={() => onSelect(s, 'weight')} />
+                  <Cell value={s.weightKg != null ? weightText(s.weightKg, mode, unit) : ''} active={isSel('weight')} onPress={() => onSelect(s, 'weight')}
+                    sub={s.weightKg != null && we.exercise.inputUnit && we.exercise.inputUnit !== unit ? `${round(toDisplay(s.weightKg, we.exercise.inputUnit))} ${we.exercise.inputUnit === 'lbs' ? 'lb' : 'kg'}` : undefined} />
                 </View>
               )}
               <View style={{ flex: 1 }}>
@@ -605,11 +606,12 @@ function Action({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-function Cell({ value, active, onPress }: { value: string; active: boolean; onPress: () => void }) {
+function Cell({ value, active, onPress, sub }: { value: string; active: boolean; onPress: () => void; sub?: string }) {
   return (
     <Pressable onPress={onPress} style={{ marginHorizontal: 4, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
       backgroundColor: colors.surfaceAlt, borderWidth: 2, borderColor: active ? colors.text : 'transparent' }}>
-      <Text style={{ color: value ? colors.text : colors.textDim, fontSize: 17, fontWeight: '600' }}>{value || '–'}</Text>
+      <Text style={{ color: value ? colors.text : colors.textDim, fontSize: sub ? 15 : 17, fontWeight: '600' }}>{value || '–'}</Text>
+      {sub && <Text style={{ color: colors.textDim, fontSize: 10, marginTop: -2 }}>{sub}</Text>}
     </Pressable>
   );
 }

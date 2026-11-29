@@ -12,29 +12,55 @@ import { createExercise, getExercise, type ExerciseInput } from './exercises';
 import { createGroup, createRoutine, listGroups } from './routines';
 import type { WorkoutDetail } from './workouts';
 
-/** Plain-text summary of a logged workout for the share sheet. */
+/** Superset letter per exercise (A, B, …), by first appearance. */
+export function supersetLetters(exercises: { supersetId: string | null }[]) {
+  const ids = [...new Set(exercises.map((e) => e.supersetId).filter((x): x is string => !!x))];
+  return (sid: string | null) => (sid ? String.fromCharCode(65 + ids.indexOf(sid)) : null);
+}
+
+/** Equipment lines for sharing: "Matrix - Pin Loaded - Versa", then "Unilateral", attachment. */
+function shareEquipment(e: WorkoutDetail['exercises'][number]['exercise'], brands: Awaited<ReturnType<typeof listBrands>>): string[] {
+  const b = brands.find((x) => x.id === e.brandId);
+  const series = b?.series.find((x) => x.id === e.seriesId)?.name;
+  const load = e.equipment === 'machine' && e.machineLoad ? (e.machineLoad === 'plate' ? 'Plate Loaded' : 'Pin Loaded') : null;
+  let main: string;
+  if (b) main = [b.name, load, series].filter(Boolean).join(' - ');
+  else {
+    const l = equipmentLines({ ...e, laterality: null }, brands);
+    main = [l.equipment, l.sub].filter(Boolean).join(' - ').replace(/ · /g, ' - ');
+  }
+  return [main, e.laterality === 'unilateral' ? 'Unilateral' : null, e.attachment].filter((x): x is string => !!x);
+}
+
+/** Summary of a logged workout for the share sheet, in a Discord code block. */
 export async function workoutSummary(db: SQLiteDatabase, w: WorkoutDetail, unit: 'kg' | 'lbs') {
   const brands = await listBrands(db);
+  const letter = supersetLetters(w.exercises);
   const date = new Date(w.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-  const lines = [`🏋️ ${w.name} — ${date}${w.gym ? ` · ${w.gym}` : ''}`];
-  if (w.endedAt) lines.push(`⏱ ${formatWorkoutDuration(w.endedAt - w.startedAt)}`);
+  const lines = [`${w.name} — ${date}${w.gym ? ` · ${w.gym}` : ''}`];
+  if (w.endedAt) lines.push(`Duration: ${formatWorkoutDuration(w.endedAt - w.startedAt)}`);
   let volume = 0;
   let sets = 0;
+  let lastSuperset: string | null = null;
   for (const e of w.exercises) {
     const done = e.sets.filter((s) => !s.isWarmup && s.completedAt);
     if (!done.length) continue;
     const mode = loadMode(e.exercise);
-    const l = equipmentLines(e.exercise, brands);
-    lines.push('', `${e.exercise.name} (${[l.equipment, l.sub, l.attachment].filter(Boolean).join(' · ')})`);
-    for (const s of done) {
+    lines.push('');
+    const L = letter(e.supersetId);
+    if (L && e.supersetId !== lastSuperset) lines.push(`== Superset ${L} ==`);
+    lastSuperset = e.supersetId;
+    lines.push(`${L ? `${L}${w.exercises.filter((x) => x.supersetId === e.supersetId).indexOf(e) + 1}. ` : ''}${e.exercise.name}`);
+    lines.push(...shareEquipment(e.exercise, brands));
+    done.forEach((s, i) => {
       sets++;
       if (mode === 'weight' && s.weightKg && s.reps) volume += s.weightKg * s.reps;
-      const wt = mode === 'none' || s.weightKg == null ? '' : `${mode === 'assisted' ? '−' : mode === 'added' ? '+' : ''}${formatWeight(s.weightKg, unit)} × `;
-      lines.push(`  ${wt}${s.reps ?? '–'}${s.rir != null ? ` @RIR ${s.rir === 5 ? '5+' : s.rir}` : ''}`);
-    }
+      const wt = mode === 'none' || s.weightKg == null ? '' : `${mode === 'assisted' ? '-' : mode === 'added' ? '+' : ''}${formatWeight(s.weightKg, unit)} x `;
+      lines.push(`  ${i + 1}) ${wt}${s.reps ?? '-'}${s.rir != null ? ` @RIR ${s.rir === 5 ? '5+' : s.rir}` : ''}`);
+    });
   }
   lines.push('', `${sets} sets${volume ? ` · ${formatWeight(volume, unit)} total volume` : ''}`, 'Logged with Kinetic');
-  return lines.join('\n');
+  return '```\n' + lines.join('\n') + '\n```';
 }
 
 /* ---------- Routine export / import ---------- */

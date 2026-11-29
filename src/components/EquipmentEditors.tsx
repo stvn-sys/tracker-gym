@@ -8,7 +8,7 @@ import { useProfile } from './ProfileContext';
 import { Group } from './SettingsUI';
 import { styles } from './ui';
 import { fromDisplay, toDisplay } from '../domain/units';
-import { createBrand, createSeries, deleteBrand, deleteSeries, listBrands, renameBrand, renameSeries, type Brand } from '../repo/brands';
+import { createBrand, createSeries, deleteBrand, deleteSeries, listBrands, renameBrand, renameSeries, setSeriesLoad, type Brand } from '../repo/brands';
 import { colors } from '../theme/colors';
 
 /** Editable list of names: rename in place, remove, add. */
@@ -111,7 +111,7 @@ export function BrandsEditor() {
   return (
     <>
       <Text style={styles.section}>Brands & series</Text>
-      <Group footer="Shared by Machine and Smith. Tap ▸ to edit a brand's series.">
+      <Group footer="Shared by Machine, Smith and Assisted machines. Tap ▸ to edit a brand's series; tap Pin/Plate to set what kind of machines a series is.">
         {brands.map((b) => (
           <View key={b.id}>
             <View style={row}>
@@ -122,9 +122,13 @@ export function BrandsEditor() {
             </View>
             {open === b.id && (
               <View style={{ paddingLeft: 28 }}>
-                {b.series.map((s) => (
+                {[...b.series].sort((x, y) => (x.loadType ?? 'z').localeCompare(y.loadType ?? 'z') || x.name.localeCompare(y.name)).map((s) => (
                   <View key={s.id} style={row}>
                     <CommitInput initial={s.name} style={inp} onCommit={async (t) => { if (t.trim()) { await renameSeries(db, s.id, t); reload(); } }} />
+                    <Pressable hitSlop={6} onPress={async () => { await setSeriesLoad(db, s.id, s.loadType === 'pin' ? 'plate' : s.loadType === 'plate' ? null : 'pin'); reload(); }}
+                      style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: s.loadType ? colors.accentDim : colors.surfaceAlt }}>
+                      <Text style={{ color: s.loadType ? colors.accent : colors.textDim, fontWeight: '800', fontSize: 12 }}>{s.loadType === 'pin' ? 'Pin' : s.loadType === 'plate' ? 'Plate' : 'Pin/Plate?'}</Text>
+                    </Pressable>
                     {x(() => confirmDelete(s.name, () => deleteSeries(db, s.id)))}
                   </View>
                 ))}
