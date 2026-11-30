@@ -1,5 +1,17 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
+## Diet preferences
+- Settings › Nutrition (and setup questionnaire): diet preference — None, Vegetarian,
+  Vegan, Pescatarian, plus optional avoid-flags (gluten-free, lactose-free, halal, no pork,
+  nut allergy…).
+- Scanned / searched foods: use Open Food Facts data (ingredients_analysis_tags like
+  en:vegan / en:non-vegan / en:vegetarian, allergens_tags, labels_tags) to check against
+  the preference. If it doesn't fit (or is "maybe"/unknown), ask "This product isn't vegan
+  (contains milk). Add anyway?" before adding.
+- Self-added foods (manual / recipes): ask once "Is this vegan?" (Yes / No) when the
+  preference is set; store the answer on the food so favorites/recents don't ask again.
+- Show a small badge (🌱 vegan / vegetarian, ⚠ not) on foods in search results.
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
