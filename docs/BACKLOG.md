@@ -25,6 +25,11 @@
   save puts the new variant in the workout (right after the original, same sets/reps,
   or replacing it — ask: "Add next to it" / "Replace").
 
+## Exercise picker muscle filter
+- "Add exercise" picker (workout builder + live workout): muscle filter chips like the
+  library (by group: Chest, Back, Shoulders, …, then the specific muscles of that group),
+  plus sort Name / Muscle / Equipment, combined with the existing equipment filter.
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
