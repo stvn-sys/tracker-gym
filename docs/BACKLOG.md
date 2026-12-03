@@ -30,6 +30,11 @@
   library (by group: Chest, Back, Shoulders, …, then the specific muscles of that group),
   plus sort Name / Muscle / Equipment, combined with the existing equipment filter.
 
+## Unilateral rest default
+- Default rest for unilateral exercises = 1:00 (used when the exercise has no own rest
+  time). Editable next to the normal default in Settings › Workout ("Unilateral rest");
+  the exercise editor's "Default" chip shows the matching value.
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
