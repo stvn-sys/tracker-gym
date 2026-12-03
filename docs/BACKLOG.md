@@ -19,6 +19,12 @@
   (back view for infraspinatus/teres minor/supraspinatus; subscapularis is hidden under
   the shoulder blade — show it as a small front-view area or list-only) and to volume.
 
+## Duplicate in workout builder
+- Workout builder ⋯ menu: "Duplicate as new variant" → copies the exercise into the
+  library (name + " (copy)"), opens the editor so you can rename/change equipment, and on
+  save puts the new variant in the workout (right after the original, same sets/reps,
+  or replacing it — ask: "Add next to it" / "Replace").
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
