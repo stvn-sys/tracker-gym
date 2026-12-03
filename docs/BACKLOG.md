@@ -12,6 +12,13 @@
   preference is set; store the answer on the food so favorites/recents don't ask again.
 - Show a small badge (🌱 vegan / vegetarian, ⚠ not) on foods in search results.
 
+## Rotator cuff muscles
+- Add a "Rotator cuff" group (under Shoulders or its own group, upper body):
+  Subscapularis (internal rotation), Infraspinatus / teres minor (external rotation),
+  Supraspinatus (abduction, first part of side raises). Add them to the body map
+  (back view for infraspinatus/teres minor/supraspinatus; subscapularis is hidden under
+  the shoulder blade — show it as a small front-view area or list-only) and to volume.
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
