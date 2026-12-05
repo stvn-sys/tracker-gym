@@ -1,24 +1,20 @@
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
-import { CABLE_ATTACHMENTS, EQUIPMENT, EQUIPMENT_LABEL, type Equipment } from '../data/equipment';
 import { ACTIVITY, startingTargets, type Activity } from '../domain/targets';
 import { fromDisplay } from '../domain/units';
 import { logBodyweight } from '../repo/bodyweight';
-import { connectHealthConnect, healthConnectStatus } from '../repo/healthConnect';
 import { DEFAULT_GOALS, getGoals, setGoals } from '../repo/kv';
 import { colors } from '../theme/colors';
 import { useDataVersion } from './DataVersion';
-import { BarTypesEditor, BrandsEditor, ListEditor } from './EquipmentEditors';
 import { usePrefs } from './Prefs';
 import { useProfile } from './ProfileContext';
 import { Segmented, ToggleRow, Group } from './SettingsUI';
-import { Button, Chip, ChipRow, inputStyle, styles } from './ui';
+import { Chip, ChipRow, inputStyle, styles } from './ui';
 
-const STEPS = ['Welcome', 'You', 'Goal', 'Targets', 'Training', 'Equipment', 'Equipment details', 'Health & reminders'] as const;
+const STEPS = ['Welcome', 'You', 'Goal', 'Targets', 'Diet', 'Reminders'] as const;
 const RATES = [-0.75, -0.5, -0.25, 0, 0.25, 0.5];
-const REST = [60, 90, 120, 150, 180];
 const num = (t: string) => { const v = parseFloat(t.replace(',', '.')); return Number.isFinite(v) ? v : null; };
 
 /** First-launch questionnaire: profile, nutrition targets, training setup, equipment, health. */
@@ -44,16 +40,6 @@ export function Onboarding() {
   const [adaptive, setAdaptive] = useState(true);
   // Targets (editable, filled from the calculation)
   const [t, setT] = useState<Record<string, string>>({});
-  // Training
-  const [gym, setGym] = useState(prefs.gyms[0] ?? '');
-  const [rest, setRest] = useState(profile.restSeconds);
-  const [schedule, setSchedule] = useState(prefs.schedule);
-  const [weekStart, setWeekStart] = useState(prefs.weekStart);
-  // Equipment
-  const [have, setHave] = useState<Equipment[]>(['barbell', 'dumbbell', 'cable', 'machine', 'smith', 'bodyweight']);
-  // Health
-  const [hc, setHc] = useState('');
-
   const kg = (() => { const v = num(weight); return v == null ? null : fromDisplay(v, unit); })();
   const cm = (() => { const v = num(height); return v == null ? null : lengthUnit === 'in' ? v * 2.54 : v; })();
   const ageN = num(age);
@@ -83,16 +69,6 @@ export function Onboarding() {
       await setGoals(db, out);
       setPrefs({ activity, autoMacros: { ...prefs.autoMacros, on: adaptive, rateKgWeek: rate, lastRun: Date.now() } });
     }
-    if (STEPS[step] === 'Training') {
-      await update('restSeconds', rest);
-      setPrefs({ gyms: gym.trim() ? [gym.trim()] : [], schedule, weekStart });
-    }
-    if (STEPS[step] === 'Equipment') {
-      // Give each chosen type its own (empty) attachment list; cables start with common ones.
-      const att = { ...prefs.attachmentsByEq };
-      if (have.includes('cable') && !att.cable?.length) att.cable = [...CABLE_ATTACHMENTS].filter((a) => a !== 'No attachment');
-      setPrefs({ equipment: have, attachmentsByEq: att });
-    }
     if (step === STEPS.length - 1) { setPrefs({ onboarded: true }); bump(); return; }
     setStep(step + 1);
   };
@@ -116,9 +92,9 @@ export function Onboarding() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {s === 'Welcome' && (
           <>
-            <Text style={{ color: colors.text, fontSize: 34, fontWeight: '900' }}>Welcome to Kinetic</Text>
+            <Text style={{ color: colors.text, fontSize: 34, fontWeight: '900' }}>Welcome to Fuel</Text>
             <Text style={[styles.text, { fontSize: 17, lineHeight: 24 }]}>
-              A few quick questions to set up your targets, training and equipment. Everything stays on this phone, and you can change it all later in Settings.
+              A few quick questions to set up your calorie and macro targets, diet and reminders. Everything stays on this phone, and you can change it all later in Settings.
             </Text>
           </>
         )}
@@ -164,68 +140,29 @@ export function Onboarding() {
           </>
         )}
 
-        {s === 'Training' && (
+        {s === 'Diet' && (
           <>
-            <Text style={[styles.section, { fontSize: 28, marginTop: 0 }]}>Training</Text>
-            {field('Your gym', gym, setGym, { placeholder: 'e.g. Basic-Fit Centrum' })}
-            <Text style={styles.dim}>Default rest between sets</Text>
-            <ChipRow wrap>{REST.map((r) => <Chip key={r} label={`${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`} active={rest === r} onPress={() => setRest(r)} />)}</ChipRow>
-            <Text style={styles.dim}>How do you plan workouts?</Text>
-            <Segmented options={[{ label: 'Fixed weekdays', value: 'weekdays' }, { label: 'Rotation', value: 'rotation' }]} value={schedule} onChange={setSchedule} />
-            <Text style={styles.dim}>Week starts on</Text>
-            <Segmented options={[{ label: 'Monday', value: 1 }, { label: 'Sunday', value: 0 }]} value={weekStart} onChange={setWeekStart} />
-          </>
-        )}
-
-        {s === 'Equipment' && (
-          <>
-            <Text style={[styles.section, { fontSize: 28, marginTop: 0 }]}>Equipment you use</Text>
+            <Text style={[styles.section, { fontSize: 28, marginTop: 0 }]}>Diet</Text>
+            <Text style={styles.dim}>Fuel asks before adding a food that doesn’t fit.</Text>
             <ChipRow wrap>
-              {EQUIPMENT.map((e) => (
-                <Chip key={e} label={EQUIPMENT_LABEL[e]} active={have.includes(e)}
-                  onPress={() => setHave((h) => (h.includes(e) ? h.filter((x) => x !== e) : [...h, e]))} />
+              {(['none', 'vegetarian', 'pescatarian', 'vegan'] as const).map((d) => (
+                <Chip key={d} label={d === 'none' ? 'No preference' : d[0].toUpperCase() + d.slice(1)} active={prefs.diet === d} onPress={() => setPrefs({ diet: d })} />
               ))}
             </ChipRow>
-            <Text style={styles.dim}>Next you can set bar weights, machine brands and attachments for these.</Text>
+            <Text style={styles.dim}>Avoid</Text>
+            <ChipRow wrap>
+              {(['gluten', 'lactose', 'nuts', 'pork', 'halal'] as const).map((a) => (
+                <Chip key={a} label={a === 'halal' ? 'Only halal' : a[0].toUpperCase() + a.slice(1)} active={prefs.avoid.includes(a)}
+                  onPress={() => setPrefs({ avoid: prefs.avoid.includes(a) ? prefs.avoid.filter((x) => x !== a) : [...prefs.avoid, a] })} />
+              ))}
+            </ChipRow>
           </>
         )}
 
-        {s === 'Equipment details' && (
+        {s === 'Reminders' && (
           <>
-            <Text style={[styles.section, { fontSize: 28, marginTop: 0 }]}>Equipment details</Text>
-            {have.includes('barbell') && (<><Text style={styles.section}>Bars and their weight</Text><BarTypesEditor /></>)}
-            {(have.includes('machine') || have.includes('smith')) && <BrandsEditor />}
-            {have.filter((e) => ['cable', 'machine', 'barbell', 'smith'].includes(e)).map((e) => (
-              <View key={e} style={{ gap: 6 }}>
-                <Text style={styles.section}>{EQUIPMENT_LABEL[e]} attachments</Text>
-                <ListEditor items={prefs.attachmentsByEq[e] ?? []} placeholder="Add an attachment"
-                  onChange={(list) => setPrefs({ attachmentsByEq: { ...prefs.attachmentsByEq, [e]: list } })} />
-              </View>
-            ))}
-            <Text style={styles.dim}>Leave a list empty if that equipment has no attachments. You can change all of this in Settings › Equipment & attachments.</Text>
-          </>
-        )}
-
-        {s === 'Health & reminders' && (
-          <>
-            <Text style={[styles.section, { fontSize: 28, marginTop: 0 }]}>Health & reminders</Text>
-            {Platform.OS === 'android' && (
-              <>
-                <Text style={styles.text}>Connect Health Connect to bring in steps, sleep, heart data and cardio from your watch (e.g. Fitbit).</Text>
-                <Button label="Connect Health Connect" variant="ghost" onPress={async () => {
-                  const st = await healthConnectStatus();
-                  if (st !== 'available') { setHc(st === 'not-installed' ? 'Health Connect is not installed.' : 'Health Connect needs an update.'); return; }
-                  try {
-                    const g = await connectHealthConnect();
-                    setPrefs({ healthConnect: { enabled: g.length > 0, lastSync: null } });
-                    setHc(g.length ? `Connected: ${g.length} data types allowed.` : 'No access given.');
-                  } catch { setHc('Could not connect.'); }
-                }} />
-                {hc ? <Text style={styles.dim}>{hc}</Text> : null}
-              </>
-            )}
+            <Text style={[styles.section, { fontSize: 28, marginTop: 0 }]}>Reminders</Text>
             <Group>
-              <ToggleRow label="Workout reminder (17:30 on workout days)" value={prefs.remindWorkout.on} onChange={(on) => setPrefs({ remindWorkout: { ...prefs.remindWorkout, on } })} />
               <ToggleRow label="Weigh-in reminder (07:30)" value={prefs.remindWeigh.on} onChange={(on) => setPrefs({ remindWeigh: { ...prefs.remindWeigh, on } })} />
               <ToggleRow label="Meal logging reminders (9:00 / 13:00 / 19:00)" value={Object.values(prefs.remindMeals).every((m) => m.on)}
                 onChange={(on) => setPrefs({ remindMeals: { breakfast: { ...prefs.remindMeals.breakfast, on }, lunch: { ...prefs.remindMeals.lunch, on }, dinner: { ...prefs.remindMeals.dinner, on } } })} />

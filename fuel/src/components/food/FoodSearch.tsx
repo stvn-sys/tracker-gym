@@ -6,6 +6,9 @@ import { forGrams, lookupBarcode, searchFoods, type FoodProduct } from '../../re
 import type { FoodInput } from '../../repo/food';
 import { colors } from '../../theme/colors';
 import { Button, Chip, ChipRow, inputStyle, styles } from '../ui';
+import { checkDiet, dietMessage } from '../../domain/diet';
+import { usePrefs } from '../Prefs';
+import { confirmAdd } from './dietConfirm';
 import { useKeyboardHeight } from '../useKeyboardHeight';
 
 type Step = { kind: 'search' } | { kind: 'scan' } | { kind: 'amount'; product: FoodProduct };
@@ -31,6 +34,14 @@ export function FoodSearch({ meal: initialMeal, scan, onAdd, onClose, onManual, 
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<FoodProduct[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const { prefs } = usePrefs();
+  const dietOn = prefs.diet !== 'none' || prefs.avoid.length > 0;
+  // 🌱 fits the diet, ⚠ doesn't (nothing when no preference or unknown).
+  const badge = (p: FoodProduct) => {
+    if (!dietOn) return '';
+    const c = checkDiet(p.tags, prefs.diet, prefs.avoid);
+    return c.problems.length ? '⚠ ' : c.fits ? '🌱 ' : '';
+  };
   const [error, setError] = useState('');
 
   const run = async (fn: () => Promise<void>) => {
@@ -109,7 +120,7 @@ export function FoodSearch({ meal: initialMeal, scan, onAdd, onClose, onManual, 
               renderItem={({ item }) => (
                 <Pressable onPress={() => setStep({ kind: 'amount', product: item })}
                   style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                  <Text style={styles.text} numberOfLines={1}>{item.name}</Text>
+                  <Text style={styles.text} numberOfLines={1}>{badge(item)}{item.name}</Text>
                   <Text style={styles.dim} numberOfLines={1}>
                     {item.brand ? `${item.brand} · ` : ''}{item.per100.calories} kcal · P {item.per100.proteinG} · F {item.per100.fatG} · C {item.per100.carbsG} per 100 g
                   </Text>
@@ -123,7 +134,12 @@ export function FoodSearch({ meal: initialMeal, scan, onAdd, onClose, onManual, 
         {step.kind === 'scan' && <Scanner busy={busy} onCode={onScanned} />}
 
         {step.kind === 'amount' && (
-          <Amount product={step.product} meal={meal} onMeal={setMeal} onAdd={(f) => onAdd(meal, f)} />
+          <Amount product={step.product} meal={meal} onMeal={setMeal} onAdd={async (f) => {
+            // Diet check before adding (vegan, vegetarian, allergens…).
+            const c = checkDiet(step.product.tags, prefs.diet, prefs.avoid);
+            if (!c.fits && !(await confirmAdd(c.problems.length ? 'Doesn’t fit your diet' : 'Not sure it fits your diet', `${dietMessage(c)} Add it anyway?`))) return;
+            onAdd(meal, f);
+          }} />
         )}
       </View>
     </Modal>

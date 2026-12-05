@@ -79,3 +79,15 @@ export async function toggleFavorite(db: SQLiteDatabase, f: FoodInput): Promise<
   await setFavorites(db, has ? list.filter((x) => x.name !== f.name) : [...list, { name, calories, proteinG, fatG, carbsG }]);
   return !has;
 }
+
+/** Remembers whether a self-added food fits a diet ("is it vegan?" is asked once per name). */
+export async function rememberDiet(db: SQLiteDatabase, name: string, diet: string, fits: boolean) {
+  const key = 'food.dietAnswers';
+  const r = await db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', key);
+  let map: Record<string, Record<string, boolean>> = {};
+  try { map = r ? JSON.parse(r.value) : {}; } catch { map = {}; }
+  const k = name.trim().toLowerCase() || 'quick add';
+  map[k] = { ...(map[k] ?? {}), [diet]: fits };
+  await db.runAsync('INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
+    key, JSON.stringify(map), now());
+}

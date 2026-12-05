@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useSQLiteContext } from 'expo-sqlite';
-import { activeWorkouts } from '../repo/routines';
 import { useDataVersion } from './DataVersion';
 import { usePrefs } from './Prefs';
 
@@ -21,15 +20,14 @@ export async function ensureNotificationPermission(): Promise<boolean> {
 }
 
 /**
- * Keeps scheduled local reminders in line with the settings: workout days
- * (from the active routine), a morning weigh-in, and water through the day.
+ * Keeps scheduled local reminders in line with the settings: a morning weigh-in, and water through the day.
  * Rebuilt whenever settings or workouts change.
  */
 export function ReminderSync() {
   const db = useSQLiteContext();
   const { prefs } = usePrefs();
   const { version } = useDataVersion();
-  const { remindWorkout, remindWeigh, remindWater, remindMeals } = prefs;
+  const { remindWeigh, remindWater, remindMeals } = prefs;
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -39,22 +37,12 @@ export function ReminderSync() {
         if (!n.identifier.startsWith('rest-')) await Notifications.cancelScheduledNotificationAsync(n.identifier);
       }
       const mealsOn = Object.values(remindMeals).some((m) => m.on);
-      if (!remindWorkout.on && !remindWeigh.on && !remindWater.on && !mealsOn) return;
+      if (!remindWeigh.on && !remindWater.on && !mealsOn) return;
       if (!(await ensureNotificationPermission()) || cancelled) return;
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync('reminders', { name: 'Reminders', importance: 3 /* AndroidImportance.DEFAULT */ });
       }
       const channelId = 'reminders';
-      if (remindWorkout.on) {
-        for (const w of await activeWorkouts(db)) {
-          for (const day of w.weekdays) {
-            await Notifications.scheduleNotificationAsync({
-              content: { title: `Time to train: ${w.name}`, body: `${w.exercises.length} exercises planned today.` },
-              trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: day + 1, hour: remindWorkout.hour, minute: remindWorkout.minute, channelId },
-            });
-          }
-        }
-      }
       if (remindWeigh.on) {
         await Notifications.scheduleNotificationAsync({
           content: { title: 'Morning weigh-in', body: 'Log your bodyweight before breakfast.' },
@@ -90,7 +78,7 @@ export function ReminderSync() {
       }
     })().catch(() => {});
     return () => { cancelled = true; };
-  }, [db, version, remindWorkout, remindWeigh, remindWater, remindMeals]);
+  }, [db, version, remindWeigh, remindWater, remindMeals]);
 
   return null;
 }

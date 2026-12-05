@@ -63,3 +63,39 @@ export async function resetAll(db: SQLiteDatabase) {
   await seedIfEmpty(db);
   await seedV2(db);
 }
+
+/**
+ * Imports the nutrition data Kinetic exported (Settings › Data › Move nutrition
+ * to Fuel): food log, water, bottles, saved meals, bodyweight, goals, favorites.
+ * Existing rows with the same id are replaced; nothing else is touched.
+ */
+export async function importFromKinetic(db: SQLiteDatabase, text: string): Promise<Record<string, number>> {
+  const i = text.indexOf('FUEL-IMPORT:');
+  if (i < 0) throw new Error('This is not nutrition data from Kinetic.');
+  let data: { tables: Record<string, Record<string, unknown>[]>; settings: { key: string; value: string }[] };
+  try { data = JSON.parse(text.slice(i + 'FUEL-IMPORT:'.length).trim()); } catch { throw new Error('The data is incomplete. Copy it again from Kinetic.'); }
+  const counts: Record<string, number> = {};
+  const allowed = ['food_entries', 'water_logs', 'water_bottles', 'recipes', 'bodyweight_logs'];
+  await db.withTransactionAsync(async () => {
+    for (const t of allowed) {
+      const rows = data.tables?.[t] ?? [];
+      const cols = new Set((await db.getAllAsync<{ name: string }>(`PRAGMA table_info("${t}")`)).map((c) => c.name));
+      if (t === 'water_bottles' && rows.length) await db.runAsync('DELETE FROM water_bottles');
+      for (const r of rows) {
+        const keys = Object.keys(r).filter((k) => cols.has(k));
+        if (!keys.length) continue;
+        if (t === 'bodyweight_logs') await db.runAsync('DELETE FROM bodyweight_logs WHERE date = ?', r.date as string);
+        await db.runAsync(
+          `INSERT OR REPLACE INTO "${t}" (${keys.map((k) => `"${k}"`).join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`,
+          ...keys.map((k) => r[k] as string | number | null),
+        );
+      }
+      counts[t] = rows.length;
+    }
+    for (const s of data.settings ?? []) {
+      if (s.key !== 'goals' && s.key !== 'food.favorites') continue;
+      await db.runAsync('INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, ?)', s.key, s.value, Date.now());
+    }
+  });
+  return counts;
+}

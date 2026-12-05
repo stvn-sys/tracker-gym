@@ -1,4 +1,4 @@
-import { mixHex } from '../domain/volume';
+import { mixHex } from '../domain/color';
 
 /**
  * App palette. Neutral, near-black surfaces with one accent color the user picks

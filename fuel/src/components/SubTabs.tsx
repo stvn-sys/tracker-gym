@@ -3,10 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { colors } from '../theme/colors';
 
 /** Sub-tabs per bottom tab (route name → sections). The first one is the default. */
-export const SUBTABS: Record<string, string[]> = {
-  fitness: ['Routines', 'Log', 'Library'],
-  health: ['Metrics', 'Weight', 'Measurements', 'Photo Progress'],
-};
+export const SUBTABS: Record<string, string[]> = {};
 
 const Ctx = createContext<{ active: Record<string, string>; set: (route: string, sub: string) => void }>({
   active: {}, set: () => {},

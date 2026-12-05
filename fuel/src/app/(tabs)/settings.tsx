@@ -25,29 +25,21 @@ export default function Settings() {
   const [goals] = useLoad(() => getGoals(db), [db]);
   const [bw] = useLoad(() => latestBodyweightKg(db), [db]);
 
-  const rest = `${Math.floor(profile.restSeconds / 60)}:${String(profile.restSeconds % 60).padStart(2, '0')}`;
-  const reminders = [prefs.remindWorkout.on && 'Workout', prefs.remindWeigh.on && 'Weigh-in', prefs.remindWater.on && 'Water', Object.values(prefs.remindMeals).some((m) => m.on) && 'Meals'].filter(Boolean);
+  const reminders = [prefs.remindWeigh.on && 'Weigh-in', prefs.remindWater.on && 'Water', Object.values(prefs.remindMeals).some((m) => m.on) && 'Meals'].filter(Boolean);
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
   const groups: RowDef[][] = [
     [
-      { section: 'workout', label: 'Workout', icon: 'play', tile: TILE.green, value: `${rest} rest · ${prefs.autoRest ? 'Auto timer' : 'Manual timer'}`, keywords: 'rest timer prefill previous awake' },
-      { section: 'gyms', label: 'Gyms', icon: 'pin', tile: TILE.gray, value: prefs.gyms.length ? (prefs.gyms.length === 1 ? prefs.gyms[0] : `${prefs.gyms.length} gyms`) : 'None', keywords: 'gym location place' },
-      { section: 'attachments', label: 'Equipment & attachments', icon: 'link', tile: TILE.gray, value: '', keywords: 'equipment cable attachment rope handle bar brand series machine' },
-      { section: 'alerts', label: 'Timer alerts', icon: 'speaker', tile: TILE.pink, value: [prefs.sound && 'Sound', prefs.vibrate && 'Vibrate'].filter(Boolean).join(' · ') || 'Silent', keywords: 'sound vibrate vibration beep' },
-      { section: 'reminders', label: 'Reminders', icon: 'bell', tile: TILE.red, value: reminders.length ? reminders.join(' · ') : 'Off', keywords: 'notification notify water weigh' },
+      { section: 'goals', label: 'Nutrition & goals', icon: 'target', tile: TILE.teal, value: goals ? `${goals.calories} kcal` : '', keywords: 'calories protein fat carbs water macros adaptive' },
+      { section: 'diet', label: 'Diet', icon: 'food', tile: TILE.green, value: prefs.diet === 'none' ? (prefs.avoid.length ? `Avoid ${prefs.avoid.length}` : 'No preference') : cap(prefs.diet), keywords: 'vegan vegetarian pescatarian gluten lactose halal allergy' },
+      { section: 'reminders', label: 'Reminders', icon: 'bell', tile: TILE.red, value: reminders.length ? reminders.join(' · ') : 'Off', keywords: 'notification notify water weigh meals' },
+      { section: 'units', label: 'Units', icon: 'ruler', tile: TILE.cyan, value: `${profile.unit} · ${prefs.lengthUnit}`, keywords: 'kg lbs pounds cm inches' },
     ],
     [
-      { section: 'health', label: 'Health Connect', icon: 'heart', tile: TILE.gray, value: prefs.healthConnect.enabled ? 'On' : 'Off', keywords: 'samsung health google fit steps sleep heart sync watch' },
-      { section: 'schedule', label: 'Plan & schedule', icon: 'calendar', tile: TILE.orange, value: `${prefs.schedule === 'rotation' ? 'Rotation' : 'Weekdays'} · ${prefs.weekStart === 1 ? 'Mon' : 'Sun'}`, keywords: 'routine rotation week start day' },
-      { section: 'units', label: 'Units & language', icon: 'ruler', tile: TILE.cyan, value: `${profile.unit} · ${prefs.lengthUnit} · English`, keywords: 'kg lbs pounds cm inches language' },
-      { section: 'goals', label: 'Nutrition & goals', icon: 'target', tile: TILE.teal, value: goals ? `${goals.calories} kcal` : '', keywords: 'calories protein fat carbs water steps sleep macros' },
+      { section: 'look', label: 'Look', icon: 'palette', tile: TILE.purple, value: `${cap(prefs.theme)} · ${cap(prefs.accent)}`, keywords: 'theme color accent dark black layout' },
     ],
     [
-      { section: 'look', label: 'Look & Home', icon: 'palette', tile: TILE.purple, value: `${cap(prefs.theme)} · ${cap(prefs.accent)}`, keywords: 'theme color accent dark black layout home' },
-    ],
-    [
-      { section: 'data', label: 'Data & backup', icon: 'folder', tile: TILE.blue, value: '', keywords: 'export import backup restore reset delete' },
+      { section: 'data', label: 'Data & backup', icon: 'folder', tile: TILE.blue, value: '', keywords: 'export import backup restore reset delete kinetic' },
       { section: 'about', label: 'About', icon: 'info', tile: TILE.gray, value: `v${APP_VERSION}`, keywords: 'version privacy' },
     ],
   ];

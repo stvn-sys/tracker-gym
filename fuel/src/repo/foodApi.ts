@@ -9,9 +9,9 @@ import { forGrams, toProduct, type FoodProduct, type Raw } from './foodApiCore';
 
 export { forGrams, type FoodProduct };
 
-const FIELDS = 'code,product_name,product_name_en,product_name_nl,brands,nutriments,serving_size,serving_quantity';
+const FIELDS = 'code,product_name,product_name_en,product_name_nl,brands,nutriments,serving_size,serving_quantity,ingredients_analysis_tags,allergens_tags,labels_tags,ingredients_tags';
 // Open Food Facts asks apps to identify themselves; browsers do not allow setting this header.
-const HEADERS: Record<string, string> = Platform.OS === 'web' ? {} : { 'User-Agent': 'TrackerGym/1.0 (personal app)' };
+const HEADERS: Record<string, string> = Platform.OS === 'web' ? {} : { 'User-Agent': 'Fuel/1.0 (personal app)' };
 
 async function getJson(url: string) {
   const res = await fetch(url, { headers: HEADERS });

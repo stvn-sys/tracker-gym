@@ -1,8 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { MIGRATIONS } from './schema';
-import { seedIfEmpty, seedV2, seedV4, seedV5 } from './seed';
+import { seedIfEmpty, seedV2 } from './seed';
 
-export const DB_NAME = 'tracker-gym.db';
+export const DB_NAME = 'fuel.db';
 
 /** Runs pending migrations (tracked via PRAGMA user_version) then seeds. */
 export async function initDatabase(db: SQLiteDatabase) {
@@ -19,6 +19,4 @@ export async function initDatabase(db: SQLiteDatabase) {
   }
   await seedIfEmpty(db);
   await seedV2(db);
-  await seedV4(db);
-  await seedV5(db);
 }

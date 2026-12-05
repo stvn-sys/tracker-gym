@@ -3,13 +3,16 @@ import { Pressable, Text } from 'react-native';
 import { FoodSearch } from '../food/FoodSearch';
 import { useSQLiteContext } from 'expo-sqlite';
 import { MEAL_LABEL, type Meal } from '../../domain/meals';
-import { addFood, listFavorites, recentFoods, type FoodInput } from '../../repo/food';
+import { addFood, listFavorites, recentFoods, rememberDiet, type FoodInput } from '../../repo/food';
+import { usePrefs } from '../Prefs';
+import { askYesNo, confirmAdd } from '../food/dietConfirm';
 import { colors } from '../../theme/colors';
 import { EntryModal, num } from '../EntryModal';
 
 /** Add-food sheet: one-tap recent foods, or type calories + macros. */
 export function FoodEntry({ date, meal, onClose, onSaved }: { date: string; meal: Meal | null; onClose: () => void; onSaved: () => void }) {
   const db = useSQLiteContext();
+  const { prefs } = usePrefs();
   const [recent, setRecent] = useState<FoodInput[]>([]);
   const [favorites, setFavorites] = useState<FoodInput[]>([]);
   useEffect(() => {
@@ -51,7 +54,17 @@ export function FoodEntry({ date, meal, onClose, onSaved }: { date: string; meal
         // If calories are left empty, estimate them from macros (4/9/4 kcal per g).
         const kcal = num(v.kcal) ?? Math.round(p * 4 + f * 9 + c * 4);
         if (kcal <= 0) return;
-        save({ name: v.name ?? '', calories: kcal, proteinG: p, fatG: f, carbsG: c });
+        const food = { name: v.name ?? '', calories: kcal, proteinG: p, fatG: f, carbsG: c };
+        (async () => {
+          // Self-added food: ask once whether it fits the diet.
+          if (prefs.diet !== 'none') {
+            const label = prefs.diet === 'vegan' ? 'vegan' : prefs.diet === 'vegetarian' ? 'vegetarian' : 'pescatarian (no meat)';
+            const ok = await askYesNo(`Is ${food.name.trim() || 'this'} ${label}?`);
+            await rememberDiet(db, food.name, prefs.diet, ok);
+            if (!ok && !(await confirmAdd('Doesn’t fit your diet', `You said it isn’t ${label}. Add it anyway?`))) return;
+          }
+          save(food);
+        })();
       }}
     >
       <Pressable onPress={() => setManual(false)} style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>

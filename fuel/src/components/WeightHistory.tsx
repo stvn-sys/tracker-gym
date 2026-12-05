@@ -1,57 +1,14 @@
-import { ScrollView, Text, View } from 'react-native';
-import { useSQLiteContext } from 'expo-sqlite';
-import { CardList } from '../../components/CardList';
-import { PhotosView } from '../../components/health/PhotosView';
-import { useProfile } from '../../components/ProfileContext';
-import { useSubTab } from '../../components/SubTabs';
-import { Card, SectionTitle, styles } from '../../components/ui';
-import { prettyDate, useLoad } from '../../components/widgets/common';
-import { MetricCard } from '../../components/widgets/MetricCard';
-import { SleepCard } from '../../components/widgets/SleepCard';
-import { RecoveryCard } from '../../components/widgets/RecoveryCard';
-import { CardioCard } from '../../components/widgets/CardioCard';
-import { WeightCard } from '../../components/widgets/WeightCard';
-import { MEASUREMENTS, METRICS, VITALS } from '../../data/metrics';
-import { formatBodyweight as formatWeight, toDisplay } from '../../domain/units';
-import { LineChart } from '../../components/LineChart';
-import { Segmented } from '../../components/SettingsUI';
 import { useState } from 'react';
-import { listBodyweight } from '../../repo/bodyweight';
-import { colors } from '../../theme/colors';
-
-export default function Health() {
-  const sub = useSubTab('health');
-  return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: 40 }]}>
-      {sub === 'Metrics' && (
-        <CardList
-          page="health"
-          cards={[
-            { id: 'steps', title: 'Steps', render: () => <MetricCard type="steps" /> },
-            { id: 'recovery', title: 'Recovery', render: () => <RecoveryCard /> },
-            { id: 'sleep', title: 'Sleep', render: () => <SleepCard /> },
-            { id: 'cardio', title: 'Cardio', render: () => <CardioCard /> },
-            { id: 'vitals-title', title: 'Vitals heading', render: () => <Text style={[styles.section, { marginTop: 4 }]}>Vitals</Text> },
-            ...VITALS.map((v) => ({ id: v, title: METRICS[v].label, render: () => <MetricCard type={v} /> })),
-          ]}
-        />
-      )}
-      {sub === 'Weight' && (
-        <>
-          <WeightCard />
-          <WeightHistory />
-        </>
-      )}
-      {sub === 'Measurements' && (
-        <CardList
-          page="measurements"
-          cards={MEASUREMENTS.map((m) => ({ id: m, title: METRICS[m].label, render: () => <MetricCard type={m} /> }))}
-        />
-      )}
-      {sub === 'Photo Progress' && <PhotosView />}
-    </ScrollView>
-  );
-}
+import { Text, View } from 'react-native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { LineChart } from './LineChart';
+import { useProfile } from './ProfileContext';
+import { Segmented } from './SettingsUI';
+import { Card, SectionTitle, styles } from './ui';
+import { prettyDate, useLoad } from './widgets/common';
+import { formatBodyweight as formatWeight, toDisplay } from '../domain/units';
+import { listBodyweight } from '../repo/bodyweight';
+import { colors } from '../theme/colors';
 
 type Range = '1M' | '3M' | '6M' | '1Y' | 'All';
 const RANGE_DAYS: Record<Range, number> = { '1M': 30, '3M': 91, '6M': 182, '1Y': 365, All: 0 };
@@ -65,7 +22,8 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function WeightHistory() {
+/** Weight graph with range, change per week and full history. */
+export function WeightHistory() {
   const db = useSQLiteContext();
   const { profile } = useProfile();
   const [bw] = useLoad(() => listBodyweight(db, 5000), [db]);

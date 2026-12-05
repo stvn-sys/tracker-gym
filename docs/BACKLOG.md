@@ -1,59 +1,15 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
-## Diet preferences
-- Settings › Nutrition (and setup questionnaire): diet preference — None, Vegetarian,
-  Vegan, Pescatarian, plus optional avoid-flags (gluten-free, lactose-free, halal, no pork,
-  nut allergy…).
-- Scanned / searched foods: use Open Food Facts data (ingredients_analysis_tags like
-  en:vegan / en:non-vegan / en:vegetarian, allergens_tags, labels_tags) to check against
-  the preference. If it doesn't fit (or is "maybe"/unknown), ask "This product isn't vegan
-  (contains milk). Add anyway?" before adding.
-- Self-added foods (manual / recipes): ask once "Is this vegan?" (Yes / No) when the
-  preference is set; store the answer on the food so favorites/recents don't ask again.
-- Show a small badge (🌱 vegan / vegetarian, ⚠ not) on foods in search results.
-
-## Rotator cuff muscles
-- Add a "Rotator cuff" group (under Shoulders or its own group, upper body):
-  Subscapularis (internal rotation), Infraspinatus / teres minor (external rotation),
-  Supraspinatus (abduction, first part of side raises). Add them to the body map
-  (back view for infraspinatus/teres minor/supraspinatus; subscapularis is hidden under
-  the shoulder blade — show it as a small front-view area or list-only) and to volume.
-
-## Duplicate in workout builder
-- Workout builder ⋯ menu: "Duplicate as new variant" → copies the exercise into the
-  library (name + " (copy)"), opens the editor so you can rename/change equipment, and on
-  save puts the new variant in the workout (right after the original, same sets/reps,
-  or replacing it — ask: "Add next to it" / "Replace").
-
-## Exercise picker muscle filter
-- "Add exercise" picker (workout builder + live workout): muscle filter chips like the
-  library (by group: Chest, Back, Shoulders, …, then the specific muscles of that group),
-  plus sort Name / Muscle / Equipment, combined with the existing equipment filter.
-
-## Unilateral rest default
-- Default rest for unilateral exercises = 1:00 (used when the exercise has no own rest
-  time). Editable next to the normal default in Settings › Workout ("Unilateral rest");
-  the exercise editor's "Default" chip shows the matching value.
-
-## Split into two apps (big change — confirm details with the user first)
-- Kinetic becomes training-only: remove the Nutrition tab, calorie/macro cards on Today,
-  food reminders, adaptive targets, nutrition steps in the setup questionnaire.
-- New separate nutrition app (own name, icon, package id, EAS project) with: food search
-  + barcode scan (Open Food Facts), meals, favorites, saved meals/recipes, water tracker,
-  macro targets (+ adaptive, which needs bodyweight), meal reminders, diet preferences.
-- Data move: one-time export of food/water/recipes/goals from Kinetic → import in the new
-  app (backup code/file), then remove it from Kinetic.
-- Shared pieces (theme, UI components) copied; likely a monorepo or a second repo.
-- Decided: Health (steps, sleep/score, recovery, vitals, measurements, photos, Health
-  Connect sync, cardio) is removed from both apps. The Today tab is removed; Kinetic keeps
-  Fitness (Routines / Log / Library) + Settings.
-- Still open: bodyweight (nutrition's adaptive targets need it — keep a simple weight log
-  in the nutrition app?); nutrition app name (suggested: Forkcast, Macrolog, Plately,
-  Fuel, Bitewise); same repo or new GitHub repo.
-
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
+
+## Done in 2.0.0 (Kinetic) + Fuel 1.0.0
+Kinetic is training-only (Nutrition, Today, Health, Health Connect removed; nutrition data
+export for Fuel). Rotator cuff muscles, 1:00 unilateral rest default, duplicate as variant,
+muscle filter/sort in exercise picker. New app Fuel (fuel/): food log, search/scan, meals,
+favorites, saved meals, water, adaptive targets, weight log, diet preferences with checks,
+import from Kinetic.
 
 ## Done in 1.7.0
 kg/lb per exercise with starting weight in Progression; rep range type fields only (4/8

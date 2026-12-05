@@ -8,6 +8,8 @@ export interface FoodProduct {
   /** One serving in grams, when the product lists it. */
   servingG: number | null;
   servingLabel: string | null;
+  /** Open Food Facts tags used for diet checks (vegan, allergens, labels, ingredients). */
+  tags: { analysis: string[]; allergens: string[]; labels: string[]; ingredients: string[] };
 }
 
 
@@ -15,6 +17,7 @@ export type Raw = {
   code?: string; product_name?: string; product_name_en?: string; product_name_nl?: string;
   brands?: string | string[]; nutriments?: Record<string, number | string | undefined>;
   serving_size?: string; serving_quantity?: number | string;
+  ingredients_analysis_tags?: string[]; allergens_tags?: string[]; labels_tags?: string[]; ingredients_tags?: string[];
 };
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -49,6 +52,10 @@ export function toProduct(r: Raw): FoodProduct | null {
     },
     servingG: serving && serving > 0 ? serving : null,
     servingLabel: r.serving_size?.trim() || null,
+    tags: {
+      analysis: r.ingredients_analysis_tags ?? [], allergens: r.allergens_tags ?? [],
+      labels: r.labels_tags ?? [], ingredients: r.ingredients_tags ?? [],
+    },
   };
 }
 

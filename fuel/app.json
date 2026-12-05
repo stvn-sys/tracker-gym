@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Kinetic",
-    "slug": "tracker-gym",
-    "version": "1.7.1",
+    "name": "Fuel",
+    "slug": "fuel",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -17,24 +17,9 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.trackergym.app",
+      "package": "com.trackergym.fuel",
       "permissions": [
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
-        "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-        "android.permission.health.READ_STEPS",
-        "android.permission.health.READ_SLEEP",
-        "android.permission.health.READ_EXERCISE",
-        "android.permission.health.READ_HEART_RATE",
-        "android.permission.health.READ_RESTING_HEART_RATE",
-        "android.permission.health.READ_HEART_RATE_VARIABILITY",
-        "android.permission.health.READ_OXYGEN_SATURATION",
-        "android.permission.health.READ_RESPIRATORY_RATE",
-        "android.permission.health.READ_WEIGHT",
-        "android.permission.health.READ_BODY_FAT",
-        "android.permission.health.READ_VO2_MAX",
-        "android.permission.health.READ_SKIN_TEMPERATURE"
+        "android.permission.FOREGROUND_SERVICE"
       ]
     },
     "web": {
@@ -44,15 +29,13 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      "expo-audio",
       [
         "expo-camera",
         {
-          "cameraPermission": "Kinetic uses the camera to scan food barcodes and take progress photos.",
+          "cameraPermission": "Fuel uses the camera to scan food barcodes.",
           "recordAudioAndroid": false
         }
       ],
-      "react-native-health-connect",
       [
         "expo-build-properties",
         {
@@ -71,7 +54,7 @@
         }
       ]
     ],
-    "scheme": "trackergym",
+    "scheme": "fuel",
     "backgroundColor": "#0B0D17",
     "extra": {
       "router": {
@@ -79,9 +62,7 @@
           "web": true
         }
       },
-      "eas": {
-        "projectId": "07e1dcef-ea37-4518-8958-010eca205aa2"
-      }
+      "eas": {}
     },
     "owner": "stvn-sys"
   }

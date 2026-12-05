@@ -1,38 +1,32 @@
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { DateStrip } from '../../components/DateStrip';
+import { TargetsBanner } from '../../components/widgets/TargetsBanner';
 import { CardList } from '../../components/CardList';
 import { styles } from '../../components/ui';
 import { CaloriesCard } from '../../components/widgets/CaloriesCard';
-import { MetricCard } from '../../components/widgets/MetricCard';
-import { SleepCard } from '../../components/widgets/SleepCard';
+import { NutritionCard } from '../../components/widgets/NutritionCard';
 import { WaterCard } from '../../components/widgets/WaterCard';
-import { WeightCard } from '../../components/widgets/WeightCard';
-import { WodCard } from '../../components/widgets/WodCard';
-import { RecoveryCard } from '../../components/widgets/RecoveryCard';
-import { CardioCard } from '../../components/widgets/CardioCard';
 import { localDate } from '../../domain/meals';
 
-export default function Today() {
+export default function Food() {
   const [base] = useState(() => new Date());
   const [offset, setOffset] = useState(0);
-  const today = localDate(base, offset);
+  const date = localDate(base, offset);
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: 40 }]}>
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: 40 }]} keyboardShouldPersistTaps="handled">
       <DateStrip offset={offset} onChange={setOffset} />
+      <TargetsBanner />
       <CardList
-        page="today"
+        page="nutrition"
         cards={[
-          { id: 'wod', title: 'Workout of the day', render: () => <WodCard /> },
-          { id: 'calories', title: 'Calories', render: () => <CaloriesCard date={today} quickAdd={offset === 0} /> },
-          { id: 'steps', title: 'Steps', render: () => <MetricCard type="steps" /> },
-          { id: 'weight', title: 'Weight', render: () => <WeightCard /> },
-          { id: 'sleep', title: 'Sleep', render: () => <SleepCard /> },
-          { id: 'water', title: 'Water', render: () => <WaterCard date={today} /> },
-          { id: 'recovery', title: 'Recovery', render: () => <RecoveryCard /> },
-          { id: 'cardio', title: 'Cardio', render: () => <CardioCard date={today} /> },
+          { id: 'summary', title: 'Summary', render: () => <CaloriesCard date={date} title="Summary" /> },
+          { id: 'intake', title: 'Meals', render: () => <NutritionCard date={date} /> },
+          { id: 'water', title: 'Water tracker', render: () => <WaterCard date={date} /> },
         ]}
       />
     </ScrollView>
   );
 }
+
