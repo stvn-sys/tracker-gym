@@ -22,6 +22,16 @@
 - While the pad is open, the plate loader card under the sets is hidden behind it — scroll
   it into view above the pad (or show a compact plate line above the pad).
 
+## Kinetic: remove starting weight and "+ step"
+- Remove "Starting weight" everywhere (exercise editor, onboarding, plate loader). The
+  plate loader uses the bar type's weight for bars/smith (Settings › Bar weights) and
+  0 for plate-loaded machines; it no longer adds any machine/start weight. (Supersedes the
+  starting-weight part of "plate inventory & loader fixes".)
+- Remove "Weight added when you tap + during a workout" from the exercise editor and the
+  −/+ step buttons it drives on the number pad. Keep the kg/lb machine unit and the mini
+  plate buttons (for stacks). Warm-ups that used the increment fall back to rounding to
+  2.5 kg (or the smallest inventory plate).
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
