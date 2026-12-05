@@ -39,10 +39,7 @@ export default function TabsLayout() {
           sceneStyle: { backgroundColor: colors.bg },
         }}
       >
-        <Tabs.Screen name="fitness" options={{ title: 'Fitness', tabBarIcon: icon('dumbbell') }} />
-        <Tabs.Screen name="food" options={{ title: 'Nutrition', tabBarIcon: icon('food') }} />
-        <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('sun') }} />
-        <Tabs.Screen name="health" options={{ title: 'Health', tabBarIcon: icon('heart') }} />
+        <Tabs.Screen name="index" options={{ title: 'Fitness', tabBarIcon: icon('dumbbell') }} />
         <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('gear') }} />
       </Tabs>
     </SubTabProvider>

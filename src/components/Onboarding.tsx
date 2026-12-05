@@ -1,23 +1,19 @@
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { CABLE_ATTACHMENTS, EQUIPMENT, EQUIPMENT_LABEL, type Equipment } from '../data/equipment';
-import { ACTIVITY, startingTargets, type Activity } from '../domain/targets';
 import { fromDisplay } from '../domain/units';
 import { logBodyweight } from '../repo/bodyweight';
-import { connectHealthConnect, healthConnectStatus } from '../repo/healthConnect';
-import { DEFAULT_GOALS, getGoals, setGoals } from '../repo/kv';
 import { colors } from '../theme/colors';
 import { useDataVersion } from './DataVersion';
 import { BarTypesEditor, BrandsEditor, ListEditor } from './EquipmentEditors';
 import { usePrefs } from './Prefs';
 import { useProfile } from './ProfileContext';
 import { Segmented, ToggleRow, Group } from './SettingsUI';
-import { Button, Chip, ChipRow, inputStyle, styles } from './ui';
+import { Chip, ChipRow, inputStyle, styles } from './ui';
 
-const STEPS = ['Welcome', 'You', 'Goal', 'Targets', 'Training', 'Equipment', 'Equipment details', 'Health & reminders'] as const;
-const RATES = [-0.75, -0.5, -0.25, 0, 0.25, 0.5];
+const STEPS = ['Welcome', 'You', 'Training', 'Equipment', 'Equipment details', 'Reminders'] as const;
 const REST = [60, 90, 120, 150, 180];
 const num = (t: string) => { const v = parseFloat(t.replace(',', '.')); return Number.isFinite(v) ? v : null; };
 
@@ -33,17 +29,7 @@ export function Onboarding() {
   // You
   const [name, setName] = useState(prefs.name);
   const [unit, setUnit] = useState(profile.unit);
-  const [lengthUnit, setLengthUnit] = useState(prefs.lengthUnit);
-  const [gender, setGender] = useState<'male' | 'female'>(profile.gender ?? 'male');
-  const [age, setAge] = useState(profile.age?.toString() ?? '');
-  const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
-  // Goal
-  const [activity, setActivity] = useState<Activity>(prefs.activity);
-  const [rate, setRate] = useState(0);
-  const [adaptive, setAdaptive] = useState(true);
-  // Targets (editable, filled from the calculation)
-  const [t, setT] = useState<Record<string, string>>({});
   // Training
   const [gym, setGym] = useState(prefs.gyms[0] ?? '');
   const [rest, setRest] = useState(profile.restSeconds);
@@ -51,37 +37,13 @@ export function Onboarding() {
   const [weekStart, setWeekStart] = useState(prefs.weekStart);
   // Equipment
   const [have, setHave] = useState<Equipment[]>(['barbell', 'dumbbell', 'cable', 'machine', 'smith', 'bodyweight']);
-  // Health
-  const [hc, setHc] = useState('');
-
   const kg = (() => { const v = num(weight); return v == null ? null : fromDisplay(v, unit); })();
-  const cm = (() => { const v = num(height); return v == null ? null : lengthUnit === 'in' ? v * 2.54 : v; })();
-  const ageN = num(age);
-  const calc = kg && cm && ageN ? startingTargets({ sex: gender, kg, cm, age: ageN, activity, rateKgWeek: rate }) : null;
-
-  const fillTargets = () => {
-    const base = calc ?? { calories: DEFAULT_GOALS.calories, proteinG: DEFAULT_GOALS.proteinG, fatG: DEFAULT_GOALS.fatG, carbsG: DEFAULT_GOALS.carbsG, waterMl: DEFAULT_GOALS.waterMl };
-    setT({
-      calories: String(base.calories), proteinG: String(base.proteinG), fatG: String(base.fatG), carbsG: String(base.carbsG),
-      waterMl: String(base.waterMl), steps: '10000', sleepMin: '480', cardioMinWeek: '150',
-    });
-  };
 
   const next = async () => {
     if (STEPS[step] === 'You') {
-      setPrefs({ name: name.trim(), lengthUnit, heightCm: cm });
+      setPrefs({ name: name.trim() });
       await update('unit', unit);
-      await update('gender', gender);
-      await update('age', ageN && ageN > 5 && ageN < 110 ? Math.round(ageN) : null);
       if (kg && kg > 0) await logBodyweight(db, Math.round(kg * 100) / 100);
-    }
-    if (STEPS[step] === 'Goal') fillTargets();
-    if (STEPS[step] === 'Targets') {
-      const g = await getGoals(db);
-      const out = { ...g };
-      for (const [k, v] of Object.entries(t)) { const n = num(v); if (n != null && n > 0) (out as Record<string, number>)[k] = n; }
-      await setGoals(db, out);
-      setPrefs({ activity, autoMacros: { ...prefs.autoMacros, on: adaptive, rateKgWeek: rate, lastRun: Date.now() } });
     }
     if (STEPS[step] === 'Training') {
       await update('restSeconds', rest);
@@ -118,7 +80,7 @@ export function Onboarding() {
           <>
             <Text style={{ color: colors.text, fontSize: 34, fontWeight: '900' }}>Welcome to Kinetic</Text>
             <Text style={[styles.text, { fontSize: 17, lineHeight: 24 }]}>
-              A few quick questions to set up your targets, training and equipment. Everything stays on this phone, and you can change it all later in Settings.
+              A few quick questions to set up your training and equipment. Everything stays on this phone, and you can change it all later in Settings.
             </Text>
           </>
         )}
@@ -129,38 +91,7 @@ export function Onboarding() {
             {field('Name (optional)', name, setName, { placeholder: 'Your name' })}
             <Text style={styles.dim}>Units</Text>
             <Segmented options={[{ label: 'kg', value: 'kg' }, { label: 'lbs', value: 'lbs' }]} value={unit} onChange={setUnit} />
-            <Segmented options={[{ label: 'cm', value: 'cm' }, { label: 'inches', value: 'in' }]} value={lengthUnit} onChange={setLengthUnit} />
-            <Text style={styles.dim}>Sex (for calorie estimates)</Text>
-            <Segmented options={[{ label: 'Male', value: 'male' }, { label: 'Female', value: 'female' }]} value={gender} onChange={setGender} />
-            {field('Age', age, setAge, { keyboardType: 'number-pad', placeholder: 'e.g. 30' })}
-            {field(`Height (${lengthUnit})`, height, setHeight, { keyboardType: 'decimal-pad', placeholder: lengthUnit === 'cm' ? 'e.g. 180' : 'e.g. 71' })}
-            {field(`Weight (${unit})`, weight, setWeight, { keyboardType: 'decimal-pad', placeholder: unit === 'kg' ? 'e.g. 80' : 'e.g. 176' })}
-          </>
-        )}
-
-        {s === 'Goal' && (
-          <>
-            <Text style={[styles.section, { fontSize: 28, marginTop: 0 }]}>Your goal</Text>
-            <Text style={styles.dim}>How active are you day to day?</Text>
-            <ChipRow wrap>{ACTIVITY.map((a) => <Chip key={a.key} label={a.label} active={activity === a.key} onPress={() => setActivity(a.key)} />)}</ChipRow>
-            <Text style={styles.dim}>Weight change per week ({unit === 'kg' ? 'kg' : 'kg, shown in kg'})</Text>
-            <ChipRow wrap>{RATES.map((r) => <Chip key={r} label={r === 0 ? 'Maintain' : `${r > 0 ? '+' : '−'}${Math.abs(r)}`} active={rate === r} onPress={() => setRate(r)} />)}</ChipRow>
-            <Group>
-              <ToggleRow label="Adjust targets weekly" sub="Calories follow your weight trend, at most 250 kcal per week." value={adaptive} onChange={setAdaptive} />
-            </Group>
-            {calc ? <Text style={styles.text}>Estimated maintenance: {calc.tdee} kcal/day → target {calc.calories} kcal.</Text>
-              : <Text style={styles.dim}>Fill in age, height and weight on the previous step for a personal estimate; otherwise defaults are used.</Text>}
-          </>
-        )}
-
-        {s === 'Targets' && (
-          <>
-            <Text style={[styles.section, { fontSize: 28, marginTop: 0 }]}>Daily targets</Text>
-            <Text style={styles.dim}>Suggested from your answers. Change anything you like.</Text>
-            {([['calories', 'Calories (kcal)'], ['proteinG', 'Protein (g)'], ['fatG', 'Fat (g)'], ['carbsG', 'Carbs (g)'], ['waterMl', 'Water (ml)'],
-              ['steps', 'Steps'], ['sleepMin', 'Sleep (minutes)'], ['cardioMinWeek', 'Cardio (minutes per week)']] as const).map(([k, l]) => (
-              <View key={k}>{field(l, t[k] ?? '', (v) => setT((x) => ({ ...x, [k]: v })), { keyboardType: 'number-pad' })}</View>
-            ))}
+            {field(`Bodyweight (${unit}) — for bodyweight exercises`, weight, setWeight, { keyboardType: 'decimal-pad', placeholder: unit === 'kg' ? 'e.g. 80' : 'e.g. 176' })}
           </>
         )}
 
@@ -206,30 +137,11 @@ export function Onboarding() {
           </>
         )}
 
-        {s === 'Health & reminders' && (
+        {s === 'Reminders' && (
           <>
-            <Text style={[styles.section, { fontSize: 28, marginTop: 0 }]}>Health & reminders</Text>
-            {Platform.OS === 'android' && (
-              <>
-                <Text style={styles.text}>Connect Health Connect to bring in steps, sleep, heart data and cardio from your watch (e.g. Fitbit).</Text>
-                <Button label="Connect Health Connect" variant="ghost" onPress={async () => {
-                  const st = await healthConnectStatus();
-                  if (st !== 'available') { setHc(st === 'not-installed' ? 'Health Connect is not installed.' : 'Health Connect needs an update.'); return; }
-                  try {
-                    const g = await connectHealthConnect();
-                    setPrefs({ healthConnect: { enabled: g.length > 0, lastSync: null } });
-                    setHc(g.length ? `Connected: ${g.length} data types allowed.` : 'No access given.');
-                  } catch { setHc('Could not connect.'); }
-                }} />
-                {hc ? <Text style={styles.dim}>{hc}</Text> : null}
-              </>
-            )}
+            <Text style={[styles.section, { fontSize: 28, marginTop: 0 }]}>Reminders</Text>
             <Group>
               <ToggleRow label="Workout reminder (17:30 on workout days)" value={prefs.remindWorkout.on} onChange={(on) => setPrefs({ remindWorkout: { ...prefs.remindWorkout, on } })} />
-              <ToggleRow label="Weigh-in reminder (07:30)" value={prefs.remindWeigh.on} onChange={(on) => setPrefs({ remindWeigh: { ...prefs.remindWeigh, on } })} />
-              <ToggleRow label="Meal logging reminders (9:00 / 13:00 / 19:00)" value={Object.values(prefs.remindMeals).every((m) => m.on)}
-                onChange={(on) => setPrefs({ remindMeals: { breakfast: { ...prefs.remindMeals.breakfast, on }, lunch: { ...prefs.remindMeals.lunch, on }, dinner: { ...prefs.remindMeals.dinner, on } } })} />
-              <ToggleRow label="Water reminders (every 2 h)" value={prefs.remindWater.on} onChange={(on) => setPrefs({ remindWater: { ...prefs.remindWater, on } })} />
             </Group>
             <Text style={styles.dim}>Times can be changed in Settings › Reminders.</Text>
           </>

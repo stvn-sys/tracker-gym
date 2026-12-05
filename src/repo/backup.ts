@@ -63,3 +63,17 @@ export async function resetAll(db: SQLiteDatabase) {
   await seedIfEmpty(db);
   await seedV2(db);
 }
+
+/**
+ * One-time move of nutrition data to the Fuel app: food log, water, bottles,
+ * saved meals/recipes, bodyweight, nutrition goals and favorite foods.
+ */
+export async function exportForFuel(db: SQLiteDatabase): Promise<string> {
+  const tables: Record<string, Record<string, unknown>[]> = {};
+  for (const t of ['food_entries', 'water_logs', 'water_bottles', 'recipes', 'bodyweight_logs']) {
+    tables[t] = await db.getAllAsync<Record<string, unknown>>(`SELECT * FROM "${t}" WHERE deleted_at IS NULL`);
+  }
+  const settings = await db.getAllAsync<{ key: string; value: string }>(
+    "SELECT key, value FROM settings WHERE key IN ('goals', 'food.favorites')");
+  return 'FUEL-IMPORT:' + JSON.stringify({ app: 'kinetic', exportedAt: new Date().toISOString(), tables, settings });
+}

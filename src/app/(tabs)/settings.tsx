@@ -9,7 +9,6 @@ import { Group, NavRow } from '../../components/SettingsUI';
 import { styles } from '../../components/ui';
 import { useLoad } from '../../components/widgets/common';
 import { APP_VERSION } from '../../data/appInfo';
-import { getGoals } from '../../repo/kv';
 import { latestBodyweightKg } from '../../repo/bodyweight';
 import { formatBodyweight } from '../../domain/units';
 import { colors, TILE } from '../../theme/colors';
@@ -22,11 +21,10 @@ export default function Settings() {
   const { prefs } = usePrefs();
   const { profile } = useProfile();
   const [query, setQuery] = useState('');
-  const [goals] = useLoad(() => getGoals(db), [db]);
   const [bw] = useLoad(() => latestBodyweightKg(db), [db]);
 
   const rest = `${Math.floor(profile.restSeconds / 60)}:${String(profile.restSeconds % 60).padStart(2, '0')}`;
-  const reminders = [prefs.remindWorkout.on && 'Workout', prefs.remindWeigh.on && 'Weigh-in', prefs.remindWater.on && 'Water', Object.values(prefs.remindMeals).some((m) => m.on) && 'Meals'].filter(Boolean);
+  const reminders = [prefs.remindWorkout.on && 'Workout'].filter(Boolean);
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
   const groups: RowDef[][] = [
@@ -35,13 +33,11 @@ export default function Settings() {
       { section: 'gyms', label: 'Gyms', icon: 'pin', tile: TILE.gray, value: prefs.gyms.length ? (prefs.gyms.length === 1 ? prefs.gyms[0] : `${prefs.gyms.length} gyms`) : 'None', keywords: 'gym location place' },
       { section: 'attachments', label: 'Equipment & attachments', icon: 'link', tile: TILE.gray, value: '', keywords: 'equipment cable attachment rope handle bar brand series machine' },
       { section: 'alerts', label: 'Timer alerts', icon: 'speaker', tile: TILE.pink, value: [prefs.sound && 'Sound', prefs.vibrate && 'Vibrate'].filter(Boolean).join(' · ') || 'Silent', keywords: 'sound vibrate vibration beep' },
-      { section: 'reminders', label: 'Reminders', icon: 'bell', tile: TILE.red, value: reminders.length ? reminders.join(' · ') : 'Off', keywords: 'notification notify water weigh' },
+      { section: 'reminders', label: 'Reminders', icon: 'bell', tile: TILE.red, value: reminders.length ? reminders.join(' · ') : 'Off', keywords: 'notification notify workout' },
     ],
     [
-      { section: 'health', label: 'Health Connect', icon: 'heart', tile: TILE.gray, value: prefs.healthConnect.enabled ? 'On' : 'Off', keywords: 'samsung health google fit steps sleep heart sync watch' },
       { section: 'schedule', label: 'Plan & schedule', icon: 'calendar', tile: TILE.orange, value: `${prefs.schedule === 'rotation' ? 'Rotation' : 'Weekdays'} · ${prefs.weekStart === 1 ? 'Mon' : 'Sun'}`, keywords: 'routine rotation week start day' },
       { section: 'units', label: 'Units & language', icon: 'ruler', tile: TILE.cyan, value: `${profile.unit} · ${prefs.lengthUnit} · English`, keywords: 'kg lbs pounds cm inches language' },
-      { section: 'goals', label: 'Nutrition & goals', icon: 'target', tile: TILE.teal, value: goals ? `${goals.calories} kcal` : '', keywords: 'calories protein fat carbs water steps sleep macros' },
     ],
     [
       { section: 'look', label: 'Look & Home', icon: 'palette', tile: TILE.purple, value: `${cap(prefs.theme)} · ${cap(prefs.accent)}`, keywords: 'theme color accent dark black layout home' },

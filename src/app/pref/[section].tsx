@@ -14,13 +14,8 @@ import { ChoiceRow, Group, NavRow, Step, TimeRow, ToggleRow } from '../../compon
 import { Button, inputStyle, styles } from '../../components/ui';
 import { playBeep, buzz } from '../../components/alerts';
 import { APP_VERSION } from '../../data/appInfo';
-import {
-  connectHealthConnect, grantedHealthTypes, HC_TYPES, healthConnectStatus, openHealthConnectSettings, syncHealthConnect, type HcStatus,
-} from '../../repo/healthConnect';
 import { BAR_TYPES, BAR_WEIGHTS_KG, EQUIPMENT, EQUIPMENT_LABEL, VARIANTS, supportsBrand, supportsPulleys, PULLEY_OPTIONS, type Equipment } from '../../data/equipment';
-import { runAutoMacros } from '../../repo/autoMacros';
-import { exportAll, importAll, resetAll } from '../../repo/backup';
-import { DEFAULT_GOALS, getGoals, setGoals, type Goals } from '../../repo/kv';
+import { exportAll, exportForFuel, importAll, resetAll } from '../../repo/backup';
 import { latestBodyweightKg, logBodyweight } from '../../repo/bodyweight';
 import { formatBodyweight, fromDisplay } from '../../domain/units';
 import { ACCENTS, colors, type Accent } from '../../theme/colors';
@@ -39,13 +34,11 @@ export default function PrefSection() {
       {section === 'profile' && <ProfileSection />}
       {section === 'workout' && <WorkoutSection />}
       {section === 'gyms' && <GymsSection />}
-      {section === 'health' && <HealthConnectSection />}
       {section === 'attachments' && <AttachmentsSection />}
       {section === 'alerts' && <AlertsSection />}
       {section === 'reminders' && <RemindersSection />}
       {section === 'schedule' && <ScheduleSection />}
       {section === 'units' && <UnitsSection />}
-      {section === 'goals' && <GoalsSection />}
       {section === 'look' && <LookSection />}
       {section === 'data' && <DataSection />}
       {section === 'about' && <AboutSection />}
@@ -134,92 +127,6 @@ function WorkoutSection() {
   );
 }
 
-function HealthConnectSection() {
-  const db = useSQLiteContext();
-  const { bump } = useDataVersion();
-  const { prefs, setPrefs } = usePrefs();
-  const [status, setStatus] = useState<HcStatus | null>(null);
-  const [granted, setGranted] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState('');
-  const hcPrefs = prefs.healthConnect;
-
-  useEffect(() => {
-    healthConnectStatus().then(async (s) => {
-      setStatus(s);
-      if (s === 'available') setGranted(await grantedHealthTypes().catch(() => []));
-    });
-  }, []);
-
-  const sync = async () => {
-    setBusy(true);
-    setResult('');
-    try {
-      const n = await syncHealthConnect(db, 30);
-      setPrefs({ healthConnect: { enabled: true, lastSync: Date.now() } });
-      bump();
-      const total = Object.values(n).reduce((a, b) => a + b, 0);
-      setResult(total ? `Synced ${total} day-values from the last 30 days.` : 'Connected, but Health Connect has no data for the last 30 days yet.');
-    } catch {
-      setResult('Sync failed. Open Health Connect and check that Kinetic has access.');
-    } finally { setBusy(false); }
-  };
-
-  const connect = async () => {
-    try {
-      const g = await connectHealthConnect();
-      setGranted(g);
-      if (!g.length) { showAlert('No access given', 'Allow Kinetic in Health Connect to read your data, then try again.'); return; }
-      await sync();
-    } catch {
-      showAlert('Could not open Health Connect', 'Make sure the Health Connect app is installed and up to date.');
-    }
-  };
-
-  if (status === null) return null;
-  if (status === 'unsupported') {
-    return <Text style={[styles.dim, { marginHorizontal: 16, lineHeight: 20 }]}>Health Connect is an Android feature and works in the installed app on your phone, not in the browser preview.</Text>;
-  }
-  if (status !== 'available') {
-    return (
-      <Group footer="Health Connect is built into Android 14 and newer. On older Android versions, install it from the Play Store.">
-        <FieldRow label="Health Connect"><Text style={{ color: colors.textDim }}>{status === 'update-required' ? 'Needs an update' : 'Not installed'}</Text></FieldRow>
-      </Group>
-    );
-  }
-  const last = hcPrefs.lastSync ? new Date(hcPrefs.lastSync).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Never';
-  return (
-    <>
-      <Group footer="Samsung Health, Google Fit and most watches share their data through Health Connect. Synced values replace manual entries for the same day.">
-        {hcPrefs.enabled && granted.length > 0 ? (
-          <>
-            <ToggleRow label="Sync automatically" sub="When the app opens, at most every 15 minutes (last 7 days)." value={hcPrefs.enabled}
-              onChange={(v) => setPrefs({ healthConnect: { ...hcPrefs, enabled: v } })} />
-            <FieldRow label="Last sync"><Text style={{ color: colors.textDim }}>{last}</Text></FieldRow>
-            <Pressable onPress={sync} disabled={busy} style={{ paddingHorizontal: 16, paddingVertical: 14 }}>
-              <Text style={{ color: colors.accent, fontSize: 17 }}>{busy ? 'Syncing…' : 'Sync last 30 days now'}</Text>
-            </Pressable>
-          </>
-        ) : (
-          <View style={{ padding: 12 }}><Button label="Connect Health Connect" onPress={connect} /></View>
-        )}
-      </Group>
-      {result ? <Text style={[styles.dim, { marginHorizontal: 16 }]}>{result}</Text> : null}
-      <Group title="Data">
-        {HC_TYPES.map((t) => (
-          <FieldRow key={t.record} label={t.label}>
-            <Text style={{ color: granted.includes(t.record) ? colors.success : colors.textDim }}>{granted.includes(t.record) ? 'Allowed' : 'Not allowed'}</Text>
-          </FieldRow>
-        ))}
-      </Group>
-      <Text style={[styles.dim, { marginHorizontal: 16, lineHeight: 20 }]}>
-        Sleep score is calculated by this app from your sleep stages. To change what Kinetic can read, open Health Connect.
-      </Text>
-      <Button label="Open Health Connect" variant="ghost" onPress={openHealthConnectSettings} />
-    </>
-  );
-}
-
 function GymsSection() {
   const { prefs, setPrefs } = usePrefs();
   return (
@@ -296,38 +203,13 @@ function RemindersSection() {
     }
     setPrefs(patch);
   };
-  const w = prefs.remindWorkout, b = prefs.remindWeigh, h = prefs.remindWater;
+  const w = prefs.remindWorkout;
   return (
     <>
       {web && <Text style={[styles.dim, { marginHorizontal: 16 }]}>Reminders need the installed app. You can set them up here; they start working in the APK.</Text>}
       <Group title="Workouts" footer="Sent on the days your active routine's workouts are scheduled.">
         <ToggleRow label="Workout reminder" value={w.on} onChange={(v) => (v ? turnOn({ remindWorkout: { ...w, on: true } }) : setPrefs({ remindWorkout: { ...w, on: false } }))} />
         {w.on && <TimeRow label="Time" hour={w.hour} minute={w.minute} onChange={(hh, mm) => setPrefs({ remindWorkout: { ...w, hour: hh, minute: mm } })} />}
-      </Group>
-      <Group title="Bodyweight">
-        <ToggleRow label="Morning weigh-in" value={b.on} onChange={(v) => (v ? turnOn({ remindWeigh: { ...b, on: true } }) : setPrefs({ remindWeigh: { ...b, on: false } }))} />
-        {b.on && <TimeRow label="Time" hour={b.hour} minute={b.minute} onChange={(hh, mm) => setPrefs({ remindWeigh: { ...b, hour: hh, minute: mm } })} />}
-      </Group>
-      <Group title="Meals" footer="Skipped for today once you have logged that meal.">
-        {(['breakfast', 'lunch', 'dinner'] as const).map((k) => {
-          const r = prefs.remindMeals[k];
-          const put = (v: typeof r) => setPrefs({ remindMeals: { ...prefs.remindMeals, [k]: v } });
-          return (
-            <View key={k}>
-              <ToggleRow label={k[0].toUpperCase() + k.slice(1)} value={r.on} onChange={(v) => (v ? turnOn({ remindMeals: { ...prefs.remindMeals, [k]: { ...r, on: true } } }) : put({ ...r, on: false }))} />
-              {r.on && <TimeRow label="Time" hour={r.hour} minute={r.minute} onChange={(hh, mm) => put({ ...r, hour: hh, minute: mm })} />}
-            </View>
-          );
-        })}
-      </Group>
-      <Group title="Water">
-        <ToggleRow label="Drink reminders" value={h.on} onChange={(v) => (v ? turnOn({ remindWater: { ...h, on: true } }) : setPrefs({ remindWater: { ...h, on: false } }))} />
-        {h.on && (
-          <ChoiceRow label="Every" value={h.everyHours} onChange={(n) => setPrefs({ remindWater: { ...h, everyHours: n } })}
-            options={[1, 2, 3, 4].map((n) => ({ label: `${n} h`, value: n }))} />
-        )}
-        {h.on && <TimeRow label="From" hour={h.from} minute={0} onChange={(hh) => setPrefs({ remindWater: { ...h, from: Math.min(hh, h.to) } })} />}
-        {h.on && <TimeRow label="Until" hour={h.to} minute={0} onChange={(hh) => setPrefs({ remindWater: { ...h, to: Math.max(hh, h.from) } })} />}
       </Group>
     </>
   );
@@ -362,61 +244,6 @@ function UnitsSection() {
       <Group footer="The app is in English for now.">
         <FieldRow label="Language"><Text style={{ color: colors.textDim, fontSize: 17 }}>English</Text></FieldRow>
       </Group>
-    </>
-  );
-}
-
-const GOAL_FIELDS: { key: keyof Goals; label: string }[] = [
-  { key: 'calories', label: 'Calories (kcal)' }, { key: 'proteinG', label: 'Protein (g)' }, { key: 'fatG', label: 'Fat (g)' },
-  { key: 'carbsG', label: 'Carbs (g)' }, { key: 'waterMl', label: 'Water (ml)' }, { key: 'steps', label: 'Steps' }, { key: 'sleepMin', label: 'Sleep (minutes)' }, { key: 'cardioMinWeek', label: 'Cardio (min/week)' },
-];
-
-function GoalsSection() {
-  const db = useSQLiteContext();
-  const { bump } = useDataVersion();
-  const [goals, setLocal] = useState<Goals>(DEFAULT_GOALS);
-  useEffect(() => { getGoals(db).then(setLocal); }, [db]);
-  const change = (key: keyof Goals, text: string) => {
-    const v = parseFloat(text.replace(',', '.'));
-    const next = { ...goals, [key]: Number.isFinite(v) && v > 0 ? v : goals[key] };
-    setLocal(next);
-    setGoals(db, next).then(bump);
-  };
-  const macroKcal = goals.proteinG * 4 + goals.fatG * 9 + goals.carbsG * 4;
-  const { prefs, setPrefs } = usePrefs();
-  const a = prefs.autoMacros;
-  const [busy, setBusy] = useState(false);
-  const runNow = async () => {
-    setBusy(true);
-    const r = await runAutoMacros(db, a.rateKgWeek);
-    setBusy(false);
-    if (!r) { showAlert('Not enough data yet', 'Needs at least 5 weigh-ins over 10+ days and 7 days of logged food in the last 3 weeks.'); return; }
-    setPrefs({ autoMacros: { ...a, lastRun: Date.now(), tdee: r.tdee, slopeKgWeek: r.slopeKgPerWeek } });
-    setLocal(await getGoals(db));
-    bump();
-    showAlert('Targets updated', `Estimated maintenance ${r.tdee} kcal · trend ${r.slopeKgPerWeek > 0 ? '+' : ''}${r.slopeKgPerWeek} kg/week → ${r.targets.calories} kcal.`);
-  };
-  const RATES = [-0.75, -0.5, -0.25, 0, 0.25, 0.5];
-  return (
-    <>
-    <Group title="Adaptive targets" footer={a.on
-      ? `Every week the app compares what you ate with your weight trend (not single weigh-ins) and moves calories toward your goal, at most 250 kcal at a time. Protein stays as you set it.${a.tdee ? ` Last estimate: maintenance ${a.tdee} kcal, trend ${a.slopeKgWeek} kg/week.` : ''}`
-      : 'Turn on to let calories and macros follow your weight trend each week.'}>
-      <ToggleRow label="Adjust targets weekly" value={a.on} onChange={(on) => setPrefs({ autoMacros: { ...a, on, lastRun: on ? a.lastRun : null } })} />
-      {a.on && (
-        <ChoiceRow label="Goal (kg per week)" value={a.rateKgWeek} onChange={(rateKgWeek) => setPrefs({ autoMacros: { ...a, rateKgWeek } })}
-          options={RATES.map((r) => ({ value: r, label: r === 0 ? '0' : `${r > 0 ? '+' : '−'}${Math.abs(r)}` }))} />
-      )}
-      {a.on && <View style={{ padding: 12 }}><Button label={busy ? 'Calculating…' : 'Recalculate now'} variant="ghost" onPress={runNow} /></View>}
-    </Group>
-    <Group title="Daily goals" footer={`Your macros add up to ${Math.round(macroKcal)} kcal (protein and carbs 4 kcal/g, fat 9 kcal/g).`}>
-      {GOAL_FIELDS.map((f) => (
-        <FieldRow key={f.key} label={f.label}>
-          <CommitInput key={`${f.key}-${goals[f.key]}`} initial={String(goals[f.key])} keyboardType="number-pad"
-            onCommit={(t) => change(f.key, t)} style={smallInput} />
-        </FieldRow>
-      ))}
-    </Group>
     </>
   );
 }
@@ -456,12 +283,11 @@ function DataSection() {
   const db = useSQLiteContext();
   const { setPrefs } = usePrefs();
   const { bump } = useDataVersion();
-  const [withPhotos, setWithPhotos] = useState(false);
   const [paste, setPaste] = useState('');
   const web = Platform.OS === 'web';
 
   const exportData = async (how: 'share' | 'copy') => {
-    const json = await exportAll(db, withPhotos);
+    const json = await exportAll(db, false);
     const kb = Math.round(json.length / 1024);
     try {
       if (how === 'share') await Share.share({ message: json, title: 'Kinetic backup' });
@@ -487,7 +313,6 @@ function DataSection() {
   return (
     <>
       <Group title="Export" footer="A backup is one block of text with all your data. Keep it in notes, email or cloud storage.">
-        <ToggleRow label="Include progress photos" sub="Photos make the backup much larger." value={withPhotos} onChange={setWithPhotos} />
         {!web && <Pressable onPress={() => exportData('share')} style={{ paddingHorizontal: 16, paddingVertical: 14 }}><Text style={{ color: colors.accent, fontSize: 17 }}>Share backup…</Text></Pressable>}
         <Pressable onPress={() => exportData('copy')} style={{ paddingHorizontal: 16, paddingVertical: 14 }}><Text style={{ color: colors.accent, fontSize: 17 }}>Copy backup to clipboard</Text></Pressable>
       </Group>
@@ -498,6 +323,10 @@ function DataSection() {
           {!web && <Button label="Paste from clipboard" variant="ghost" onPress={async () => setPaste(await Clipboard.getStringAsync())} />}
           <Button label="Restore backup" onPress={doImport} />
         </View>
+      </Group>
+      <Group title="Move nutrition to Fuel" footer="Food log, water, saved meals, bodyweight and nutrition goals as one code. In Fuel: Settings › Data › Import from Kinetic.">
+        {!web && <Pressable onPress={async () => { await Share.share({ message: await exportForFuel(db) }); }} style={{ paddingHorizontal: 16, paddingVertical: 14 }}><Text style={{ color: colors.accent, fontSize: 17 }}>Share nutrition data…</Text></Pressable>}
+        <Pressable onPress={async () => { await Clipboard.setStringAsync(await exportForFuel(db)); showAlert('Copied', 'Open Fuel › Settings › Data › Import from Kinetic and paste it.'); }} style={{ paddingHorizontal: 16, paddingVertical: 14 }}><Text style={{ color: colors.accent, fontSize: 17 }}>Copy nutrition data</Text></Pressable>
       </Group>
       <Group title="Setup" footer="Walk through the first-launch questions again (targets, gym, equipment). Your data is kept.">
         <View style={{ padding: 12 }}><Button label="Run setup again" variant="ghost" onPress={() => setPrefs({ onboarded: false })} /></View>
@@ -518,8 +347,7 @@ function AboutSection() {
       setCounts({
         Workouts: await q('SELECT COUNT(*) AS n FROM workouts WHERE ended_at IS NOT NULL AND deleted_at IS NULL'),
         'Sets logged': await q('SELECT COUNT(*) AS n FROM sets WHERE completed_at IS NOT NULL AND deleted_at IS NULL'),
-        'Food entries': await q('SELECT COUNT(*) AS n FROM food_entries WHERE deleted_at IS NULL'),
-        'Progress photos': await q('SELECT COUNT(*) AS n FROM progress_photos WHERE deleted_at IS NULL'),
+        Exercises: await q('SELECT COUNT(*) AS n FROM exercises WHERE deleted_at IS NULL'),
       });
     })();
   }, [db]);
