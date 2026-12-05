@@ -15,6 +15,13 @@
   drawing shows "machine 5 kg" / "bar 20 kg" next to the sleeve. Check how typed totals and
   plate taps round-trip (typing 30 on a 5 kg machine = 5 + 2 × 12.5 per side, using inventory).
 
+## Kinetic: number pad position
+- The workout number pad sits too low: the bottom row (. 0 ⌫) is right above the gesture
+  bar, so 8 gets hit instead of 0. Add the bottom safe-area inset plus extra space
+  (about one row) under the pad, and keep the last rows easy to reach.
+- While the pad is open, the plate loader card under the sets is hidden behind it — scroll
+  it into view above the pad (or show a compact plate line above the pad).
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
