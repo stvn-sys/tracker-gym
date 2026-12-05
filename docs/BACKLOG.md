@@ -35,6 +35,19 @@
   time). Editable next to the normal default in Settings › Workout ("Unilateral rest");
   the exercise editor's "Default" chip shows the matching value.
 
+## Split into two apps (big change — confirm details with the user first)
+- Kinetic becomes training-only: remove the Nutrition tab, calorie/macro cards on Today,
+  food reminders, adaptive targets, nutrition steps in the setup questionnaire.
+- New separate nutrition app (own name, icon, package id, EAS project) with: food search
+  + barcode scan (Open Food Facts), meals, favorites, saved meals/recipes, water tracker,
+  macro targets (+ adaptive, which needs bodyweight), meal reminders, diet preferences.
+- Data move: one-time export of food/water/recipes/goals from Kinetic → import in the new
+  app (backup code/file), then remove it from Kinetic.
+- Shared pieces (theme, UI components) copied; likely a monorepo or a second repo.
+- Open questions: where do Health (steps, sleep, vitals, weight, photos) and Today go;
+  does bodyweight live in both apps (nutrition needs it for adaptive targets); name of the
+  nutrition app; same repo or new GitHub repo.
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
