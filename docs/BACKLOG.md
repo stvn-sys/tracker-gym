@@ -44,9 +44,12 @@
 - Data move: one-time export of food/water/recipes/goals from Kinetic → import in the new
   app (backup code/file), then remove it from Kinetic.
 - Shared pieces (theme, UI components) copied; likely a monorepo or a second repo.
-- Open questions: where do Health (steps, sleep, vitals, weight, photos) and Today go;
-  does bodyweight live in both apps (nutrition needs it for adaptive targets); name of the
-  nutrition app; same repo or new GitHub repo.
+- Decided: Health (steps, sleep/score, recovery, vitals, measurements, photos, Health
+  Connect sync, cardio) is removed from both apps. The Today tab is removed; Kinetic keeps
+  Fitness (Routines / Log / Library) + Settings.
+- Still open: bodyweight (nutrition's adaptive targets need it — keep a simple weight log
+  in the nutrition app?); nutrition app name (suggested: Forkcast, Macrolog, Plately,
+  Fuel, Bitewise); same repo or new GitHub repo.
 
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
