@@ -286,7 +286,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
 
       <SectionTitle>Rest timer</SectionTitle>
       <ChipRow wrap>
-        <Chip label={`Default (${mmss(profile.restSeconds)})`} active={form.restSeconds == null} onPress={() => set('restSeconds', null)} />
+        <Chip label={`Default (${mmss(form.laterality === 'unilateral' ? prefs.unilateralRest : profile.restSeconds)})`} active={form.restSeconds == null} onPress={() => set('restSeconds', null)} />
         {REST_OPTIONS.map((r) => <Chip key={r} label={mmss(r)} active={form.restSeconds === r} onPress={() => set('restSeconds', r)} />)}
       </ChipRow>
 

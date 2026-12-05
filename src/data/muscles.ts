@@ -4,7 +4,7 @@
  */
 export const MUSCLES = [
   'upper_chest', 'chest', 'lower_chest',
-  'front_delts', 'side_delts', 'rear_delts',
+  'front_delts', 'side_delts', 'rear_delts', 'subscapularis', 'infraspinatus', 'supraspinatus',
   'lats', 'teres_major', 'traps', 'mid_traps', 'rhomboids', 'lower_back',
   'biceps', 'brachialis', 'triceps', 'forearms', 'forearm_extensors',
   'neck',
@@ -17,6 +17,7 @@ export type Muscle = (typeof MUSCLES)[number];
 export const MUSCLE_LABEL: Record<Muscle, string> = {
   upper_chest: 'Upper chest', chest: 'Mid chest', lower_chest: 'Lower chest',
   front_delts: 'Front delts', side_delts: 'Side delts', rear_delts: 'Rear delts',
+  subscapularis: 'Subscapularis', infraspinatus: 'Infraspinatus / teres minor', supraspinatus: 'Supraspinatus',
   lats: 'Lats', teres_major: 'Teres major', traps: 'Upper traps', mid_traps: 'Mid/lower traps', rhomboids: 'Rhomboids', lower_back: 'Lower back',
   biceps: 'Biceps', brachialis: 'Brachialis', triceps: 'Triceps', forearms: 'Forearm flexors', forearm_extensors: 'Forearm extensors',
   neck: 'Neck',
@@ -31,6 +32,7 @@ export { EQUIPMENT, EQUIPMENT_LABEL, type Equipment } from './equipment.ts';
 export const MUSCLE_GROUPS: Record<string, Muscle[]> = {
   Chest: ['upper_chest', 'chest', 'lower_chest'],
   Shoulders: ['front_delts', 'side_delts', 'rear_delts'],
+  'Rotator cuff': ['subscapularis', 'infraspinatus', 'supraspinatus'],
   Back: ['lats', 'teres_major', 'traps', 'mid_traps', 'rhomboids', 'lower_back'],
   Arms: ['biceps', 'brachialis', 'triceps', 'forearms', 'forearm_extensors'],
   Neck: ['neck'],
@@ -43,6 +45,6 @@ export const groupOf = (m: Muscle) => Object.entries(MUSCLE_GROUPS).find(([, l])
 
 /** Two big regions for pickers. Abs and obliques count as lower body. */
 export const MUSCLE_REGIONS: { label: string; groups: string[]; muscles: Muscle[] }[] = [
-  { label: 'Upper body', groups: ['Chest', 'Shoulders', 'Back', 'Arms', 'Neck'], muscles: [] },
+  { label: 'Upper body', groups: ['Chest', 'Shoulders', 'Rotator cuff', 'Back', 'Arms', 'Neck'], muscles: [] },
   { label: 'Lower body', groups: ['Core', 'Hips & glutes', 'Legs'], muscles: [] },
 ].map((r) => ({ ...r, muscles: r.groups.flatMap((g) => MUSCLE_GROUPS[g]) }));

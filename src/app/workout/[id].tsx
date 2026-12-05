@@ -8,6 +8,7 @@ import { restAlert } from '../../components/alerts';
 import { showAlert } from '../../components/Dialog';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { estimateFromItems } from '../../components/fitness/WorkoutChips';
+import { defaultRestFor } from '../../repo/prefs';
 import { setLiveRest } from '../../components/liveRest';
 import { clearRest, onRestAction, showRest } from '../../components/restNotify';
 import { PlateLoader, usesPlates } from '../../components/PlateLoader';
@@ -170,7 +171,7 @@ export default function ActiveWorkout() {
     setDraft({ text: round(toDisplay(next, unit)), fresh: true });
   };
 
-  const restFor = (e: WorkoutExercise) => e.exercise.restSeconds ?? profile.restSeconds;
+  const restFor = (e: WorkoutExercise) => defaultRestFor(e.exercise, prefs, profile.restSeconds);
   const startRest = (seconds: number) => {
     buzzed.current = false;
     warned.current = false;

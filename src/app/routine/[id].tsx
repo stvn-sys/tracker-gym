@@ -5,14 +5,15 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { showAlert } from '../../components/Dialog';
 import { ExercisePicker } from '../../components/ExercisePicker';
 import { Icon } from '../../components/Icon';
-import { usePrefs } from '../../components/Prefs';
 import { estimateFromItems } from '../../components/fitness/WorkoutChips';
 import { CommitInput } from '../../components/CommitInput';
 import { EquipmentText } from '../../components/EquipmentText';
+import { usePrefs } from '../../components/Prefs';
+import { defaultRestFor } from '../../repo/prefs';
 import { useProfile } from '../../components/ProfileContext';
 import { Button, Card, inputStyle, SectionTitle, styles } from '../../components/ui';
 import { listBrands, type Brand } from '../../repo/brands';
-import { listExercises, type Exercise } from '../../repo/exercises';
+import { createExercise, listExercises, type Exercise } from '../../repo/exercises';
 import { createRoutine, deleteRoutine, getRoutine, updateRoutine } from '../../repo/routines';
 import { colors } from '../../theme/colors';
 
@@ -134,7 +135,7 @@ export default function WorkoutEditor() {
       {items.length > 0 && (
         <Text style={styles.dim}>
           {items.length} exercises · {items.reduce((a, it) => a + it.targetSets, 0)} sets · estimated ~{estimateFromItems(items.map((it) => ({
-            sets: it.targetSets, rest: exercises.get(it.exerciseId)?.restSeconds ?? profile.restSeconds,
+            sets: it.targetSets, rest: (() => { const ex = exercises.get(it.exerciseId); return ex ? defaultRestFor(ex, prefs, profile.restSeconds) : profile.restSeconds; })(),
           })))} min
         </Text>
       )}
@@ -182,6 +183,29 @@ export default function WorkoutEditor() {
             {canLinkPrev && <MenuRow label="Superset with previous" onPress={() => { linkWithNext(menuFor! - 1); setMenuFor(null); }} />}
             {canLinkNext && <MenuRow label="Superset with next" onPress={() => { linkWithNext(menuFor!); setMenuFor(null); }} />}
             {menuItem?.supersetId && <MenuRow label="Remove from superset" onPress={() => { unlink(menuFor!); setMenuFor(null); }} />}
+            <MenuRow label="Duplicate as new variant" onPress={() => {
+              const item = menuItem!;
+              const src = exercises.get(item.exerciseId);
+              setMenuFor(null);
+              if (!src) return;
+              const make = async (replace: boolean) => {
+                const { id: _id, builtinKey: _b, ...input } = src;
+                const copyId = await createExercise(db, { ...input, name: `${src.name} (variant)` });
+                setItems((l) => {
+                  if (replace) return l.map((x) => (x.key === item.key ? { ...x, exerciseId: copyId } : x));
+                  const i = l.findIndex((x) => x.key === item.key);
+                  const copy = { ...item, key: `${copyId}-${Date.now()}`, exerciseId: copyId, supersetId: null };
+                  return [...l.slice(0, i + 1), copy, ...l.slice(i + 1)];
+                });
+                // Edit the new variant right away (name, equipment, attachment, …).
+                router.push({ pathname: '/exercise/[id]', params: { id: copyId } });
+              };
+              showAlert('New variant', `Make a copy of ${src.name} that you can change. Where should it go?`, [
+                { text: 'Add next to it', onPress: () => make(false) },
+                { text: 'Replace it', onPress: () => make(true) },
+                { text: 'Cancel', style: 'cancel' },
+              ]);
+            }} />
             <MenuRow label="Swap exercise" onPress={() => { setSwapKey(menuItem!.key); setMenuFor(null); setPicking(true); }} />
             <MenuRow label="Edit exercise" onPress={() => { const exId = menuItem!.exerciseId; setMenuFor(null); router.push({ pathname: '/exercise/[id]', params: { id: exId } }); }} />
             <MenuRow label="Remove from workout" danger onPress={() => { const k = menuItem!.key; setItems((l) => tidy(l.filter((x) => x.key !== k))); setMenuFor(null); }} />

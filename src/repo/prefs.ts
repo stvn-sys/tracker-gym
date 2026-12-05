@@ -12,6 +12,7 @@ export interface Prefs {
   activity: 'sedentary' | 'light' | 'moderate' | 'very';
   // Workout
   autoRest: boolean;        // start the rest timer when a set is checked
+  unilateralRest: number;   // default rest (s) for unilateral exercises
   prefill: boolean;         // pre-fill weight/reps from the last session
   keepAwake: boolean;       // not used on web
   // Timer alerts
@@ -52,7 +53,7 @@ export interface Prefs {
 export const DEFAULT_PREFS: Prefs = {
   name: '',
   onboarded: false, heightCm: null, activity: 'moderate',
-  autoRest: true, prefill: true, keepAwake: true,
+  autoRest: true, unilateralRest: 60, prefill: true, keepAwake: true,
   vibrate: true, sound: false, warn10: false,
   schedule: 'weekdays', weekStart: 1,
   lengthUnit: 'cm',
@@ -81,3 +82,7 @@ export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
 }
 
 export const savePrefs = (db: SQLiteDatabase, p: Prefs) => setJSON(db, 'prefs', p);
+
+/** Rest for an exercise: its own setting, else the unilateral or normal default. */
+export const defaultRestFor = (e: { restSeconds: number | null; laterality: string | null }, prefs: Pick<Prefs, 'unilateralRest'>, normal: number) =>
+  e.restSeconds ?? (e.laterality === 'unilateral' ? prefs.unilateralRest : normal);

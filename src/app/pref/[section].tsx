@@ -117,6 +117,13 @@ function WorkoutSection() {
           </Text>
           <Step label="+" onPress={() => update('restSeconds', Math.min(600, r + 15))} />
         </FieldRow>
+        <FieldRow label="Unilateral exercises">
+          <Step label="−" onPress={() => setPrefs({ unilateralRest: Math.max(15, prefs.unilateralRest - 15) })} />
+          <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700', width: 52, textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+            {Math.floor(prefs.unilateralRest / 60)}:{String(prefs.unilateralRest % 60).padStart(2, '0')}
+          </Text>
+          <Step label="+" onPress={() => setPrefs({ unilateralRest: Math.min(600, prefs.unilateralRest + 15) })} />
+        </FieldRow>
         <ToggleRow label="Start timer when a set is checked" value={prefs.autoRest} onChange={(v) => setPrefs({ autoRest: v })} />
       </Group>
       <Group title="Logging">
