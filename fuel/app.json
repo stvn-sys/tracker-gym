@@ -19,7 +19,8 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.trackergym.fuel",
       "permissions": [
-        "android.permission.FOREGROUND_SERVICE"
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.CAMERA"
       ]
     },
     "web": {
@@ -62,7 +63,9 @@
           "web": true
         }
       },
-      "eas": {}
+      "eas": {
+        "projectId": "af77f654-2811-4bdf-a4af-17bbd2262792"
+      }
     },
     "owner": "stvn-sys"
   }
