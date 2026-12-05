@@ -30,14 +30,13 @@ export default function Settings() {
   const groups: RowDef[][] = [
     [
       { section: 'workout', label: 'Workout', icon: 'play', tile: TILE.green, value: `${rest} rest · ${prefs.autoRest ? 'Auto timer' : 'Manual timer'}`, keywords: 'rest timer prefill previous awake' },
-      { section: 'gyms', label: 'Gyms', icon: 'pin', tile: TILE.gray, value: prefs.gyms.length ? (prefs.gyms.length === 1 ? prefs.gyms[0] : `${prefs.gyms.length} gyms`) : 'None', keywords: 'gym location place' },
-      { section: 'inventory', label: 'Plate inventory', icon: 'dumbbell', tile: TILE.gray, value: `${prefs.plateInventory.length} sizes`, keywords: 'plates inventory kg owned weights' },
-      { section: 'attachments', label: 'Equipment & attachments', icon: 'link', tile: TILE.gray, value: '', keywords: 'equipment cable attachment rope handle bar brand series machine' },
+      { section: 'gyms', label: 'Gyms', icon: 'pin', tile: TILE.green, value: prefs.gymList.length ? (prefs.gymList.length === 1 ? prefs.gymList[0].name : `${prefs.gymList.length} gyms`) : 'None', keywords: 'gym location equipment attachments plates bars brands machines inventory' },
+      { section: 'muscles', label: 'Muscle groups', icon: 'person', tile: TILE.gray, value: prefs.muscleGroups ? `${prefs.muscleGroups.length} groups` : 'Standard', keywords: 'muscle groups chest back legs custom' },
       { section: 'alerts', label: 'Timer alerts', icon: 'speaker', tile: TILE.pink, value: [prefs.sound && 'Sound', prefs.vibrate && 'Vibrate'].filter(Boolean).join(' · ') || 'Silent', keywords: 'sound vibrate vibration beep' },
       { section: 'reminders', label: 'Reminders', icon: 'bell', tile: TILE.red, value: reminders.length ? reminders.join(' · ') : 'Off', keywords: 'notification notify workout' },
     ],
     [
-      { section: 'schedule', label: 'Plan & schedule', icon: 'calendar', tile: TILE.orange, value: `${prefs.schedule === 'rotation' ? 'Rotation' : 'Weekdays'} · ${prefs.weekStart === 1 ? 'Mon' : 'Sun'}`, keywords: 'routine rotation week start day' },
+      { section: 'schedule', label: 'Plan & schedule', icon: 'calendar', tile: TILE.orange, value: `Week starts ${prefs.weekStart === 1 ? 'Mon' : 'Sun'}`, keywords: 'routine rotation week start day' },
       { section: 'units', label: 'Units & language', icon: 'ruler', tile: TILE.cyan, value: `${profile.unit} · ${prefs.lengthUnit} · English`, keywords: 'kg lbs pounds cm inches language' },
     ],
     [

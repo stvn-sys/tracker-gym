@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { WorkoutChips } from '../fitness/WorkoutChips';
 import { useSQLiteContext } from 'expo-sqlite';
 import { loadPrefs } from '../../repo/prefs';
-import { activeWorkouts, nextInRotation, routineForWeekday } from '../../repo/routines';
+import { nextWorkout } from '../../repo/routines';
 import { usePrefs } from '../Prefs';
 import { getActiveWorkout, startWorkout } from '../../repo/workouts';
 import { colors } from '../../theme/colors';
@@ -26,31 +26,33 @@ export async function startOrResume(db: Parameters<typeof startWorkout>[0], rout
   }
   const prefs = await loadPrefs(db);
   const go = async (gym: string | null) => openWorkout(await startWorkout(db, routineId, prefs.prefill, gym));
-  if (prefs.gyms.length > 1) {
-    showAlert('Where are you training?', 'You can change the list in Settings › Gyms.', [
-      ...prefs.gyms.map((g) => ({ text: g, onPress: () => { go(g); } })),
+  const names = prefs.gymList.map((g) => g.name);
+  if (names.length > 1) {
+    showAlert('Where are you training?', 'The gym decides which plates, bars and attachments are used. Edit gyms in Settings › Gyms.', [
+      ...names.map((g) => ({ text: g, onPress: () => { go(g); } })),
       { text: 'Cancel', style: 'cancel' as const },
     ]);
     return;
   }
-  await go(prefs.gyms[0] ?? null);
+  await go(names[0] ?? null);
 }
 
 export function WodCard() {
   const db = useSQLiteContext();
-  const today = new Date().getDay();
   const { prefs } = usePrefs();
-  const rotation = prefs.schedule === 'rotation';
+  const fallback = prefs.schedule === 'rotation' ? 'cycle' : 'fixed';
   const [data] = useLoad(async () => ({
-    wod: rotation ? await nextInRotation(db) : routineForWeekday(await activeWorkouts(db), today),
+    next: await nextWorkout(db, fallback),
     active: await getActiveWorkout(db),
-  }), [db, today, rotation]);
-  const wod = data?.wod;
+  }), [db, fallback]);
+  const wod = data?.next?.routine ?? null;
+  const ahead = data?.next?.daysAhead ?? 0;
   const active = data?.active;
+  const when = ahead === 0 ? '' : ahead === 1 ? ' · tomorrow' : ` · ${DAYS[(new Date().getDay() + ahead) % 7]}`;
 
   return (
-    <WidgetCard title={rotation ? 'Next workout' : `Workout of the day · ${DAYS[today]}`}>
-      <Text style={[styles.text, { fontSize: 24, fontWeight: '800' }]}>{wod ? wod.name : 'Rest day'}</Text>
+    <WidgetCard title={`Next workout${when}`}>
+      <Text style={[styles.text, { fontSize: 24, fontWeight: '800' }]}>{wod ? wod.name : 'Nothing planned'}</Text>
       {wod && <WorkoutChips w={wod} />}
       <Text style={styles.dim} numberOfLines={3}>
         {wod ? wod.exercises.map((e) => e.exerciseName).join(' · ') : 'Nothing scheduled. You can still start an empty workout.'}

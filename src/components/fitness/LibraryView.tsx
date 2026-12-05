@@ -8,13 +8,15 @@ import { listBrands, type Brand } from '../../repo/brands';
 import { allE1rmSeries } from '../../repo/stats';
 import { LineChart } from '../LineChart';
 import { EquipmentText } from '../EquipmentText';
-import { groupOf, MUSCLE_GROUPS, MUSCLE_LABEL } from '../../data/muscles';
+import { MUSCLE_LABEL } from '../../data/muscles';
+import { useMuscleGroups } from '../useMuscleGroups';
 import { listExercises, type Exercise } from '../../repo/exercises';
 import { colors } from '../../theme/colors';
 
 type Sort = 'name' | 'muscle' | 'equipment';
 
 export function LibraryView() {
+  const { GROUPS, groupOf } = useMuscleGroups();
   const db = useSQLiteContext();
   const [items, setItems] = useState<Exercise[]>([]);
   const [query, setQuery] = useState('');
@@ -41,7 +43,7 @@ export function LibraryView() {
     const key = (e: Exercise) =>
       sort === 'muscle' ? `${groupOf(e.primaryMuscle)} ${MUSCLE_LABEL[e.primaryMuscle]}` : sort === 'equipment' ? EQUIPMENT_LABEL[e.equipment] : '';
     return list.sort((a, b) => key(a).localeCompare(key(b)) || a.name.localeCompare(b.name));
-  }, [items, query, muscle, equipment, sort, sub, subParts]);
+  }, [items, query, muscle, equipment, sort, sub, subParts, groupOf]);
 
   // Sub-types present for the chosen equipment (e.g. '2 pulleys', 'Matrix Versa', 'EZ bar').
   const subs = equipment ? [...new Set(items.filter((e) => e.equipment === equipment).flatMap(subParts))].sort() : [];
@@ -63,7 +65,7 @@ export function LibraryView() {
         </View>
         <ChipRow>
           <Chip label="All muscles" active={!muscle} onPress={() => setMuscle(null)} />
-          {Object.keys(MUSCLE_GROUPS).map((m) => (
+          {Object.keys(GROUPS).map((m) => (
             <Chip key={m} label={m} active={muscle === m} onPress={() => setMuscle(muscle === m ? null : m)} />
           ))}
         </ChipRow>

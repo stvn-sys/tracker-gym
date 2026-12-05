@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { barWeightKg, platesFromStock } from '../domain/plates';
 import type { Exercise } from '../repo/exercises';
 import { colors } from '../theme/colors';
-import { usePrefs } from './Prefs';
+import { useGyms } from './useGyms';
 import { styles } from './ui';
 
 /** Plate colors (kg, competition style); other sizes are grey. */
@@ -15,14 +15,16 @@ export const usesPlates = (e: Exercise) =>
   e.equipment === 'barbell' || e.equipment === 'smith' || (e.equipment === 'machine' && e.machineLoad === 'plate');
 
 /**
- * Visual plate loader (kg), using only the plates in Settings › Inventory.
+ * Visual plate loader (kg), using only the plates of the workout's gym (Settings › Gyms).
  * Bars/smith: weight = bar + 2 × plates per side. Plate-loaded machines: just the
  * plates (2 sides). Unilateral exercises are logged per side: weight = plates on one side.
  */
-export function PlateLoader({ exercise, weightKg, setLabel, onChange }: {
+export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }: {
   exercise: Exercise; weightKg: number | null; setLabel: string; onChange: (kg: number) => void;
+  /** The workout's gym: its bars and plates are used. */
+  gymName?: string | null;
 }) {
-  const { prefs } = usePrefs();
+  const prefs = useGyms().forName(gymName);
   const isBar = exercise.equipment === 'barbell' || exercise.equipment === 'smith';
   const unilateral = exercise.laterality === 'unilateral';
   const base = isBar && !unilateral ? (prefs.barWeights[exercise.barType ?? ''] ?? barWeightKg(exercise.barType)) : 0;
@@ -63,7 +65,7 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange }: {
       </Text>
       {weightKg != null && !fit.exact && (
         <Text style={{ color: colors.danger, fontSize: 12 }}>
-          {r2(weightKg)} kg can’t be made with your plates — closest is {total(perSide)} kg. Edit your plates in Settings › Inventory.
+          {r2(weightKg)} kg can’t be made with your plates — closest is {total(perSide)} kg. Edit this gym’s plates in Settings › Gyms.
         </Text>
       )}
 

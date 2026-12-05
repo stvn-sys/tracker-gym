@@ -11,6 +11,7 @@ import {
 import { MusclePicker } from './MusclePicker';
 import { Segmented } from './SettingsUI';
 import { usePrefs } from './Prefs';
+import { useGyms } from './useGyms';
 import { fromDisplay, toDisplay } from '../domain/units';
 import { createBrand, createSeries, listBrands, type Brand } from '../repo/brands';
 import {
@@ -66,7 +67,11 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const isNew = id == null;
   const db = useSQLiteContext();
   const { profile } = useProfile();
-  const { prefs, setPrefs } = usePrefs();
+  const { prefs } = usePrefs();
+  const gyms = useGyms();
+  const [gymId, setGymId] = useState<string | null>(null);
+  // Lists (equipment, bars, brands, attachments) come from this gym.
+  const gym = gyms.list.find((g) => g.id === gymId) ?? gyms.current;
   const unit = profile.unit;
 
   const start = initialEquipment ? withEquipment({ ...blank, name: initialName }, initialEquipment) : { ...blank, name: initialName };
@@ -144,9 +149,10 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   // Machines: only series of the chosen loading (pin / plate); untyped series show in both.
   const loadFilter = form.equipment === 'machine' ? form.machineLoad : null;
   const seriesFor = (b: Brand) => b.series.filter((x) => !loadFilter || !x.loadType || x.loadType === loadFilter);
-  const shownBrands = brands.filter((b) => !loadFilter || b.series.length === 0 || seriesFor(b).length > 0 || b.id === form.brandId);
+  const shownBrands = brands.filter((b) => (b.id === form.brandId)
+    || ((!gym.brandIds || gym.brandIds.includes(b.id)) && (!loadFilter || b.series.length === 0 || seriesFor(b).length > 0)));
   const eq = form.equipment;
-  const eqAttachments = prefs.attachmentsByEq[eq] ?? [];
+  const eqAttachments = gym.attachmentsByEq[eq] ?? [];
   const attachments = [...new Set([...eqAttachments, ...(form.attachment ? [form.attachment] : [])])];
 
   return (
@@ -155,9 +161,17 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
       <TextInput value={form.name} onChangeText={(v) => set('name', v)} placeholder="Exercise name"
         placeholderTextColor={colors.textDim} style={[inputStyle, { fontSize: 18, fontWeight: '700' }]} />
 
+      {gyms.list.length > 1 && (
+        <>
+          <SectionTitle>Gym</SectionTitle>
+          <ChipRow wrap>
+            {gyms.list.map((g) => <Chip key={g.id} label={g.name} active={g.id === gym.id} onPress={() => setGymId(g.id)} />)}
+          </ChipRow>
+        </>
+      )}
       <SectionTitle>Equipment</SectionTitle>
       <ChipRow wrap>
-        {EQUIPMENT.map((e) => <Chip key={e} label={EQUIPMENT_LABEL[e]} active={eq === e} onPress={() => changeEquipment(e)} />)}
+        {EQUIPMENT.filter((e) => gym.equipment.includes(e) || e === eq).map((e) => <Chip key={e} label={EQUIPMENT_LABEL[e]} active={eq === e} onPress={() => changeEquipment(e)} />)}
       </ChipRow>
 
       {supportsLaterality(eq) && (
@@ -187,7 +201,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         <>
           <SectionTitle>Bar</SectionTitle>
           <ChipRow wrap>
-            {[...new Set([...prefs.barTypes, ...(form.barType ? [form.barType] : [])])].map((b) => <Chip key={b} label={b} active={form.barType === b} onPress={() => set('barType', b)} />)}
+            {[...new Set([...gym.barTypes, ...(form.barType ? [form.barType] : [])])].map((b) => <Chip key={b} label={b} active={form.barType === b} onPress={() => set('barType', b)} />)}
           </ChipRow>
         </>
       )}
@@ -215,7 +229,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
           const v = otherAtt.trim();
           if (!v) return;
           // Saved to this equipment's list in Settings so it can be picked next time.
-          if (!eqAttachments.some((x) => x.toLowerCase() === v.toLowerCase())) setPrefs({ attachmentsByEq: { ...prefs.attachmentsByEq, [eq]: [...eqAttachments, v] } });
+          if (!eqAttachments.some((x) => x.toLowerCase() === v.toLowerCase())) gyms.update(gym.id, { attachmentsByEq: { ...gym.attachmentsByEq, [eq]: [...eqAttachments, v] } });
           set('attachment', v);
           setOtherAtt(null);
         }} />

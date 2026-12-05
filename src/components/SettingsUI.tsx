@@ -106,3 +106,13 @@ export function Step({ label, onPress }: { label: string; onPress: () => void })
     </Pressable>
   );
 }
+
+/** Label on the left, controls on the right. */
+export function FieldRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 12, minHeight: 52 }}>
+      <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{label}</Text>
+      {children}
+    </View>
+  );
+}

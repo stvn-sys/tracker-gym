@@ -291,4 +291,8 @@ export const MIGRATIONS: string[] = [
     GROUP BY e.machine_load ORDER BY COUNT(*) DESC LIMIT 1
   );
   `,
+  // 14: schedule per routine: 'cycle' (in order) or 'fixed' (weekdays); NULL = old global setting
+  `
+  ALTER TABLE routine_groups ADD COLUMN schedule TEXT;
+  `,
 ];

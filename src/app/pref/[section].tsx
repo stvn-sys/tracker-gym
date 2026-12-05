@@ -3,26 +3,26 @@ import { Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'r
 import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { BarTypesEditor, BrandsEditor, ListEditor } from '../../components/EquipmentEditors';
 import { CommitInput } from '../../components/CommitInput';
 import { useDataVersion } from '../../components/DataVersion';
 import { showAlert } from '../../components/Dialog';
 import { usePrefs } from '../../components/Prefs';
 import { useProfile } from '../../components/ProfileContext';
 import { ensureNotificationPermission } from '../../components/Reminders';
-import { ChoiceRow, Group, NavRow, Step, TimeRow, ToggleRow } from '../../components/SettingsUI';
+import { ChoiceRow, FieldRow, Group, NavRow, Segmented, Step, TimeRow, ToggleRow } from '../../components/SettingsUI';
 import { Button, inputStyle, styles } from '../../components/ui';
 import { playBeep, buzz } from '../../components/alerts';
 import { APP_VERSION } from '../../data/appInfo';
-import { BAR_TYPES, BAR_WEIGHTS_KG, EQUIPMENT, EQUIPMENT_LABEL, VARIANTS, supportsBrand, supportsPulleys, PULLEY_OPTIONS, type Equipment } from '../../data/equipment';
 import { exportAll, exportForFuel, importAll, resetAll } from '../../repo/backup';
 import { latestBodyweightKg, logBodyweight } from '../../repo/bodyweight';
 import { formatBodyweight, fromDisplay } from '../../domain/units';
 import { ACCENTS, colors, type Accent } from '../../theme/colors';
-import { DEFAULT_INVENTORY } from '../../domain/plates';
+import { GymEditor } from '../../components/GymEditor';
+import { useGyms } from '../../components/useGyms';
+import { DEFAULT_GROUPS, MUSCLE_LABEL, MUSCLES, type MuscleGroupDef } from '../../data/muscles';
 
 const TITLES: Record<string, string> = {
-  profile: 'Profile', inventory: 'Plate inventory', workout: 'Workout', gyms: 'Gyms', attachments: 'Equipment & attachments', health: 'Health Connect', alerts: 'Timer alerts', reminders: 'Reminders', schedule: 'Plan & schedule',
+  profile: 'Profile', inventory: 'Plate inventory', muscles: 'Muscle groups', workout: 'Workout', gyms: 'Gyms', attachments: 'Equipment & attachments', health: 'Health Connect', alerts: 'Timer alerts', reminders: 'Reminders', schedule: 'Plan & schedule',
   units: 'Units & language', goals: 'Nutrition & goals', look: 'Look & Home', data: 'Data & backup', about: 'About',
 };
 
@@ -30,13 +30,12 @@ export default function PrefSection() {
   const { section } = useLocalSearchParams<{ section: string }>();
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { gap: 22, paddingBottom: 48 }]} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: TITLES[section] ?? (section?.startsWith('eq-') ? EQUIPMENT_LABEL[section.slice(3) as Equipment] : 'Settings') }} />
-      {section?.startsWith('eq-') && <EquipmentTypeSection eq={section.slice(3) as Equipment} />}
+      <Stack.Screen options={{ title: TITLES[section] ?? 'Settings' }} />
+      {section?.startsWith('gym-') && <GymSection id={section.slice(4)} />}
       {section === 'profile' && <ProfileSection />}
       {section === 'workout' && <WorkoutSection />}
       {section === 'gyms' && <GymsSection />}
-      {section === 'attachments' && <AttachmentsSection />}
-      {section === 'inventory' && <InventorySection />}
+      {section === 'muscles' && <MuscleGroupsSection />}
       {section === 'alerts' && <AlertsSection />}
       {section === 'reminders' && <RemindersSection />}
       {section === 'schedule' && <ScheduleSection />}
@@ -48,14 +47,6 @@ export default function PrefSection() {
   );
 }
 
-function FieldRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 12, minHeight: 52 }}>
-      <Text style={{ color: colors.text, fontSize: 17, flex: 1 }}>{label}</Text>
-      {children}
-    </View>
-  );
-}
 
 const smallInput = { ...inputStyle, width: 120, textAlign: 'right' as const, paddingVertical: 8 };
 
@@ -137,94 +128,120 @@ function WorkoutSection() {
 }
 
 function GymsSection() {
-  const { prefs, setPrefs } = usePrefs();
-  return (
-    <>
-      <ListEditor items={prefs.gyms} onChange={(gyms) => setPrefs({ gyms })} placeholder="Add a gym, e.g. Basic-Fit Centrum" />
-      <Text style={[styles.dim, { marginHorizontal: 16 }]}>
-        With two or more gyms, you pick one when you start a workout. With one, it is used automatically. Tap a name to rename it.
-      </Text>
-    </>
-  );
-}
-
-function AttachmentsSection() {
-  const { prefs } = usePrefs();
-  const sub = (e: Equipment) => {
-    const n = (prefs.attachmentsByEq[e] ?? []).length;
-    const parts = [e === 'barbell' && `${prefs.barTypes.length} bars`, supportsBrand(e) && 'Brands', n ? `${n} attachments` : 'No attachments'];
-    return parts.filter(Boolean).join(' · ');
-  };
-  return (
-    <>
-      <Group footer="Pick an equipment type to edit its sub-types and attachments. Types without attachments don't show an attachment field when you create an exercise.">
-        {EQUIPMENT.map((e) => (
-          <NavRow key={e} label={EQUIPMENT_LABEL[e]} value={sub(e)} onPress={() => router.push({ pathname: '/pref/[section]', params: { section: `eq-${e}` } })} />
-        ))}
-      </Group>
-    </>
-  );
-}
-
-function EquipmentTypeSection({ eq }: { eq: Equipment }) {
-  const { prefs, setPrefs } = usePrefs();
-  const list = prefs.attachmentsByEq[eq] ?? [];
-  const setList = (next: string[]) => setPrefs({ attachmentsByEq: { ...prefs.attachmentsByEq, [eq]: next } });
-  return (
-    <>
-      {eq === 'barbell' && (
-        <>
-          <Text style={styles.section}>Bar types</Text>
-          <BarTypesEditor />
-          <Button label="Restore default bar types" variant="ghost" onPress={() => setPrefs({ barTypes: [...BAR_TYPES], barWeights: { ...BAR_WEIGHTS_KG } })} />
-        </>
-      )}
-      {supportsBrand(eq) && <BrandsEditor />}
-      {supportsPulleys(eq) && <Text style={styles.dim}>Pulleys: {PULLEY_OPTIONS.join(', ')} (chosen per exercise).</Text>}
-      {VARIANTS[eq] && <Text style={styles.dim}>Types: {VARIANTS[eq]!.join(', ')}. These decide how weight is logged, so they are fixed.</Text>}
-      <Text style={styles.section}>Attachments</Text>
-      <ListEditor items={list} onChange={setList} placeholder="Add an attachment" />
-      <Text style={[styles.dim, { marginHorizontal: 16 }]}>
-        {list.length ? 'Tap a name to rename it. Exercises that already use a removed attachment keep it.' : `No attachments: ${EQUIPMENT_LABEL[eq]} exercises won't show an attachment field.`}
-      </Text>
-    </>
-  );
-}
-
-function InventorySection() {
-  const { prefs, setPrefs } = usePrefs();
+  const gyms = useGyms();
+  const { setPrefs } = usePrefs();
   const [adding, setAdding] = useState('');
-  const list = [...prefs.plateInventory].sort((a, b) => b.kg - a.kg);
-  const put = (kg: number, pairs: number) =>
-    setPrefs({ plateInventory: prefs.plateInventory.map((p) => (p.kg === kg ? { ...p, pairs: Math.max(0, pairs) } : p)) });
   const add = () => {
-    const v = parseFloat(adding.replace(',', '.'));
-    setAdding('');
-    if (!Number.isFinite(v) || v <= 0 || prefs.plateInventory.some((p) => p.kg === v)) return;
-    setPrefs({ plateInventory: [...prefs.plateInventory, { kg: Math.round(v * 100) / 100, pairs: 1 }] });
+    const n = adding.trim(); setAdding('');
+    if (!n || gyms.list.some((g) => g.name.toLowerCase() === n.toLowerCase())) return;
+    const g = gyms.add(n, gyms.list.length ? undefined : gyms.current);
+    router.push({ pathname: '/pref/[section]', params: { section: `gym-${g.id}` } });
   };
   return (
     <>
-      <Group footer="Pairs of plates you have (one for each side). The plate loader only uses these, so it never suggests a plate you don't own.">
-        {list.map((p) => (
-          <FieldRow key={p.kg} label={`${p.kg} kg`}>
-            <Step label="−" onPress={() => put(p.kg, p.pairs - 1)} />
-            <Text style={{ color: p.pairs ? colors.text : colors.textDim, fontSize: 17, fontWeight: '700', width: 64, textAlign: 'center' }}>{p.pairs} {p.pairs === 1 ? 'pair' : 'pairs'}</Text>
-            <Step label="+" onPress={() => put(p.kg, p.pairs + 1)} />
-            <Pressable onPress={() => setPrefs({ plateInventory: prefs.plateInventory.filter((x) => x.kg !== p.kg) })} hitSlop={8} style={{ paddingLeft: 6 }}>
-              <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
-            </Pressable>
-          </FieldRow>
+      <Group footer="Each gym has its own equipment, bars, machine brands, attachments and plates. With two or more gyms you pick one when you start a workout.">
+        {gyms.list.map((g) => (
+          <NavRow key={g.id} label={g.name} value={g.id === gyms.current.id ? 'Default' : ''}
+            onPress={() => router.push({ pathname: '/pref/[section]', params: { section: `gym-${g.id}` } })} />
         ))}
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
-          <TextInput value={adding} onChangeText={setAdding} onSubmitEditing={add} keyboardType="decimal-pad" placeholder="Add a plate size (kg), e.g. 0.5"
-            placeholderTextColor={colors.textDim} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
+          <TextInput value={adding} onChangeText={setAdding} onSubmitEditing={add} placeholder="Add a gym, e.g. Basic-Fit Centrum" placeholderTextColor={colors.textDim}
+            style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
           <Pressable onPress={add} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.accent }}>
             <Text style={{ color: '#0B0B0D', fontWeight: '800' }}>Add</Text>
           </Pressable>
         </View>
       </Group>
-      <Button label="Reset to a standard set" variant="ghost" onPress={() => setPrefs({ plateInventory: DEFAULT_INVENTORY.map((p) => ({ ...p })) })} />
+      <Button label="Run the gym setup questionnaire" variant="ghost" onPress={() => setPrefsGymSetup()} />
+    </>
+  );
+  function setPrefsGymSetup() { setPrefs({ gymSetupDone: false }); }
+}
+
+function GymSection({ id }: { id: string }) {
+  const gyms = useGyms();
+  const gym = gyms.list.find((g) => g.id === id);
+  if (!gym) return <Text style={styles.dim}>This gym was deleted.</Text>;
+  return (
+    <>
+      <Stack.Screen options={{ title: gym.name }} />
+      <Group>
+        <FieldRow label="Name">
+          <CommitInput initial={gym.name} onCommit={(t) => { const v = t.trim(); if (v) gyms.update(gym.id, { name: v }); }}
+            style={{ color: colors.text, fontSize: 17, textAlign: 'right', minWidth: 160 }} />
+        </FieldRow>
+        <ToggleRow label="Default gym" sub="Used for new exercises and when a workout has no gym." value={gyms.current.id === gym.id} onChange={(on) => on && gyms.setCurrent(gym.id)} />
+      </Group>
+      <GymEditor gym={gym} />
+      <Button label={`Delete ${gym.name}`} variant="danger" onPress={() => showAlert(`Delete ${gym.name}?`, 'Past workouts keep the gym name.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => { gyms.remove(gym.id); router.back(); } },
+      ])} />
+    </>
+  );
+}
+
+function MuscleGroupsSection() {
+  const { prefs, setPrefs } = usePrefs();
+  const groups = prefs.muscleGroups ?? DEFAULT_GROUPS;
+  const [open, setOpen] = useState<number | null>(null);
+  const [adding, setAdding] = useState('');
+  const save = (next: MuscleGroupDef[]) => setPrefs({ muscleGroups: next });
+  const patch = (i: number, p: Partial<MuscleGroupDef>) => save(groups.map((g, j) => (j === i ? { ...g, ...p } : g)));
+  const move = (i: number, d: -1 | 1) => {
+    const j = i + d; if (j < 0 || j >= groups.length) return;
+    const next = [...groups]; [next[i], next[j]] = [next[j], next[i]]; save(next);
+  };
+  const add = () => {
+    const n = adding.trim(); setAdding('');
+    if (!n || groups.some((g) => g.name.toLowerCase() === n.toLowerCase())) return;
+    save([...groups, { name: n, region: 'upper', muscles: [] }]);
+    setOpen(groups.length);
+  };
+  return (
+    <>
+      <Text style={[styles.dim, { marginHorizontal: 4 }]}>
+        Groups are used for the muscle filters, the muscle picker and volume per muscle. Muscles that are in no group show under “Other”.
+      </Text>
+      {groups.map((g, i) => (
+        <View key={`${g.name}-${i}`} style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 12, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressable onPress={() => setOpen(open === i ? null : i)} hitSlop={8}><Text style={{ color: colors.textDim, width: 16 }}>{open === i ? '▾' : '▸'}</Text></Pressable>
+            <CommitInput initial={g.name} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, fontWeight: '700', paddingVertical: 4 }}
+              onCommit={(t) => { const v = t.trim(); if (v) patch(i, { name: v }); }} />
+            <Text style={styles.dim}>{g.muscles.length}</Text>
+            <Step label="▲" onPress={() => move(i, -1)} />
+            <Step label="▼" onPress={() => move(i, 1)} />
+          </View>
+          {open === i && (
+            <>
+              <Segmented options={[{ label: 'Upper body', value: 'upper' }, { label: 'Lower body', value: 'lower' }]} value={g.region} onChange={(region) => patch(i, { region })} />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {MUSCLES.map((m) => {
+                  const on = g.muscles.includes(m);
+                  return (
+                    <Pressable key={m} onPress={() => patch(i, { muscles: on ? g.muscles.filter((x) => x !== m) : [...g.muscles, m] })}
+                      style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: on ? colors.accent : colors.surfaceAlt }}>
+                      <Text style={{ color: on ? '#06121F' : colors.text, fontWeight: on ? '800' : '600', fontSize: 13 }}>{MUSCLE_LABEL[m]}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Button label={`Delete ${g.name}`} variant="danger" onPress={() => showAlert(`Delete ${g.name}?`, 'Its muscles stay; they move to “Other” unless they are in another group.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Delete', style: 'destructive', onPress: () => { save(groups.filter((_, j) => j !== i)); setOpen(null); } },
+              ])} />
+            </>
+          )}
+        </View>
+      ))}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <TextInput value={adding} onChangeText={setAdding} onSubmitEditing={add} placeholder="New group, e.g. Posterior chain" placeholderTextColor={colors.textDim} style={[inputStyle, { flex: 1, minWidth: 0 }]} />
+        <Pressable onPress={add} style={{ paddingHorizontal: 16, borderRadius: 12, backgroundColor: colors.accent, justifyContent: 'center' }}>
+          <Text style={{ color: '#06121F', fontWeight: '800' }}>Add</Text>
+        </Pressable>
+      </View>
+      <Button label="Reset to the standard groups" variant="ghost" onPress={() => save(DEFAULT_GROUPS.map((g) => ({ ...g, muscles: [...g.muscles] })))} />
     </>
   );
 }
@@ -266,15 +283,11 @@ function ScheduleSection() {
   const { prefs, setPrefs } = usePrefs();
   return (
     <>
-      <Group footer={prefs.schedule === 'weekdays'
-        ? 'Workout of the day is the workout assigned to today’s weekday in your active routine.'
-        : 'Workout of the day is the next workout in your active routine after the last one you finished, whatever the day.'}>
-        <ChoiceRow label="Workout of the day" value={prefs.schedule} onChange={(v) => setPrefs({ schedule: v })}
-          options={[{ label: 'By weekday', value: 'weekdays' }, { label: 'Rotation', value: 'rotation' }]} />
+      <Group footer="Cycle or fixed days is now set per routine, on the routine's page.">
         <ChoiceRow label="Week starts on" value={prefs.weekStart} onChange={(v) => setPrefs({ weekStart: v })}
           options={[{ label: 'Monday', value: 1 }, { label: 'Sunday', value: 0 }]} />
       </Group>
-      <Button label="Manage routines" variant="ghost" onPress={() => router.navigate('/fitness')} />
+      <Button label="Manage routines" variant="ghost" onPress={() => router.navigate('/')} />
     </>
   );
 }

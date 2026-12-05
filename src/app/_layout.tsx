@@ -9,6 +9,7 @@ import { PrefsProvider, usePrefs } from '../components/Prefs';
 import { ProfileProvider } from '../components/ProfileContext';
 import { ReminderSync } from '../components/Reminders';
 import { Onboarding } from '../components/Onboarding';
+import { GymWizard } from '../components/GymWizard';
 import { DB_NAME, initDatabase } from '../db/client';
 import { colors } from '../theme/colors';
 
@@ -21,7 +22,7 @@ function ThemedApp() {
       <StatusBar style="light" />
       {/* Lifts every screen above the keyboard so the focused field stays visible. */}
       <View style={{ flex: 1, paddingBottom: keyboard, backgroundColor: colors.bg }}>
-      {!prefs.onboarded ? <Onboarding /> : (
+      {!prefs.onboarded ? <Onboarding /> : !prefs.gymSetupDone ? <GymWizard /> : (
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },

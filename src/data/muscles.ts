@@ -48,3 +48,28 @@ export const MUSCLE_REGIONS: { label: string; groups: string[]; muscles: Muscle[
   { label: 'Upper body', groups: ['Chest', 'Shoulders', 'Rotator cuff', 'Back', 'Arms', 'Neck'], muscles: [] },
   { label: 'Lower body', groups: ['Core', 'Hips & glutes', 'Legs'], muscles: [] },
 ].map((r) => ({ ...r, muscles: r.groups.flatMap((g) => MUSCLE_GROUPS[g]) }));
+
+export interface MuscleGroupDef { name: string; region: 'upper' | 'lower'; muscles: Muscle[] }
+
+/** Built-in groups as editable definitions. */
+export const DEFAULT_GROUPS: MuscleGroupDef[] = MUSCLE_REGIONS.flatMap((r) =>
+  r.groups.map((g) => ({ name: g, region: r.label === 'Upper body' ? 'upper' as const : 'lower' as const, muscles: [...MUSCLE_GROUPS[g]] })));
+
+/**
+ * Lookup tables from a list of group definitions. Muscles in no group land in
+ * "Other" so they can still be picked; a muscle in several groups uses the first.
+ */
+export function buildGroups(defs: MuscleGroupDef[]) {
+  const all = [...defs];
+  const used = new Set(all.flatMap((g) => g.muscles));
+  const rest = MUSCLES.filter((m) => !used.has(m));
+  if (rest.length) all.push({ name: 'Other', region: 'upper', muscles: rest });
+  const GROUPS: Record<string, Muscle[]> = Object.fromEntries(all.map((g) => [g.name, g.muscles]));
+  const owner = new Map<Muscle, string>();
+  for (const g of all) for (const m of g.muscles) if (!owner.has(m)) owner.set(m, g.name);
+  const REGIONS = (['upper', 'lower'] as const).map((r) => {
+    const groups = all.filter((g) => g.region === r).map((g) => g.name);
+    return { label: r === 'upper' ? 'Upper body' : 'Lower body', groups, muscles: [...new Set(groups.flatMap((g) => GROUPS[g]))] };
+  });
+  return { GROUPS, REGIONS, groupOf: (m: Muscle) => owner.get(m) ?? 'Other' };
+}

@@ -128,15 +128,17 @@ export async function reorderRoutines(db: SQLiteDatabase, ids: string[]) {
 
 /* ---------- Routine groups ("Routines" in the UI): a set of workouts ---------- */
 
-export interface RoutineGroup { id: string; name: string; position: number; isActive: boolean; workouts: Routine[] }
+export type ScheduleMode = 'cycle' | 'fixed';
+/** schedule null = set before routines had their own (follows the old global setting). */
+export interface RoutineGroup { id: string; name: string; position: number; isActive: boolean; schedule: ScheduleMode | null; workouts: Routine[] }
 
 export async function listGroups(db: SQLiteDatabase): Promise<RoutineGroup[]> {
-  const groups = await db.getAllAsync<{ id: string; name: string; position: number; is_active: number }>(
-    'SELECT id, name, position, is_active FROM routine_groups WHERE deleted_at IS NULL ORDER BY position',
+  const groups = await db.getAllAsync<{ id: string; name: string; position: number; is_active: number; schedule: string | null }>(
+    'SELECT id, name, position, is_active, schedule FROM routine_groups WHERE deleted_at IS NULL ORDER BY position',
   );
   const workouts = await listRoutines(db);
   return groups.map((g) => ({
-    id: g.id, name: g.name, position: g.position, isActive: !!g.is_active,
+    id: g.id, name: g.name, position: g.position, isActive: !!g.is_active, schedule: (g.schedule as ScheduleMode | null) ?? null,
     workouts: workouts.filter((w) => w.groupId === g.id),
   }));
 }
@@ -159,12 +161,12 @@ export async function activeWorkouts(db: SQLiteDatabase): Promise<Routine[]> {
   return gid ? all.filter((w) => w.groupId === gid) : all;
 }
 
-export async function createGroup(db: SQLiteDatabase, name: string): Promise<string> {
+export async function createGroup(db: SQLiteDatabase, name: string, schedule: ScheduleMode | null = null): Promise<string> {
   const id = newId();
   const pos = await db.getFirstAsync<{ n: number }>('SELECT COALESCE(MAX(position) + 1, 0) AS n FROM routine_groups WHERE deleted_at IS NULL');
   const hasActive = await db.getFirstAsync<{ id: string }>('SELECT id FROM routine_groups WHERE deleted_at IS NULL AND is_active = 1');
-  await db.runAsync('INSERT INTO routine_groups (id, name, position, is_active, updated_at) VALUES (?, ?, ?, ?, ?)',
-    id, name.trim(), pos?.n ?? 0, hasActive ? 0 : 1, now());
+  await db.runAsync('INSERT INTO routine_groups (id, name, position, is_active, schedule, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+    id, name.trim(), pos?.n ?? 0, hasActive ? 0 : 1, schedule, now());
   return id;
 }
 
@@ -232,4 +234,33 @@ export async function routineFromWorkout(db: SQLiteDatabase, w: { name: string; 
   });
   for (const e of exercises) await db.runAsync('UPDATE exercises SET deleted_at = NULL, updated_at = ? WHERE id = ?', t, e.exerciseId);
   return createRoutine(db, { groupId, name: w.name, weekdays: [], exercises });
+}
+
+export const setGroupSchedule = (db: SQLiteDatabase, id: string, schedule: ScheduleMode) =>
+  db.runAsync('UPDATE routine_groups SET schedule = ?, updated_at = ? WHERE id = ?', schedule, now(), id);
+
+/**
+ * The next workout of the active routine. Cycle: the one after the last finished.
+ * Fixed: today's workout, unless it is already done today (or there is none) —
+ * then the next weekday that has one. `daysAhead` is 0 for today.
+ */
+export async function nextWorkout(db: SQLiteDatabase, fallback: ScheduleMode, now = new Date()): Promise<{ routine: Routine; daysAhead: number } | null> {
+  const gid = await activeGroupId(db);
+  const g = gid ? await getGroup(db, gid) : null;
+  const mode = g?.schedule ?? fallback;
+  if (mode === 'cycle') {
+    const r = await nextInRotation(db);
+    return r ? { routine: r, daysAhead: 0 } : null;
+  }
+  const list = await activeWorkouts(db);
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const doneToday = new Set((await db.getAllAsync<{ routine_id: string }>(
+    'SELECT routine_id FROM workouts WHERE ended_at IS NOT NULL AND deleted_at IS NULL AND routine_id IS NOT NULL AND started_at >= ?', startOfDay,
+  )).map((r) => r.routine_id));
+  for (let d = 0; d < 7; d++) {
+    const day = (now.getDay() + d) % 7;
+    const r = list.find((w) => w.weekdays.includes(day) && !(d === 0 && doneToday.has(w.id)));
+    if (r) return { routine: r, daysAhead: d };
+  }
+  return null;
 }

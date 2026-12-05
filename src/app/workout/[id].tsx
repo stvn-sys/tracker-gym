@@ -11,6 +11,7 @@ import { estimateFromItems } from '../../components/fitness/WorkoutChips';
 import { defaultRestFor } from '../../repo/prefs';
 import { setLiveRest } from '../../components/liveRest';
 import { clearRest, onRestAction, showRest } from '../../components/restNotify';
+import { useGyms } from '../../components/useGyms';
 import { PlateLoader, usesPlates } from '../../components/PlateLoader';
 import { barWeightKg, platesFromStock } from '../../domain/plates';
 import { NumPad, RIR_COLORS } from '../../components/NumPad';
@@ -55,6 +56,7 @@ export default function ActiveWorkout() {
   const db = useSQLiteContext();
   const { profile } = useProfile();
   const { prefs } = usePrefs();
+  const gyms = useGyms();
   const unit = profile.unit;
 
   const [w, setW] = useState<WorkoutDetail | null>(null);
@@ -254,9 +256,10 @@ export default function ActiveWorkout() {
     const ex = selWe.exercise;
     const uni = ex.laterality === 'unilateral';
     const isBar = ex.equipment === 'barbell' || ex.equipment === 'smith';
-    const base = isBar && !uni ? (prefs.barWeights[ex.barType ?? ''] ?? barWeightKg(ex.barType)) : 0;
+    const g = gyms.forName(w.gym);
+    const base = isBar && !uni ? (g.barWeights[ex.barType ?? ''] ?? barWeightKg(ex.barType)) : 0;
     const sides = uni ? 1 : 2;
-    const fit = platesFromStock(Math.max(0, (selectedSet.weightKg - base) / sides), prefs.plateInventory.map((p) => ({ kg: p.kg, max: p.pairs * (uni ? 2 : 1) })));
+    const fit = platesFromStock(Math.max(0, (selectedSet.weightKg - base) / sides), g.plateInventory.map((p) => ({ kg: p.kg, max: p.pairs * (uni ? 2 : 1) })));
     const list = fit.plates.length ? fit.plates.join(' + ') : 'no plates';
     return `${uni ? 'This side' : 'Per side'}: ${list}${isBar && !uni ? ` · bar ${base} kg` : ''}${fit.exact ? '' : ' · not exact with your plates'}`;
   })();
@@ -386,6 +389,7 @@ export default function ActiveWorkout() {
                 ]}
                 onAddSet={async () => { await addSet(db, we.id); reload(); }}
                 onSetWeight={(setId, kg) => writeSet(setId, { weightKg: kg })}
+                gymName={w.gym}
               />
             );
           })}
@@ -504,7 +508,7 @@ function weightText(kg: number | null, mode: LoadMode, unit: 'kg' | 'lbs', withU
   return mode === 'assisted' ? `−${v}` : mode === 'added' ? `+${v}` : v;
 }
 
-function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, actions, onAddSet, onSetWeight }: {
+function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, actions, onAddSet, onSetWeight, gymName }: {
   we: WorkoutExercise; unit: 'kg' | 'lbs'; meta: string[];
   sel: { setId: string; field: Field } | null;
   onSelect: (s: WorkoutSet, f: Field) => void;
@@ -513,6 +517,7 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
   actions: { label: string; onPress: () => void }[];
   onAddSet: () => void;
   onSetWeight: (setId: string, kg: number) => void;
+  gymName: string | null;
 }) {
   const mode = loadMode(we.exercise);
   const working = we.sets.filter((s) => !s.isWarmup);
@@ -592,7 +597,7 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
         const target = we.sets.find((s) => s.id === sel?.setId) ?? we.sets.find((s) => !s.isWarmup && !s.completedAt) ?? we.sets[we.sets.length - 1];
         if (!target) return null;
         const n = target.isWarmup ? 'Warm-up' : `Set ${working.indexOf(target) + 1}`;
-        return <PlateLoader exercise={we.exercise} weightKg={target.weightKg} setLabel={n} onChange={(kg) => onSetWeight(target.id, kg)} />;
+        return <PlateLoader exercise={we.exercise} weightKg={target.weightKg} setLabel={n} gymName={gymName} onChange={(kg) => onSetWeight(target.id, kg)} />;
       })()}
     </View>
   );

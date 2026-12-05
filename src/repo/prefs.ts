@@ -2,7 +2,33 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { BAR_TYPES, BAR_WEIGHTS_KG, EQUIPMENT, type Equipment } from '../data/equipment';
 import type { Accent, ThemeName } from '../theme/colors';
 import { DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
+import type { MuscleGroupDef } from '../data/muscles';
 import { getJSON, setJSON } from './kv';
+
+/** One gym and what it has. brandIds null = every machine brand. */
+export interface GymSetup {
+  id: string;
+  name: string;
+  equipment: Equipment[];
+  barTypes: string[];
+  barWeights: Record<string, number>;
+  brandIds: string[] | null;
+  attachmentsByEq: Partial<Record<Equipment, string[]>>;
+  plateInventory: PlateStock[];
+}
+
+export function newGym(name: string, from?: Partial<GymSetup>): GymSetup {
+  return {
+    id: `gym-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+    name,
+    equipment: from?.equipment ? [...from.equipment] : [...EQUIPMENT],
+    barTypes: from?.barTypes ? [...from.barTypes] : [...BAR_TYPES],
+    barWeights: { ...(from?.barWeights ?? BAR_WEIGHTS_KG) },
+    brandIds: from?.brandIds ?? null,
+    attachmentsByEq: JSON.parse(JSON.stringify(from?.attachmentsByEq ?? {})),
+    plateInventory: (from?.plateInventory ?? DEFAULT_INVENTORY).map((p) => ({ ...p })),
+  };
+}
 
 /** App preferences (Settings). Stored as one JSON value under "prefs". */
 export interface Prefs {
@@ -25,20 +51,14 @@ export interface Prefs {
   weekStart: 0 | 1;         // 0 = Sunday, 1 = Monday
   // Units
   lengthUnit: 'cm' | 'in';
-  // Equipment you have access to (no longer shown in Settings)
-  equipment: Equipment[];
-  /** @deprecated old cable-only list; migrated into attachmentsByEq.cable */
-  attachments?: string[];
-  // Attachments per equipment type (Settings › Equipment). None = no attachment field.
-  attachmentsByEq: Partial<Record<Equipment, string[]>>;
-  // Bar types for the Bar equipment (editable)
-  barTypes: string[];
-  // Empty weight per bar type (kg), used as the starting weight
-  barWeights: Record<string, number>;
-  // Plates you own (pairs); the plate loader only uses these
-  plateInventory: PlateStock[];
-  // Gym locations (editable in Settings); asked for when starting a workout
-  gyms: string[];
+  // Your muscle groups (Settings › Muscle groups); null = the built-in groups
+  muscleGroups: MuscleGroupDef[] | null;
+  // Gyms, each with its own equipment, bars, brands, attachments and plates
+  gymList: GymSetup[];
+  // Gym used for new exercises and when no workout gym is known
+  currentGymId: string | null;
+  // The gym questionnaire has been done (shown once after the update that added gyms)
+  gymSetupDone: boolean;
   // Android Health Connect sync
   healthConnect: { enabled: boolean; lastSync: number | null };
   // Calorie/macro targets that follow the weight trend (weekly)
@@ -60,12 +80,10 @@ export const DEFAULT_PREFS: Prefs = {
   vibrate: true, sound: false, warn10: false,
   schedule: 'weekdays', weekStart: 1,
   lengthUnit: 'cm',
-  equipment: [...EQUIPMENT],
-  attachmentsByEq: {},
-  barTypes: [...BAR_TYPES],
-  barWeights: { ...BAR_WEIGHTS_KG },
-  plateInventory: DEFAULT_INVENTORY.map((p) => ({ ...p })),
-  gyms: [],
+  muscleGroups: null,
+  gymList: [],
+  currentGymId: null,
+  gymSetupDone: false,
   healthConnect: { enabled: false, lastSync: null },
   autoMacros: { on: false, rateKgWeek: 0, lastRun: null, tdee: null, slopeKgWeek: null },
   theme: 'dark', accent: 'blue',
@@ -78,11 +96,28 @@ export const DEFAULT_PREFS: Prefs = {
 };
 
 export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
-  const stored = await getJSON<Partial<Prefs>>(db, 'prefs', {});
-  const p = { ...DEFAULT_PREFS, ...stored };
-  if (!stored.attachmentsByEq && stored.attachments) p.attachmentsByEq = { cable: stored.attachments };
-  delete p.attachments;
+  const stored = await getJSON<Partial<Prefs> & Legacy>(db, 'prefs', {});
+  const { gyms, equipment, attachments, attachmentsByEq, barTypes, barWeights, plateInventory, ...rest } = stored;
+  const p: Prefs = { ...DEFAULT_PREFS, ...rest };
+  if (!stored.gymList) {
+    // Before gyms had their own setup: the old global settings become every gym's setup.
+    const template: Partial<GymSetup> = {
+      equipment, barTypes, barWeights, plateInventory,
+      attachmentsByEq: attachmentsByEq ?? (attachments ? { cable: attachments } : undefined),
+    };
+    const names = gyms?.length ? gyms : stored.onboarded ? ['My gym'] : [];
+    p.gymList = names.map((n) => newGym(n, template));
+    p.currentGymId = p.gymList[0]?.id ?? null;
+    p.gymSetupDone = false;
+  }
   return p;
+}
+
+/** Fields from before gyms (still in stored prefs of older installs). */
+interface Legacy {
+  gyms?: string[]; equipment?: Equipment[]; attachments?: string[];
+  attachmentsByEq?: Partial<Record<Equipment, string[]>>; barTypes?: string[];
+  barWeights?: Record<string, number>; plateInventory?: PlateStock[];
 }
 
 export const savePrefs = (db: SQLiteDatabase, p: Prefs) => setJSON(db, 'prefs', p);

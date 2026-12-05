@@ -1,38 +1,9 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
-## Kinetic: routines screen & tabs
-- Rename the "Routines" tab to "Workout".
-- If there is exactly one routine, the Workout tab opens straight into that routine's page
-  (name, workouts, volume); the routines list only shows when there are 2+ routines.
-- Remove the body map (front/back figure) from the routine page and the routine list.
-- Volume per muscle: one consistent bar color (no shades of blue by amount).
-
-## Kinetic: next workout & scheduling
-- "Workout of the day" → "Next workout": if today's workout is done, show the next one.
-- When creating a routine choose: Cycle (workouts in order, next after the last one you did)
-  or Fixed days (weekday per workout). Editable later on the routine page; replaces the
-  global "Plan & schedule" setting per routine.
-
-## Kinetic: custom muscle groups
-- Settings › Muscle groups: create, rename and delete your own groups and choose which
-  muscles belong to them (defaults: Chest, Shoulders, Rotator cuff, Back, Arms, Neck, Core,
-  Hips & glutes, Legs; also upper/lower region per group). Used by the library/picker
-  filters, the muscle picker sections and the volume list.
-
-## Kinetic: equipment and attachments separate
-- Settings: split "Equipment & attachments" into "Equipment" (types, bar types & weights,
-  brands & series) and "Attachments" (per equipment type).
-
-## Kinetic: gyms as the core setting (supersedes "equipment and attachments separate")
-- Each gym has its own setup: equipment types available, bar types & weights, machine
-  brands/series it has, attachments (per equipment type) and plate inventory.
-- Settings › Gyms › [gym] contains all of that (Equipment, Attachments, Plates); remove the
-  global Equipment & attachments and Plate inventory pages.
-- The workout's gym (chosen at start) decides which plates the loader uses and which
-  attachments/brands are offered; exercise editor uses the current/default gym.
-- Migration: existing global settings become the first gym (or "My gym" if none).
-- On first open after the update: a short questionnaire to set up your gym(s) — name, then
-  equipment, bars, brands & series, attachments and plates per gym (add another gym at the end).
+## Done in Kinetic 2.2.0
+Gyms with their own equipment, bars, brands, attachments and plates (+ gym questionnaire);
+Workout tab opening straight into a single routine; body map removed; one volume color;
+Next workout; Cycle / Fixed days per routine; custom muscle groups.
 
 ## Done in Kinetic 2.1.0
 Routines / Log / Library as main tabs; plate inventory in Settings, loader only uses owned

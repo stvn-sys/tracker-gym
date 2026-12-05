@@ -5,13 +5,13 @@ import { showAlert } from '../Dialog';
 import { useKeyboardHeight } from '../useKeyboardHeight';
 import { importRoutine } from '../../repo/sharing';
 import { WorkoutChips } from './WorkoutChips';
+import { RoutineDetail } from './RoutineDetail';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { createGroup, listGroups, reorderGroups, type RoutineGroup } from '../../repo/routines';
 import { colors } from '../../theme/colors';
 import { Button, Card, inputStyle, styles } from '../ui';
 import { DAYS, WodCard } from '../widgets/WodCard';
-import { RoutineBody } from './RoutineMuscles';
 
 /** Routines (groups of workouts). Tap one to see its muscles, volume and workouts. */
 export function RoutinesView() {
@@ -34,15 +34,23 @@ export function RoutinesView() {
 
   const add = async () => {
     if (!newName.trim()) return;
-    const id = await createGroup(db, newName);
-    setNewName('');
-    router.push({ pathname: '/program/[id]', params: { id } });
+    const make = async (schedule: 'cycle' | 'fixed') => {
+      const id = await createGroup(db, newName, schedule);
+      setNewName('');
+      router.push({ pathname: '/program/[id]', params: { id } });
+    };
+    showAlert('How do you plan it?', 'Cycle: workouts in order, the next one after the last you did. Fixed days: each workout on its own weekday(s).', [
+      { text: 'Cycle', onPress: () => make('cycle') },
+      { text: 'Fixed days', onPress: () => make('fixed') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   return (
     <View style={{ gap: 12 }}>
       <WodCard />
-      {groups.map((g, i) => (
+      {groups.length === 1 && <RoutineDetail id={groups[0].id} embedded />}
+      {groups.length > 1 && groups.map((g, i) => (
         <Pressable key={g.id} onPress={() => router.push({ pathname: '/program/[id]', params: { id: g.id } })}>
           <Card style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -59,9 +67,6 @@ export function RoutinesView() {
               <Small label="▼" disabled={i === groups.length - 1} onPress={() => move(i, 1)} />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ width: 150 }}>
-                <RoutineBody workouts={g.workouts} height={150} />
-              </View>
               <View style={{ flex: 1, gap: 6 }}>
                 {g.workouts.map((w) => (
                   <View key={w.id}>

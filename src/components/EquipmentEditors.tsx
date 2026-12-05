@@ -3,7 +3,8 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { CommitInput } from './CommitInput';
 import { showAlert } from './Dialog';
-import { usePrefs } from './Prefs';
+import { useGyms } from './useGyms';
+import type { GymSetup } from '../repo/prefs';
 import { useProfile } from './ProfileContext';
 import { Group } from './SettingsUI';
 import { styles } from './ui';
@@ -43,9 +44,12 @@ export function ListEditor({ items, onChange, placeholder }: { items: string[]; 
   );
 }
 
-/** Bar types with their empty weight (used as the starting weight of new exercises). */
-export function BarTypesEditor() {
-  const { prefs, setPrefs } = usePrefs();
+/** Bar types of a gym with their empty weight (used by the plate loader). */
+export function BarTypesEditor({ gymId }: { gymId: string }) {
+  const gyms = useGyms();
+  const gym = gyms.list.find((g) => g.id === gymId) ?? gyms.current;
+  const setPrefs = (p: Partial<GymSetup>) => gyms.update(gym.id, p);
+  const prefs = gym;
   const { profile } = useProfile();
   const unit = profile.unit;
   const [name, setName] = useState('');
@@ -61,7 +65,7 @@ export function BarTypesEditor() {
     setName(''); setKg('');
   };
   return (
-    <Group footer={`Empty weight of each bar (${unit}). It becomes the starting weight when you pick that bar for an exercise.`}>
+    <Group footer={`Empty weight of each bar (${unit}). The plate loader counts the bar plus the plates.`}>
       {prefs.barTypes.map((b, i) => (
         <View key={`${b}-${i}`} style={row}>
           <CommitInput initial={b} style={[inp, { flex: 1, minWidth: 0 }]} onCommit={(t) => {

@@ -1,26 +1,15 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { MUSCLE_REGIONS, MUSCLES, MUSCLE_LABEL, type Muscle } from '../../data/muscles';
-import { mixHex, volumeBreakdown, weeklyVolume } from '../../domain/volume';
+import { MUSCLES, MUSCLE_LABEL, type Muscle } from '../../data/muscles';
+import { useMuscleGroups } from '../useMuscleGroups';
+import { volumeBreakdown, weeklyVolume } from '../../domain/volume';
 import type { Routine } from '../../repo/routines';
 import { colors } from '../../theme/colors';
-import { BodyMap } from '../BodyMap';
 import { styles } from '../ui';
 
-const LOW = '#1F4E7A';
-const HIGH = '#7CC4FF';
-
-/** Color for a muscle by its share of the most-trained muscle's volume (null = not trained). */
-export function heatColor(sets: number, max: number): string | null {
-  if (sets <= 0 || max <= 0) return null;
-  return mixHex(LOW, HIGH, 0.25 + 0.75 * (sets / max));
-}
-
-/** Body map with only this routine's trained muscles highlighted. */
-export function RoutineBody({ workouts, height = 180, showLabels = false }: { workouts: Routine[]; height?: number; showLabels?: boolean }) {
-  const vol = weeklyVolume(workouts);
-  const max = Math.max(...Object.values(vol));
-  return <BodyMap height={height} showLabels={showLabels} colorFor={(m) => heatColor(vol[m], max)} />;
+/** Bar color for a muscle's volume: one color for everything trained. */
+export function heatColor(sets: number, _max: number): string | null {
+  return sets > 0 ? colors.accent : null;
 }
 
 /**
@@ -28,6 +17,7 @@ export function RoutineBody({ workouts, height = 180, showLabels = false }: { wo
  * first. Tap a row (anywhere) to see which exercises count.
  */
 export function VolumeList({ workouts }: { workouts: Routine[] }) {
+  const { REGIONS } = useMuscleGroups();
   const [open, setOpen] = useState<Muscle | null>(null);
   const vol = weeklyVolume(workouts);
   const max = Math.max(1, ...Object.values(vol));
@@ -35,7 +25,7 @@ export function VolumeList({ workouts }: { workouts: Routine[] }) {
   const untrained = MUSCLES.filter((m) => !vol[m]);
   return (
     <View style={{ gap: 14 }}>
-      {MUSCLE_REGIONS.map((r) => {
+      {REGIONS.map((r) => {
         const rows = r.muscles.filter((m) => vol[m] > 0).sort((a, b) => vol[b] - vol[a]);
         const total = rows.reduce((a, m) => a + vol[m], 0);
         return (

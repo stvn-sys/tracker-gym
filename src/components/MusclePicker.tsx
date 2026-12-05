@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { groupOf, MUSCLE_GROUPS, MUSCLE_LABEL, MUSCLE_REGIONS, type Muscle } from '../data/muscles';
+import { MUSCLE_LABEL, type Muscle } from '../data/muscles';
+import { useMuscleGroups } from './useMuscleGroups';
 import { mixHex } from '../domain/volume';
 import { colors } from '../theme/colors';
 import { BodyMap } from './BodyMap';
@@ -15,6 +16,7 @@ export function MusclePicker({ primary, secondary, onChange }: {
   primary: Muscle; secondary: Muscle[];
   onChange: (primary: Muscle, secondary: Muscle[]) => void;
 }) {
+  const { GROUPS, REGIONS, groupOf } = useMuscleGroups();
   const [query, setQuery] = useState('');
   // Single tap = primary, double tap = toggle secondary (single tap waits briefly for a second tap).
   const pending = useRef<{ m: Muscle; t: ReturnType<typeof setTimeout> } | null>(null);
@@ -54,8 +56,8 @@ export function MusclePicker({ primary, secondary, onChange }: {
 
       <TextInput value={query} onChangeText={setQuery} placeholder="Search muscles" placeholderTextColor={colors.textDim} style={inputStyle} />
 
-      {MUSCLE_REGIONS.map((r) => {
-        const groups = r.groups.map((g) => [g, MUSCLE_GROUPS[g].filter(match)] as const).filter(([, l]) => l.length);
+      {REGIONS.map((r) => {
+        const groups = r.groups.map((g) => [g, GROUPS[g].filter(match)] as const).filter(([, l]) => l.length);
         if (!groups.length) return null;
         return (
           <View key={r.label} style={{ gap: 10 }}>

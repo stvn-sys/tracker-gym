@@ -3,7 +3,8 @@ import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native'
 import { useSQLiteContext } from 'expo-sqlite';
 import { EQUIPMENT, EQUIPMENT_LABEL, type Equipment } from '../data/equipment';
 import { EquipmentText } from './EquipmentText';
-import { groupOf, MUSCLE_GROUPS, MUSCLE_LABEL, type Muscle } from '../data/muscles';
+import { MUSCLE_LABEL, type Muscle } from '../data/muscles';
+import { useMuscleGroups } from './useMuscleGroups';
 import { listBrands, type Brand } from '../repo/brands';
 import { getExercise, listExercises, type Exercise } from '../repo/exercises';
 import { ExerciseForm } from './ExerciseForm';
@@ -23,6 +24,7 @@ interface Props {
 
 /** Search, filter by equipment, or create a new exercise on the spot. */
 export function ExercisePicker({ visible, title, preferMuscle, excludeId, onPick, onClose }: Props) {
+  const { GROUPS, groupOf } = useMuscleGroups();
   const db = useSQLiteContext();
   const [all, setAll] = useState<Exercise[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -52,7 +54,7 @@ export function ExercisePicker({ visible, title, preferMuscle, excludeId, onPick
       .filter((e) => e.id !== excludeId && (!equipment || e.equipment === equipment) && hits(e)
         && (!q || e.name.toLowerCase().includes(q) || MUSCLE_LABEL[e.primaryMuscle].toLowerCase().includes(q)))
       .sort((a, b) => rank(a) - rank(b) || key(a).localeCompare(key(b)) || a.name.localeCompare(b.name));
-  }, [all, query, preferMuscle, excludeId, equipment, group, muscle, sort]);
+  }, [all, query, preferMuscle, excludeId, equipment, group, muscle, sort, groupOf]);
 
   const close = () => { setCreating(false); onClose(); };
 
@@ -85,13 +87,13 @@ export function ExercisePicker({ visible, title, preferMuscle, excludeId, onPick
             <View style={{ paddingHorizontal: 16, paddingTop: 10, gap: 8 }}>
               <ChipRow>
                 <Chip label="All muscles" active={!group} onPress={() => { setGroup(null); setMuscle(null); }} />
-                {Object.keys(MUSCLE_GROUPS).map((g) => (
+                {Object.keys(GROUPS).map((g) => (
                   <Chip key={g} label={g} active={group === g} onPress={() => { setGroup(group === g ? null : g); setMuscle(null); }} />
                 ))}
               </ChipRow>
               {group && (
                 <ChipRow>
-                  {MUSCLE_GROUPS[group].map((m) => (
+                  {GROUPS[group].map((m) => (
                     <Chip key={m} label={MUSCLE_LABEL[m]} active={muscle === m} onPress={() => setMuscle(muscle === m ? null : m)} />
                   ))}
                 </ChipRow>
