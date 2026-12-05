@@ -1,5 +1,20 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
+## Kinetic: tabs
+- Routines, Log and Library become the main bottom tabs (with Settings); remove the
+  Fitness tab and the sub-tab row. Mini workout bar stays above the tab bar.
+
+## Kinetic: plate inventory & loader fixes
+- Settings › Inventory: the plates you have (kg: 25, 20, 15, 10, 5, 2.5, 1.25 … with
+  how many pairs, add custom sizes like 0.5), optionally per gym. Default = common set.
+- Plate loader and plate maths only use plates from the inventory (e.g. 20 + 5 stays
+  20 + 5, never turns into a 25 you don't have); if a weight can't be made exactly, show the
+  closest possible and what's missing.
+- Bug: the starting weight (machine/bar weight, e.g. 5 kg sled) was shown as a plate on
+  the bar. Starting weight is only the base; plates on top are drawn separately, and the
+  drawing shows "machine 5 kg" / "bar 20 kg" next to the sleeve. Check how typed totals and
+  plate taps round-trip (typing 30 on a 5 kg machine = 5 + 2 × 12.5 per side, using inventory).
+
 ## Possibly
 - Resting heart rate from raw HeartRate samples if Fitbit does not write
   RestingHeartRate (lowest sustained overnight value). Ask the user first.
