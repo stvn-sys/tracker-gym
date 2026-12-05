@@ -209,7 +209,7 @@ export async function deleteSet(db: SQLiteDatabase, setId: string) {
 export async function addWarmups(db: SQLiteDatabase, we: WorkoutExercise): Promise<boolean> {
   const firstWorking = we.sets.find((s) => !s.isWarmup && s.weightKg);
   if (!firstWorking?.weightKg) return false;
-  const ramp = warmupSets(firstWorking.weightKg, we.exercise.incrementKg);
+  const ramp = warmupSets(firstWorking.weightKg, 2.5);
   await db.withTransactionAsync(async () => {
     for (const [i, w] of ramp.entries()) await insertSet(db, we.id, i, w.weightKg, w.reps, true);
   });

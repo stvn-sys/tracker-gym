@@ -71,7 +71,6 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
 
   const start = initialEquipment ? withEquipment({ ...blank, name: initialName }, initialEquipment) : { ...blank, name: initialName };
   const [form, setForm] = useState<ExerciseInput>(start);
-  const [incrementText, setIncrementText] = useState(() => fmt(toDisplay(start.incrementKg, unit)));
   const [brands, setBrands] = useState<Brand[]>([]);
   const [newBrand, setNewBrand] = useState('');
   const [newSeries, setNewSeries] = useState('');
@@ -79,7 +78,6 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const [otherAtt, setOtherAtt] = useState<string | null>(null);
   const [otherSeries, setOtherSeries] = useState(false);
   const [customPlate, setCustomPlate] = useState<string | null>(null);
-  const [startText, setStartText] = useState('');
 
   useEffect(() => {
     listBrands(db).then(setBrands);
@@ -89,9 +87,6 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
       const { id: _id, builtinKey, ...rest } = e;
       setForm(rest);
 
-      const u = e.inputUnit ?? unit;
-      setIncrementText(fmt(toDisplay(e.incrementKg, u)));
-      setStartText(e.startWeightKg != null ? fmt(toDisplay(e.startWeightKg, u)) : '');
     });
   }, [db, id, isNew, unit]);
 
@@ -99,7 +94,6 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
 
   const changeEquipment = (eq: Equipment) => {
     setForm((f) => withEquipment(f, eq));
-    setIncrementText(fmt(toDisplay(DEFAULT_INCREMENT_KG[eq], unit)));
   };
 
   const toggleAddon = (kg: number) =>
@@ -127,14 +121,10 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
 
   const save = async () => {
     if (!form.name.trim()) { showAlert('Name required'); return; }
-    const mu = form.inputUnit ?? unit;
-    const inc = parseFloat(incrementText.replace(',', '.'));
     const data: ExerciseInput = {
       ...form,
-      incrementKg: Number.isFinite(inc) && inc >= 0 ? Math.round(fromDisplay(inc, mu) * 1000) / 1000 : form.incrementKg,
       secondaryMuscles: form.secondaryMuscles.filter((m) => m !== form.primaryMuscle),
-      startWeightKg: supportsStartWeight(form.equipment) && startText.trim() !== '' && Number.isFinite(parseFloat(startText.replace(',', '.')))
-        ? Math.round(fromDisplay(parseFloat(startText.replace(',', '.')), mu) * 1000) / 1000 : null,
+      startWeightKg: null, // starting weight was removed; plates are counted from the bar weight
     };
     if (isNew) onSaved(await createExercise(db, data));
     else { await updateExercise(db, id!, data); onSaved(id!); }
@@ -147,12 +137,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
     ]);
 
   const mu = form.inputUnit ?? unit;
-  const ul = (u: 'kg' | 'lbs') => (u === 'lbs' ? 'lb' : 'kg');
-  // "20" in the machine unit shown in the app unit, e.g. "9.07 kg".
-  const conv = (t: string) => { const v = parseFloat(t.replace(',', '.')); return Number.isFinite(v) ? `${fmt(toDisplay(fromDisplay(v, mu), unit))} ${ul(unit)}` : ''; };
   const switchUnit = (next: 'kg' | 'lbs') => {
-    const re = (t: string) => { const v = parseFloat(t.replace(',', '.')); return Number.isFinite(v) ? fmt(toDisplay(fromDisplay(v, mu), next)) : t; };
-    setIncrementText(re); setStartText(re);
     set('inputUnit', next === unit ? null : next);
   };
   const brand = brands.find((b) => b.id === form.brandId);
@@ -202,7 +187,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         <>
           <SectionTitle>Bar</SectionTitle>
           <ChipRow wrap>
-            {[...new Set([...prefs.barTypes, ...(form.barType ? [form.barType] : [])])].map((b) => <Chip key={b} label={b} active={form.barType === b} onPress={() => { set('barType', b); if (prefs.barWeights[b] != null) setStartText(fmt(toDisplay(prefs.barWeights[b], form.inputUnit ?? unit))); }} />)}
+            {[...new Set([...prefs.barTypes, ...(form.barType ? [form.barType] : [])])].map((b) => <Chip key={b} label={b} active={form.barType === b} onPress={() => set('barType', b)} />)}
           </ChipRow>
         </>
       )}
@@ -292,19 +277,10 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
 
       {(
         <>
-          <SectionTitle>Progression</SectionTitle>
+          <SectionTitle>Weights</SectionTitle>
           <Card style={{ gap: 10 }}>
             <Text style={styles.dim}>Unit on the {eq === 'machine' || eq === 'cable' ? 'machine' : 'equipment'} (converted to {unit} for you)</Text>
             <Segmented options={[{ label: 'kg', value: 'kg' }, { label: 'lb', value: 'lbs' }]} value={mu} onChange={switchUnit} />
-            {supportsStartWeight(eq) && (
-              <>
-                <Text style={styles.dim}>Starting weight ({mu === 'lbs' ? 'lb' : 'kg'}){mu !== unit && startText ? ` = ${conv(startText)}` : ''}</Text>
-                <TextInput value={startText} onChangeText={setStartText} keyboardType="decimal-pad" placeholderTextColor={colors.textDim} style={inputStyle}
-                  placeholder={eq === 'barbell' ? 'Empty bar weight' : eq === 'cable' ? 'Weight of the first pin' : eq === 'smith' ? 'Bar weight of this smith machine' : 'Weight with nothing added'} />
-              </>
-            )}
-            <Text style={styles.dim}>Weight added when you tap + during a workout ({mu === 'lbs' ? 'lb' : 'kg'}){mu !== unit && incrementText ? ` = ${conv(incrementText)}` : ''}</Text>
-            <TextInput value={incrementText} onChangeText={setIncrementText} keyboardType="decimal-pad" style={inputStyle} />
             {supportsAddonPlates(eq, form.machineLoad) && (
               <>
                 <Text style={styles.dim}>Mini plates you can add to the stack (shown as extra buttons)</Text>

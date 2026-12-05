@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { BAR_TYPES, BAR_WEIGHTS_KG, EQUIPMENT, type Equipment } from '../data/equipment';
 import type { Accent, ThemeName } from '../theme/colors';
+import { DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
 import { getJSON, setJSON } from './kv';
 
 /** App preferences (Settings). Stored as one JSON value under "prefs". */
@@ -34,6 +35,8 @@ export interface Prefs {
   barTypes: string[];
   // Empty weight per bar type (kg), used as the starting weight
   barWeights: Record<string, number>;
+  // Plates you own (pairs); the plate loader only uses these
+  plateInventory: PlateStock[];
   // Gym locations (editable in Settings); asked for when starting a workout
   gyms: string[];
   // Android Health Connect sync
@@ -61,6 +64,7 @@ export const DEFAULT_PREFS: Prefs = {
   attachmentsByEq: {},
   barTypes: [...BAR_TYPES],
   barWeights: { ...BAR_WEIGHTS_KG },
+  plateInventory: DEFAULT_INVENTORY.map((p) => ({ ...p })),
   gyms: [],
   healthConnect: { enabled: false, lastSync: null },
   autoMacros: { on: false, rateKgWeek: 0, lastRun: null, tdee: null, slopeKgWeek: null },

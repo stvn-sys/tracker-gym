@@ -44,7 +44,6 @@ export function ExercisePicker({ visible, title, preferMuscle, excludeId, onPick
     const q = query.trim().toLowerCase();
     const rank = (e: Exercise) =>
       !preferMuscle ? 0 : e.primaryMuscle === preferMuscle ? 0 : e.secondaryMuscles.includes(preferMuscle) ? 1 : 2;
-    return all
     const hits = (e: Exercise) => muscle
       ? e.primaryMuscle === muscle || e.secondaryMuscles.includes(muscle)
       : !group || groupOf(e.primaryMuscle) === group || e.secondaryMuscles.some((m) => groupOf(m) === group);

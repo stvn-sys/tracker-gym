@@ -19,9 +19,10 @@ import { exportAll, exportForFuel, importAll, resetAll } from '../../repo/backup
 import { latestBodyweightKg, logBodyweight } from '../../repo/bodyweight';
 import { formatBodyweight, fromDisplay } from '../../domain/units';
 import { ACCENTS, colors, type Accent } from '../../theme/colors';
+import { DEFAULT_INVENTORY } from '../../domain/plates';
 
 const TITLES: Record<string, string> = {
-  profile: 'Profile', workout: 'Workout', gyms: 'Gyms', attachments: 'Equipment & attachments', health: 'Health Connect', alerts: 'Timer alerts', reminders: 'Reminders', schedule: 'Plan & schedule',
+  profile: 'Profile', inventory: 'Plate inventory', workout: 'Workout', gyms: 'Gyms', attachments: 'Equipment & attachments', health: 'Health Connect', alerts: 'Timer alerts', reminders: 'Reminders', schedule: 'Plan & schedule',
   units: 'Units & language', goals: 'Nutrition & goals', look: 'Look & Home', data: 'Data & backup', about: 'About',
 };
 
@@ -35,6 +36,7 @@ export default function PrefSection() {
       {section === 'workout' && <WorkoutSection />}
       {section === 'gyms' && <GymsSection />}
       {section === 'attachments' && <AttachmentsSection />}
+      {section === 'inventory' && <InventorySection />}
       {section === 'alerts' && <AlertsSection />}
       {section === 'reminders' && <RemindersSection />}
       {section === 'schedule' && <ScheduleSection />}
@@ -185,6 +187,44 @@ function EquipmentTypeSection({ eq }: { eq: Equipment }) {
       <Text style={[styles.dim, { marginHorizontal: 16 }]}>
         {list.length ? 'Tap a name to rename it. Exercises that already use a removed attachment keep it.' : `No attachments: ${EQUIPMENT_LABEL[eq]} exercises won't show an attachment field.`}
       </Text>
+    </>
+  );
+}
+
+function InventorySection() {
+  const { prefs, setPrefs } = usePrefs();
+  const [adding, setAdding] = useState('');
+  const list = [...prefs.plateInventory].sort((a, b) => b.kg - a.kg);
+  const put = (kg: number, pairs: number) =>
+    setPrefs({ plateInventory: prefs.plateInventory.map((p) => (p.kg === kg ? { ...p, pairs: Math.max(0, pairs) } : p)) });
+  const add = () => {
+    const v = parseFloat(adding.replace(',', '.'));
+    setAdding('');
+    if (!Number.isFinite(v) || v <= 0 || prefs.plateInventory.some((p) => p.kg === v)) return;
+    setPrefs({ plateInventory: [...prefs.plateInventory, { kg: Math.round(v * 100) / 100, pairs: 1 }] });
+  };
+  return (
+    <>
+      <Group footer="Pairs of plates you have (one for each side). The plate loader only uses these, so it never suggests a plate you don't own.">
+        {list.map((p) => (
+          <FieldRow key={p.kg} label={`${p.kg} kg`}>
+            <Step label="−" onPress={() => put(p.kg, p.pairs - 1)} />
+            <Text style={{ color: p.pairs ? colors.text : colors.textDim, fontSize: 17, fontWeight: '700', width: 64, textAlign: 'center' }}>{p.pairs} {p.pairs === 1 ? 'pair' : 'pairs'}</Text>
+            <Step label="+" onPress={() => put(p.kg, p.pairs + 1)} />
+            <Pressable onPress={() => setPrefs({ plateInventory: prefs.plateInventory.filter((x) => x.kg !== p.kg) })} hitSlop={8} style={{ paddingLeft: 6 }}>
+              <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
+            </Pressable>
+          </FieldRow>
+        ))}
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
+          <TextInput value={adding} onChangeText={setAdding} onSubmitEditing={add} keyboardType="decimal-pad" placeholder="Add a plate size (kg), e.g. 0.5"
+            placeholderTextColor={colors.textDim} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
+          <Pressable onPress={add} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.accent }}>
+            <Text style={{ color: '#0B0B0D', fontWeight: '800' }}>Add</Text>
+          </Pressable>
+        </View>
+      </Group>
+      <Button label="Reset to a standard set" variant="ghost" onPress={() => setPrefs({ plateInventory: DEFAULT_INVENTORY.map((p) => ({ ...p })) })} />
     </>
   );
 }

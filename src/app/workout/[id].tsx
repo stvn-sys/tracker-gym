@@ -12,6 +12,7 @@ import { defaultRestFor } from '../../repo/prefs';
 import { setLiveRest } from '../../components/liveRest';
 import { clearRest, onRestAction, showRest } from '../../components/restNotify';
 import { PlateLoader, usesPlates } from '../../components/PlateLoader';
+import { barWeightKg, platesFromStock } from '../../domain/plates';
 import { NumPad, RIR_COLORS } from '../../components/NumPad';
 import { usePrefs } from '../../components/Prefs';
 import { useProfile } from '../../components/ProfileContext';
@@ -247,12 +248,21 @@ export default function ActiveWorkout() {
     ]);
   };
 
-  const steps = selWe && sel?.field === 'weight' && selWe.exercise.incrementKg > 0
-    ? [
-        { label: `−${round(toDisplay(selWe.exercise.incrementKg, unit))}`, deltaKg: -selWe.exercise.incrementKg },
-        { label: `+${round(toDisplay(selWe.exercise.incrementKg, unit))}`, deltaKg: selWe.exercise.incrementKg },
-        ...selWe.exercise.addonPlatesKg.map((p) => ({ label: `+${round(toDisplay(p, unit))}`, deltaKg: p })),
-      ]
+  // Plates for the typed weight, shown above the number pad (the loader card is hidden behind it).
+  const plateHint = (() => {
+    if (!selWe || sel?.field !== 'weight' || !usesPlates(selWe.exercise) || selectedSet?.weightKg == null) return null;
+    const ex = selWe.exercise;
+    const uni = ex.laterality === 'unilateral';
+    const isBar = ex.equipment === 'barbell' || ex.equipment === 'smith';
+    const base = isBar && !uni ? (prefs.barWeights[ex.barType ?? ''] ?? barWeightKg(ex.barType)) : 0;
+    const sides = uni ? 1 : 2;
+    const fit = platesFromStock(Math.max(0, (selectedSet.weightKg - base) / sides), prefs.plateInventory.map((p) => ({ kg: p.kg, max: p.pairs * (uni ? 2 : 1) })));
+    const list = fit.plates.length ? fit.plates.join(' + ') : 'no plates';
+    return `${uni ? 'This side' : 'Per side'}: ${list}${isBar && !uni ? ` · bar ${base} kg` : ''}${fit.exact ? '' : ' · not exact with your plates'}`;
+  })();
+  // Only the mini plates you have for this stack ("weight added per +" was removed).
+  const steps = selWe && sel?.field === 'weight'
+    ? selWe.exercise.addonPlatesKg.map((p) => ({ label: `+${round(toDisplay(p, unit))}`, deltaKg: p }))
     : [];
 
 
@@ -395,7 +405,7 @@ export default function ActiveWorkout() {
       )}
 
       {sel && selectedSet && (
-        <NumPad field={sel.field} rir={selectedSet.rir} onKey={onKey} onRir={onRir} onDone={onDone} steps={steps} onStep={onStep} />
+        <NumPad field={sel.field} rir={selectedSet.rir} onKey={onKey} onRir={onRir} onDone={onDone} steps={steps} onStep={onStep} hint={plateHint} />
       )}
 
       <Modal visible={reorder != null} transparent animationType="slide" onRequestClose={() => setReorder(null)}>

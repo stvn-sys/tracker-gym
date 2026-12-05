@@ -1,40 +1,9 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
-## Kinetic: tabs
-- Routines, Log and Library become the main bottom tabs (with Settings); remove the
-  Fitness tab and the sub-tab row. Mini workout bar stays above the tab bar.
-
-## Kinetic: plate inventory & loader fixes
-- Settings › Inventory: the plates you have (kg: 25, 20, 15, 10, 5, 2.5, 1.25 … with
-  how many pairs, add custom sizes like 0.5), optionally per gym. Default = common set.
-- Plate loader and plate maths only use plates from the inventory (e.g. 20 + 5 stays
-  20 + 5, never turns into a 25 you don't have); if a weight can't be made exactly, show the
-  closest possible and what's missing.
-- Bug: the starting weight (machine/bar weight, e.g. 5 kg sled) was shown as a plate on
-  the bar. Starting weight is only the base; plates on top are drawn separately, and the
-  drawing shows "machine 5 kg" / "bar 20 kg" next to the sleeve. Check how typed totals and
-  plate taps round-trip (typing 30 on a 5 kg machine = 5 + 2 × 12.5 per side, using inventory).
-
-## Kinetic: number pad position
-- The workout number pad sits too low: the bottom row (. 0 ⌫) is right above the gesture
-  bar, so 8 gets hit instead of 0. Add the bottom safe-area inset plus extra space
-  (about one row) under the pad, and keep the last rows easy to reach.
-- While the pad is open, the plate loader card under the sets is hidden behind it — scroll
-  it into view above the pad (or show a compact plate line above the pad).
-
-## Kinetic: remove starting weight and "+ step"
-- Remove "Starting weight" everywhere (exercise editor, onboarding, plate loader). The
-  plate loader uses the bar type's weight for bars/smith (Settings › Bar weights) and
-  0 for plate-loaded machines; it no longer adds any machine/start weight. (Supersedes the
-  starting-weight part of "plate inventory & loader fixes".)
-- Remove "Weight added when you tap + during a workout" from the exercise editor and the
-  −/+ step buttons it drives on the number pad. Keep the kg/lb machine unit and the mini
-  plate buttons (for stacks). Warm-ups that used the increment fall back to rounding to
-  2.5 kg (or the smallest inventory plate).
-
-## Possibly
-- Resting heart rate from raw HeartRate samples if Fitbit does not write
-  RestingHeartRate (lowest sustained overnight value). Ask the user first.
+## Done in Kinetic 2.1.0
+Routines / Log / Library as main tabs; plate inventory in Settings, loader only uses owned
+plates (no start weight); starting weight and "+ per tap" removed; number pad raised with a
+plate hint above it; fixed exercise picker ignoring its filters/search.
 
 ## Done in 2.0.0 (Kinetic) + Fuel 1.0.0
 Kinetic is training-only (Nutrition, Today, Health, Health Connect removed; nutrition data

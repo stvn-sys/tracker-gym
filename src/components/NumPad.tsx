@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 
 /** RIR chip colors: red (to failure) → green → blue (easy). Index = RIR, 5 means 5+. */
@@ -13,12 +14,18 @@ interface Props {
   /** Weight-only quick steps, e.g. [{label:'+2', delta: 2}]. */
   steps?: { label: string; deltaKg: number }[];
   onStep?: (deltaKg: number) => void;
+  /** Short line shown above the keys, e.g. the plates for the typed weight. */
+  hint?: string | null;
 }
 
-export function NumPad({ field, rir, onKey, onRir, onDone, steps, onStep }: Props) {
+export function NumPad({ field, rir, onKey, onRir, onDone, steps, onStep, hint }: Props) {
+  const insets = useSafeAreaInsets();
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', field === 'weight' ? '.' : '', '0', '⌫'];
   return (
-    <View style={{ backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, padding: 10, gap: 8 }}>
+    // Extra space under the keys (safe area + about one row) so the bottom row isn't
+    // right above the gesture bar.
+    <View style={{ backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, padding: 10, paddingBottom: insets.bottom + 40, gap: 8 }}>
+      {hint ? <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13 }} numberOfLines={1}>{hint}</Text> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Text style={{ color: colors.textDim, fontSize: 12, width: 28 }}>RIR</Text>
         {RIR_COLORS.map((c, i) => (

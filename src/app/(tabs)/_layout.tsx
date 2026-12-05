@@ -2,7 +2,6 @@ import { View, type ColorValue } from 'react-native';
 import { Icon, type IconName } from '../../components/Icon';
 import { BottomTabBar, Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { MiniWorkoutBar } from '../../components/MiniWorkoutBar';
-import { SubTabProvider, SubTabRow } from '../../components/SubTabs';
 import { colors } from '../../theme/colors';
 
 function icon(name: IconName) {
@@ -10,13 +9,11 @@ function icon(name: IconName) {
   return TabIcon;
 }
 
-/** Sub-tabs of the selected tab, stacked on top of the normal tab bar. */
-function TabBarWithSubTabs(props: BottomTabBarProps) {
-  const route = props.state.routes[props.state.index].name;
+/** Tab bar with the minimized workout bar on top. */
+function TabBarWithMiniBar(props: BottomTabBarProps) {
   return (
     <View style={{ backgroundColor: colors.bg }}>
       <MiniWorkoutBar />
-      <SubTabRow route={route} />
       <BottomTabBar {...props} />
     </View>
   );
@@ -24,9 +21,8 @@ function TabBarWithSubTabs(props: BottomTabBarProps) {
 
 export default function TabsLayout() {
   return (
-    <SubTabProvider>
       <Tabs
-        tabBar={TabBarWithSubTabs}
+        tabBar={TabBarWithMiniBar}
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.text,
@@ -39,9 +35,10 @@ export default function TabsLayout() {
           sceneStyle: { backgroundColor: colors.bg },
         }}
       >
-        <Tabs.Screen name="index" options={{ title: 'Fitness', tabBarIcon: icon('dumbbell') }} />
+        <Tabs.Screen name="index" options={{ title: 'Routines', tabBarIcon: icon('dumbbell') }} />
+        <Tabs.Screen name="log" options={{ title: 'Log', tabBarIcon: icon('calendar') }} />
+        <Tabs.Screen name="library" options={{ title: 'Library', tabBarIcon: icon('folder') }} />
         <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('gear') }} />
       </Tabs>
-    </SubTabProvider>
   );
 }
