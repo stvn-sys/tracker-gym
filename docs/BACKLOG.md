@@ -1,5 +1,28 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
+## Kinetic: routines screen & tabs
+- Rename the "Routines" tab to "Workout".
+- If there is exactly one routine, the Workout tab opens straight into that routine's page
+  (name, workouts, volume); the routines list only shows when there are 2+ routines.
+- Remove the body map (front/back figure) from the routine page and the routine list.
+- Volume per muscle: one consistent bar color (no shades of blue by amount).
+
+## Kinetic: next workout & scheduling
+- "Workout of the day" → "Next workout": if today's workout is done, show the next one.
+- When creating a routine choose: Cycle (workouts in order, next after the last one you did)
+  or Fixed days (weekday per workout). Editable later on the routine page; replaces the
+  global "Plan & schedule" setting per routine.
+
+## Kinetic: custom muscle groups
+- Settings › Muscle groups: create, rename and delete your own groups and choose which
+  muscles belong to them (defaults: Chest, Shoulders, Rotator cuff, Back, Arms, Neck, Core,
+  Hips & glutes, Legs; also upper/lower region per group). Used by the library/picker
+  filters, the muscle picker sections and the volume list.
+
+## Kinetic: equipment and attachments separate
+- Settings: split "Equipment & attachments" into "Equipment" (types, bar types & weights,
+  brands & series) and "Attachments" (per equipment type).
+
 ## Done in Kinetic 2.1.0
 Routines / Log / Library as main tabs; plate inventory in Settings, loader only uses owned
 plates (no start weight); starting weight and "+ per tap" removed; number pad raised with a
