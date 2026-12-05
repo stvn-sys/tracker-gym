@@ -23,6 +23,17 @@
 - Settings: split "Equipment & attachments" into "Equipment" (types, bar types & weights,
   brands & series) and "Attachments" (per equipment type).
 
+## Kinetic: gyms as the core setting (supersedes "equipment and attachments separate")
+- Each gym has its own setup: equipment types available, bar types & weights, machine
+  brands/series it has, attachments (per equipment type) and plate inventory.
+- Settings › Gyms › [gym] contains all of that (Equipment, Attachments, Plates); remove the
+  global Equipment & attachments and Plate inventory pages.
+- The workout's gym (chosen at start) decides which plates the loader uses and which
+  attachments/brands are offered; exercise editor uses the current/default gym.
+- Migration: existing global settings become the first gym (or "My gym" if none).
+- On first open after the update: a short questionnaire to set up your gym(s) — name, then
+  equipment, bars, brands & series, attachments and plates per gym (add another gym at the end).
+
 ## Done in Kinetic 2.1.0
 Routines / Log / Library as main tabs; plate inventory in Settings, loader only uses owned
 plates (no start weight); starting weight and "+ per tap" removed; number pad raised with a
