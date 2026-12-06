@@ -17,7 +17,7 @@
   - Icons: pixel-style icons drawn on a grid (dumbbell, calendar, folder, gear, …).
   - Bottom navigation as text labels with an underline bar (like SETTINGS / APPS) instead
     of icon tabs.
-- Apply to Kinetic first; Fuel can follow (ask the user).
+- Apply to both apps: Kinetic and Fuel (same style, same colour settings per app).
 
 ## Done in Kinetic 2.2.0
 Gyms with their own equipment, bars, brands, attachments and plates (+ gym questionnaire);
