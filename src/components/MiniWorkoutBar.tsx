@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
 import { formatDuration } from '../domain/workout';
 import { getActiveWorkout, getWorkout } from '../repo/workouts';
@@ -36,9 +37,9 @@ export function MiniWorkoutBar() {
 
   return (
     <Pressable onPress={() => openWorkout(w.id)}
-      style={{ marginHorizontal: 8, marginTop: 6, marginBottom: 2, borderRadius: 14, backgroundColor: colors.surface, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
+      style={{ marginHorizontal: 8, marginTop: 6, marginBottom: 2, borderRadius: colors.retro ? 0 : 14, backgroundColor: colors.surface, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9 }}>
-        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success }} />
+        <View style={{ width: 8, height: 8, borderRadius: colors.retro ? 0 : 4, backgroundColor: colors.success }} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={{ color: colors.text, fontWeight: '800' }} numberOfLines={1}>
             {w.name} <Text style={{ color: colors.textDim, fontWeight: '600' }}>· {formatDuration(now - w.startedAt)}</Text>
@@ -48,7 +49,7 @@ export function MiniWorkoutBar() {
           </Text>
         </View>
         {restLeft > 0 ? (
-          <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.accentDim }}>
+          <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.accentDim }}>
             <Text style={{ color: colors.accent, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
               Rest {Math.floor(restLeft / 60)}:{String(restLeft % 60).padStart(2, '0')}
             </Text>

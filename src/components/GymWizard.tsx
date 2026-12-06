@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from './Txt';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supportsBrand } from '../data/equipment';
 import { colors } from '../theme/colors';
@@ -73,22 +74,22 @@ export function GymWizard() {
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 10, padding: 16, paddingBottom: insets.bottom + 16, borderTopWidth: 1, borderTopColor: colors.border }}>
         {step !== 'name' && step !== 'more' && (
-          <Pressable onPress={back} style={{ paddingVertical: 14, paddingHorizontal: 20, borderRadius: 14, backgroundColor: colors.surface }}>
+          <Pressable onPress={back} style={{ paddingVertical: 14, paddingHorizontal: 20, borderRadius: colors.retro ? 0 : 14, backgroundColor: colors.surface }}>
             <Text style={{ color: colors.text, fontWeight: '800' }}>Back</Text>
           </Pressable>
         )}
         {step === 'more' ? (
           <>
-            <Pressable onPress={anotherGym} style={{ flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center', backgroundColor: colors.surface }}>
+            <Pressable onPress={anotherGym} style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 14, alignItems: 'center', backgroundColor: colors.surface }}>
               <Text style={{ color: colors.text, fontWeight: '800' }}>{gyms.list.length > index + 1 ? `Set up ${gyms.list[index + 1].name}` : 'Add another gym'}</Text>
             </Pressable>
-            <Pressable onPress={finish} style={{ flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center', backgroundColor: colors.accent }}>
-              <Text style={{ color: '#0B0B0D', fontWeight: '800' }}>Done</Text>
+            <Pressable onPress={finish} style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 14, alignItems: 'center', backgroundColor: colors.accent }}>
+              <Text style={{ color: colors.onAccent, fontWeight: '800' }}>Done</Text>
             </Pressable>
           </>
         ) : (
-          <Pressable onPress={next} style={{ flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center', backgroundColor: colors.accent }}>
-            <Text style={{ color: '#0B0B0D', fontWeight: '800' }}>Next</Text>
+          <Pressable onPress={next} style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 14, alignItems: 'center', backgroundColor: colors.accent }}>
+            <Text style={{ color: colors.onAccent, fontWeight: '800' }}>Next</Text>
           </Pressable>
         )}
       </View>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Share, Text, View } from 'react-native';
+import { ScrollView, Share, View } from 'react-native';
+import { Text } from '../../components/Txt';
 import { showAlert } from '../../components/Dialog';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { RIR_COLORS } from '../../components/NumPad';
+import { rirColor } from '../../components/NumPad';
 import { useProfile } from '../../components/ProfileContext';
 import { Button, Card, styles } from '../../components/ui';
 import { formatWeight } from '../../domain/units';
@@ -65,7 +66,7 @@ export default function WorkoutDetailScreen() {
                 <Text style={{ width: 22, color: s.isWarmup ? '#F5B400' : colors.textDim, fontWeight: '700' }}>{s.isWarmup ? 'W' : ++n}</Text>
                 <Text style={styles.text}>{setLabel(s.weightKg, s.reps, loadMode(e.exercise), unit)}</Text>
                 {s.rir != null && (
-                  <Text style={{ color: RIR_COLORS[s.rir], fontSize: 12, fontWeight: '700' }}>RIR {s.rir === 5 ? '5+' : s.rir}</Text>
+                  <Text style={{ color: rirColor(s.rir), fontSize: 12, fontWeight: '700' }}>RIR {s.rir === 5 ? '5+' : s.rir}</Text>
                 )}
               </View>
             ))}

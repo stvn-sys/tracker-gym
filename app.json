@@ -49,7 +49,8 @@
           "backgroundColor": "#0B0D17",
           "resizeMode": "contain"
         }
-      ]
+      ],
+      "expo-font"
     ],
     "scheme": "trackergym",
     "backgroundColor": "#0B0D17",

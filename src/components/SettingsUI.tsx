@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
+import { Text } from './Txt';
 import { colors } from '../theme/colors';
 import { Icon, type IconName } from './Icon';
 
@@ -9,10 +10,14 @@ export function Group({ children, title, footer }: { children: ReactNode; title?
   return (
     <View style={{ gap: 6 }}>
       {title && <Text style={{ color: colors.textDim, fontSize: 13, fontWeight: '600', marginLeft: 16, letterSpacing: 0.4 }}>{title.toUpperCase()}</Text>}
-      <View style={{ backgroundColor: colors.surface, borderRadius: 18, overflow: 'hidden' }}>
+      <View style={colors.retro
+        ? { backgroundColor: colors.bg, borderWidth: 2, borderColor: colors.text, overflow: 'hidden' }
+        : { backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, overflow: 'hidden' }}>
         {items.map((c, i) => (
           <View key={i}>
-            {i > 0 && <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 16 }} />}
+            {i > 0 && <View style={colors.retro
+              ? { borderTopWidth: 1, borderColor: colors.border, borderStyle: 'dotted', marginHorizontal: 12 }
+              : { height: 1, backgroundColor: colors.border, marginLeft: 16 }} />}
             {c}
           </View>
         ))}
@@ -67,13 +72,13 @@ export function ChoiceRow<T extends string | number>({ label, options, value, on
 
 export function Segmented<T extends string | number>({ options, value, onChange }: { options: { label: string; value: T }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 3 }}>
+    <View style={{ flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: colors.retro ? 0 : 10, padding: 3 }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable key={String(o.value)} onPress={() => onChange(o.value)}
-            style={{ flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center', backgroundColor: on ? colors.accent : 'transparent' }}>
-            <Text style={{ color: on ? '#0B0B0D' : colors.text, fontWeight: '700', fontSize: 14 }}>{o.label}</Text>
+            style={{ flex: 1, paddingVertical: 8, borderRadius: colors.retro ? 0 : 8, alignItems: 'center', backgroundColor: on ? colors.accent : 'transparent' }}>
+            <Text style={{ color: on ? colors.onAccent : colors.text, fontWeight: '700', fontSize: 14 }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -101,7 +106,7 @@ export function TimeRow({ label, hour, minute, onChange }: { label: string; hour
 
 export function Step({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} hitSlop={6} style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable onPress={onPress} hitSlop={6} style={{ width: 34, height: 34, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );

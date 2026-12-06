@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, View } from 'react-native';
+import { Text, TextInput } from '../Txt';
 import * as Clipboard from 'expo-clipboard';
 import { showAlert } from '../Dialog';
 import { useKeyboardHeight } from '../useKeyboardHeight';
@@ -59,7 +60,7 @@ export function RoutinesView() {
                 <Text style={styles.dim}>{g.workouts.length} {g.workouts.length === 1 ? 'workout' : 'workouts'}</Text>
               </View>
               {g.isActive && (
-                <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.success + '26' }}>
+                <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.success + '26' }}>
                   <Text style={{ color: colors.success, fontWeight: '800', fontSize: 12 }}>ACTIVE</Text>
                 </View>
               )}
@@ -84,8 +85,8 @@ export function RoutinesView() {
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <TextInput value={newName} onChangeText={setNewName} onSubmitEditing={add} placeholder="New routine name, e.g. PPL"
           placeholderTextColor={colors.textDim} style={[inputStyle, { flex: 1, minWidth: 0 }]} />
-        <Pressable onPress={add} style={{ paddingHorizontal: 16, borderRadius: 12, backgroundColor: colors.accent, justifyContent: 'center' }}>
-          <Text style={{ color: '#06121F', fontWeight: '800' }}>+ Routine</Text>
+        <Pressable onPress={add} style={{ paddingHorizontal: 16, borderRadius: colors.retro ? 0 : 12, backgroundColor: colors.accent, justifyContent: 'center' }}>
+          <Text style={{ color: colors.onAccent, fontWeight: '800' }}>+ Routine</Text>
         </Pressable>
       </View>
       <Pressable onPress={() => setImporting('')} style={{ alignItems: 'center', paddingVertical: 12 }}>
@@ -93,7 +94,7 @@ export function RoutinesView() {
       </Pressable>
       <Modal visible={importing != null} transparent animationType="slide" onRequestClose={() => setImporting(null)}>
         <Pressable style={{ flex: 1, backgroundColor: '#000a' }} onPress={() => setImporting(null)} />
-        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 10, marginBottom: keyboard }}>
+        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 20, borderTopRightRadius: colors.retro ? 0 : 20, padding: 16, gap: 10, marginBottom: keyboard }}>
           <Text style={[styles.section, { marginTop: 0 }]}>Import routine</Text>
           <Text style={styles.dim}>Paste the routine code someone shared with you (it starts with KINETIC-ROUTINE:).</Text>
           <TextInput value={importing ?? ''} onChangeText={setImporting} multiline placeholder="Paste here" placeholderTextColor={colors.textDim}
@@ -116,7 +117,7 @@ export function RoutinesView() {
 function Small({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} hitSlop={6}
-      style={{ minWidth: 34, height: 34, paddingHorizontal: 8, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
+      style={{ minWidth: 34, height: 34, paddingHorizontal: 8, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
       <Text style={{ color: colors.text, fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from './Txt';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { fromDisplay } from '../domain/units';
@@ -60,7 +61,7 @@ export function Onboarding() {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 12 }}>
       <View style={{ paddingHorizontal: 16, gap: 8 }}>
         <View style={{ flexDirection: 'row', gap: 4 }}>
-          {STEPS.map((x, i) => <View key={x} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? colors.accent : colors.surfaceAlt }} />)}
+          {STEPS.map((x, i) => <View key={x} style={{ flex: 1, height: 4, borderRadius: colors.retro ? 0 : 2, backgroundColor: i <= step ? colors.accent : colors.surfaceAlt }} />)}
         </View>
         <Text style={{ color: colors.textDim, fontSize: 13 }}>Step {step + 1} of {STEPS.length}</Text>
       </View>
@@ -106,12 +107,12 @@ export function Onboarding() {
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 10, padding: 16, paddingBottom: insets.bottom + 16, borderTopWidth: 1, borderTopColor: colors.border }}>
         {step > 0 && (
-          <Pressable onPress={() => setStep(step - 1)} style={{ paddingVertical: 14, paddingHorizontal: 20, borderRadius: 14, backgroundColor: colors.surface }}>
+          <Pressable onPress={() => setStep(step - 1)} style={{ paddingVertical: 14, paddingHorizontal: 20, borderRadius: colors.retro ? 0 : 14, backgroundColor: colors.surface }}>
             <Text style={{ color: colors.text, fontWeight: '800' }}>Back</Text>
           </Pressable>
         )}
-        <Pressable onPress={next} style={{ flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center', backgroundColor: colors.accent }}>
-          <Text style={{ color: '#0B0B0D', fontWeight: '800' }}>{step === 0 ? 'Get started' : step === STEPS.length - 1 ? 'Finish' : 'Next'}</Text>
+        <Pressable onPress={next} style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 14, alignItems: 'center', backgroundColor: colors.accent }}>
+          <Text style={{ color: colors.onAccent, fontWeight: '800' }}>{step === 0 ? 'Get started' : step === STEPS.length - 1 ? 'Finish' : 'Next'}</Text>
         </Pressable>
       </View>
     </View>

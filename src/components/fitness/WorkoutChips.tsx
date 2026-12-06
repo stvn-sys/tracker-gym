@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../Txt';
 import type { Routine } from '../../repo/routines';
 import { colors } from '../../theme/colors';
 import { useProfile } from '../ProfileContext';
@@ -22,7 +23,7 @@ export function WorkoutChips({ w }: { w: Routine }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {chips.map((c) => (
-        <View key={c} style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.surfaceAlt }}>
+        <View key={c} style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: colors.retro ? 0 : 8, backgroundColor: colors.surfaceAlt }}>
           <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '600' }}>{c}</Text>
         </View>
       ))}

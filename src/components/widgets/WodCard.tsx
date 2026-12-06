@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../Txt';
 import { showAlert } from '../Dialog';
 import { router } from 'expo-router';
 import { WorkoutChips } from '../fitness/WorkoutChips';
@@ -70,8 +71,8 @@ export function WodCard() {
 
 function Btn({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ flex: 1, backgroundColor: color, borderRadius: 12, paddingVertical: 12, alignItems: 'center' }}>
-      <Text style={{ color: '#06121F', fontWeight: '800', fontSize: 16 }}>{label}</Text>
+    <Pressable onPress={onPress} style={{ flex: 1, backgroundColor: color, borderRadius: colors.retro ? 0 : 12, paddingVertical: 12, alignItems: 'center' }}>
+      <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 16 }}>{label}</Text>
     </Pressable>
   );
 }

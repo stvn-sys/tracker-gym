@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../Txt';
 import { MUSCLES, MUSCLE_LABEL, type Muscle } from '../../data/muscles';
 import { useMuscleGroups } from '../useMuscleGroups';
 import { volumeBreakdown, weeklyVolume } from '../../domain/volume';
@@ -39,11 +40,11 @@ export function VolumeList({ workouts }: { workouts: Routine[] }) {
               const sets = vol[m];
               const isOpen = open === m;
               return (
-                <View key={m} style={{ borderRadius: 10, backgroundColor: isOpen ? colors.surfaceAlt : 'transparent' }}>
+                <View key={m} style={{ borderRadius: colors.retro ? 0 : 10, backgroundColor: isOpen ? colors.surfaceAlt : 'transparent' }}>
                   <Pressable onPress={() => setOpen(isOpen ? null : m)} hitSlop={4}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 6 }}>
                     <Text style={[styles.text, { width: 116, fontSize: 14 }]} numberOfLines={1}>{MUSCLE_LABEL[m]}</Text>
-                    <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
+                    <View style={{ flex: 1, height: 8, borderRadius: colors.retro ? 0 : 4, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
                       <View style={{ width: `${(sets / max) * 100}%`, height: '100%', backgroundColor: heatColor(sets, max) ?? 'transparent' }} />
                     </View>
                     <Text style={{ width: 34, textAlign: 'right', color: colors.text, fontVariant: ['tabular-nums'], fontWeight: '700' }}>{fmt(sets)}</Text>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, View } from 'react-native';
+import { Text, TextInput } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
 import { EQUIPMENT, EQUIPMENT_LABEL, type Equipment } from '../data/equipment';
 import { EquipmentText } from './EquipmentText';

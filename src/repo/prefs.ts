@@ -66,6 +66,11 @@ export interface Prefs {
   // Look
   theme: ThemeName;
   accent: Accent;
+  // Retro look: background and ink (text/lines) colors
+  retroBg: string;
+  retroInk: string;
+  // The switch to the retro look as default has been applied (once)
+  retroDefaulted: boolean;
   // Reminders
   remindWorkout: { on: boolean; hour: number; minute: number };
   remindWeigh: { on: boolean; hour: number; minute: number };
@@ -86,7 +91,7 @@ export const DEFAULT_PREFS: Prefs = {
   gymSetupDone: false,
   healthConnect: { enabled: false, lastSync: null },
   autoMacros: { on: false, rateKgWeek: 0, lastRun: null, tdee: null, slopeKgWeek: null },
-  theme: 'dark', accent: 'blue',
+  theme: 'retro', accent: 'blue', retroBg: '#000000', retroInk: '#FFFFFF', retroDefaulted: true,
   remindWorkout: { on: false, hour: 17, minute: 30 },
   remindWeigh: { on: false, hour: 7, minute: 30 },
   remindWater: { on: false, everyHours: 2, from: 9, to: 21 },
@@ -110,6 +115,8 @@ export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
     p.currentGymId = p.gymList[0]?.id ?? null;
     p.gymSetupDone = false;
   }
+  // The retro look became the default: switch once, the old look stays selectable.
+  if (!stored.retroDefaulted) { p.theme = 'retro'; p.retroDefaulted = true; }
   return p;
 }
 

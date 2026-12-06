@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '../../components/Txt';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Segmented } from '../../components/SettingsUI';
 import { useSQLiteContext } from 'expo-sqlite';

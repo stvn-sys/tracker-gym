@@ -12,13 +12,13 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const [prefs, setState] = useState<Prefs | null>(null);
 
   useEffect(() => {
-    loadPrefs(db).then((p) => { applyTheme(p.theme, p.accent); setState(p); });
+    loadPrefs(db).then((p) => { applyTheme(p.theme, p.accent, { bg: p.retroBg, ink: p.retroInk }); setState(p); });
   }, [db]);
 
   const setPrefs = useCallback((patch: Partial<Prefs>) => {
     setState((cur) => {
       const next = { ...(cur ?? DEFAULT_PREFS), ...patch };
-      applyTheme(next.theme, next.accent);
+      applyTheme(next.theme, next.accent, { bg: next.retroBg, ink: next.retroInk });
       savePrefs(db, next);
       return next;
     });

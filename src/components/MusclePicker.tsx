@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text, TextInput } from './Txt';
 import { MUSCLE_LABEL, type Muscle } from '../data/muscles';
 import { useMuscleGroups } from './useMuscleGroups';
 import { mixHex } from '../domain/volume';
@@ -39,7 +40,7 @@ export function MusclePicker({ primary, secondary, onChange }: {
   return (
     <View style={{ gap: 12 }}>
       {/* Summary */}
-      <View style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 12, gap: 6 }}>
+      <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 14, padding: 12, gap: 6 }}>
         <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.5 }}>PRIMARY</Text>
         <Text style={{ color: colors.accent, fontWeight: '800', fontSize: 16 }}>{MUSCLE_LABEL[primary]} <Text style={{ color: colors.textDim, fontWeight: '500', fontSize: 13 }}>· {groupOf(primary)}</Text></Text>
         <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.5, marginTop: 4 }}>SECONDARY</Text>
@@ -63,7 +64,7 @@ export function MusclePicker({ primary, secondary, onChange }: {
           <View key={r.label} style={{ gap: 10 }}>
             <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>{r.label.toUpperCase()}</Text>
             {groups.map(([g, list]) => (
-              <View key={g} style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 12, gap: 8 }}>
+              <View key={g} style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 14, padding: 12, gap: 8 }}>
                 <Text style={{ color: colors.text, fontWeight: '800' }}>{g}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {list.map((m) => {
@@ -72,11 +73,11 @@ export function MusclePicker({ primary, secondary, onChange }: {
                     return (
                       <Pressable key={m} onPress={() => tap(m)}
                         style={{
-                          paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1.5,
+                          paddingHorizontal: 12, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, borderWidth: 1.5,
                           borderColor: isP || isS ? colors.accent : colors.border,
                           backgroundColor: isP ? colors.accent : isS ? colors.accentDim : colors.surfaceAlt,
                         }}>
-                        <Text style={{ color: isP ? '#06121F' : isS ? colors.accent : colors.text, fontWeight: isP || isS ? '800' : '600', fontSize: 14 }}>
+                        <Text style={{ color: isP ? colors.onAccent : isS ? colors.accent : colors.text, fontWeight: isP || isS ? '800' : '600', fontSize: 14 }}>
                           {isP ? '● ' : isS ? '○ ' : ''}{MUSCLE_LABEL[m]}
                         </Text>
                       </Pressable>

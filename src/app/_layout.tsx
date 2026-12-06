@@ -11,15 +11,18 @@ import { ReminderSync } from '../components/Reminders';
 import { Onboarding } from '../components/Onboarding';
 import { GymWizard } from '../components/GymWizard';
 import { DB_NAME, initDatabase } from '../db/client';
-import { colors } from '../theme/colors';
+import { colors, fonts } from '../theme/colors';
+import { useFonts } from 'expo-font';
+import { IBMPlexMono_400Regular, IBMPlexMono_700Bold } from '@expo-google-fonts/ibm-plex-mono';
+import { Silkscreen_400Regular } from '@expo-google-fonts/silkscreen';
 
 function ThemedApp() {
   const { prefs } = usePrefs();
   const keyboard = useKeyboardHeight();
   // Re-mount the navigator when the look changes so every screen picks up the new colors.
   return (
-    <DataVersionProvider key={`${prefs.theme}-${prefs.accent}`}>
-      <StatusBar style="light" />
+    <DataVersionProvider key={`${prefs.theme}-${prefs.accent}-${prefs.retroBg}-${prefs.retroInk}`}>
+      <StatusBar style={isLight(colors.bg) ? 'dark' : 'light'} />
       {/* Lifts every screen above the keyboard so the focused field stays visible. */}
       <View style={{ flex: 1, paddingBottom: keyboard, backgroundColor: colors.bg }}>
       {!prefs.onboarded ? <Onboarding /> : !prefs.gymSetupDone ? <GymWizard /> : (
@@ -28,7 +31,7 @@ function ThemedApp() {
           headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.text,
           headerShadowVisible: false,
-          headerTitleStyle: { fontWeight: '700' },
+          headerTitleStyle: fonts.bold ? { fontFamily: fonts.bold } : { fontWeight: '700' },
           contentStyle: { backgroundColor: colors.bg },
         }}
       >
@@ -42,7 +45,16 @@ function ThemedApp() {
   );
 }
 
+/** Perceived brightness: light backgrounds get a dark status bar. */
+const isLight = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150;
+};
+
 export default function RootLayout() {
+  // Fonts of the retro look (bundled with the app).
+  const [fontsLoaded] = useFonts({ IBMPlexMono_400Regular, IBMPlexMono_700Bold, Silkscreen_400Regular });
+  if (!fontsLoaded) return null;
   return (
     <SQLiteProvider databaseName={DB_NAME} onInit={initDatabase}>
       <ProfileProvider>

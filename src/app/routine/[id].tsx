@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../../components/Txt';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { showAlert } from '../../components/Dialog';
@@ -124,8 +125,8 @@ export default function WorkoutEditor() {
           const on = weekdays.includes(d);
           return (
             <Pressable key={d} onPress={() => toggleDay(d)}
-              style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: on ? colors.accent : colors.surfaceAlt }}>
-              <Text style={{ color: on ? '#0B0B0D' : colors.text, fontWeight: '700', fontSize: 13 }}>{DAYS[d]}</Text>
+              style={{ flex: 1, paddingVertical: 10, borderRadius: colors.retro ? 0 : 12, alignItems: 'center', backgroundColor: on ? colors.accent : colors.surfaceAlt }}>
+              <Text style={{ color: on ? colors.onAccent : colors.text, fontWeight: '700', fontSize: 13 }}>{DAYS[d]}</Text>
             </Pressable>
           );
         })}
@@ -178,7 +179,7 @@ export default function WorkoutEditor() {
 
       <Modal visible={menuItem != null} transparent animationType="fade" onRequestClose={() => setMenuFor(null)}>
         <Pressable style={{ flex: 1, backgroundColor: '#000a', justifyContent: 'flex-end' }} onPress={() => setMenuFor(null)}>
-          <Pressable style={{ backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 8, paddingBottom: 24 }}>
+          <Pressable style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 20, borderTopRightRadius: colors.retro ? 0 : 20, padding: 8, paddingBottom: 24 }}>
             <Text style={[styles.dim, { textAlign: 'center', padding: 10 }]}>{menuEx?.name}</Text>
             {canLinkPrev && <MenuRow label="Superset with previous" onPress={() => { linkWithNext(menuFor! - 1); setMenuFor(null); }} />}
             {canLinkNext && <MenuRow label="Superset with next" onPress={() => { linkWithNext(menuFor!); setMenuFor(null); }} />}
@@ -238,7 +239,7 @@ const newKey = () => `ss-${Date.now().toString(36)}-${Math.random().toString(36)
 
 function MenuRow({ label, onPress, danger, muted }: { label: string; onPress: () => void; danger?: boolean; muted?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ paddingVertical: 15, alignItems: 'center', borderRadius: 12, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ paddingVertical: 15, alignItems: 'center', borderRadius: colors.retro ? 0 : 12, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' })}>
       <Text style={{ fontSize: 17, fontWeight: muted ? '500' : '600', color: danger ? colors.danger : muted ? colors.textDim : colors.text }}>{label}</Text>
     </Pressable>
   );
@@ -247,7 +248,7 @@ function MenuRow({ label, onPress, danger, muted }: { label: string; onPress: ()
 function IconBtn({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} hitSlop={6}
-      style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
+      style={{ width: 34, height: 34, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
       {label === '⋯'
         ? <Icon name="more" size={20} color={colors.text} />
         : <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>{label}</Text>}
@@ -262,7 +263,7 @@ function Stepper({ value, min, onChange }: { value: number; min: number; onChang
       {/* Tap the number to type it. */}
       <CommitInput key={value} initial={String(value)} keyboardType="number-pad" selectTextOnFocus
         onCommit={(t) => { const v = parseInt(t, 10); onChange(Number.isFinite(v) ? Math.max(min, Math.min(999, v)) : value); }}
-        style={[styles.text, { minWidth: 38, textAlign: 'center', fontWeight: '700', paddingVertical: 6, borderRadius: 8, backgroundColor: colors.surfaceAlt }]} />
+        style={[styles.text, { minWidth: 38, textAlign: 'center', fontWeight: '700', paddingVertical: 6, borderRadius: colors.retro ? 0 : 8, backgroundColor: colors.surfaceAlt }]} />
       <IconBtn label="+" onPress={() => onChange(value + 1)} />
     </View>
   );

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
+import { Text } from '../Txt';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useDataVersion } from '../DataVersion';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -89,7 +90,7 @@ export function RoutineDetail({ id, embedded = false }: { id: string; embedded?:
             </View>
           ))}
           <Pressable onPress={() => startOrResume(db, w.id)}
-            style={{ marginTop: 4, borderRadius: 12, paddingVertical: 10, alignItems: 'center', backgroundColor: colors.accentDim }}>
+            style={{ marginTop: 4, borderRadius: colors.retro ? 0 : 12, paddingVertical: 10, alignItems: 'center', backgroundColor: colors.accentDim }}>
             <Text style={{ color: colors.accent, fontWeight: '800' }}>Start {w.name}</Text>
           </Pressable>
         </Card>
@@ -115,7 +116,7 @@ export function RoutineDetail({ id, embedded = false }: { id: string; embedded?:
 function Small({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} hitSlop={6}
-      style={{ minWidth: 34, height: 34, paddingHorizontal: 8, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
+      style={{ minWidth: 34, height: 34, paddingHorizontal: 8, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
       <Text style={{ color: colors.text, fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );

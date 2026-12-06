@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text, TextInput } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
 import { CommitInput } from './CommitInput';
 import { showAlert } from './Dialog';
@@ -28,7 +29,7 @@ export function ListEditor({ items, onChange, placeholder }: { items: string[]; 
           <CommitInput initial={it} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }}
             onCommit={(t) => { const v = t.trim(); if (v) onChange(items.map((x, j) => (j === i ? v : x))); }} />
           <Pressable onPress={() => onChange(items.filter((_, j) => j !== i))} hitSlop={8}
-            style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 34, height: 34, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
           </Pressable>
         </View>
@@ -36,8 +37,8 @@ export function ListEditor({ items, onChange, placeholder }: { items: string[]; 
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 8 }}>
         <TextInput value={adding} onChangeText={setAdding} onSubmitEditing={add} placeholder={placeholder} placeholderTextColor={colors.textDim}
           style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
-        <Pressable onPress={add} hitSlop={8} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.accent }}>
-          <Text style={{ color: '#0B0B0D', fontWeight: '800' }}>Add</Text>
+        <Pressable onPress={add} hitSlop={8} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.accent }}>
+          <Text style={{ color: colors.onAccent, fontWeight: '800' }}>Add</Text>
         </Pressable>
       </View>
     </Group>
@@ -77,7 +78,7 @@ export function BarTypesEditor({ gymId }: { gymId: string }) {
             onCommit={(t) => { const w = parse(t); if (w != null) setPrefs({ barWeights: { ...prefs.barWeights, [b]: w } }); }} />
           <Text style={styles.dim}>{unit}</Text>
           <Pressable onPress={() => setPrefs({ barTypes: prefs.barTypes.filter((x) => x !== b) })} hitSlop={8}
-            style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 34, height: 34, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
           </Pressable>
         </View>
@@ -85,8 +86,8 @@ export function BarTypesEditor({ gymId }: { gymId: string }) {
       <View style={row}>
         <TextInput value={name} onChangeText={setName} placeholder="Add a bar type" placeholderTextColor={colors.textDim} style={[inp, { flex: 1, minWidth: 0 }]} />
         <TextInput value={kg} onChangeText={setKg} onSubmitEditing={add} keyboardType="decimal-pad" placeholder={unit} placeholderTextColor={colors.textDim} style={[inp, { width: 64, textAlign: 'right' }]} />
-        <Pressable onPress={add} hitSlop={8} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.accent }}>
-          <Text style={{ color: '#0B0B0D', fontWeight: '800' }}>Add</Text>
+        <Pressable onPress={add} hitSlop={8} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.accent }}>
+          <Text style={{ color: colors.onAccent, fontWeight: '800' }}>Add</Text>
         </Pressable>
       </View>
     </Group>
@@ -105,7 +106,7 @@ export function BrandsEditor() {
   const row = { flexDirection: 'row' as const, alignItems: 'center' as const, paddingHorizontal: 12, paddingVertical: 6, gap: 8 };
   const inp = { flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 };
   const x = (onPress: () => void) => (
-    <Pressable onPress={onPress} hitSlop={8} style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable onPress={onPress} hitSlop={8} style={{ width: 34, height: 34, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
     </Pressable>
   );
@@ -130,7 +131,7 @@ export function BrandsEditor() {
                   <View key={s.id} style={row}>
                     <CommitInput initial={s.name} style={inp} onCommit={async (t) => { if (t.trim()) { await renameSeries(db, s.id, t); reload(); } }} />
                     <Pressable hitSlop={6} onPress={async () => { await setSeriesLoad(db, s.id, s.loadType === 'pin' ? 'plate' : s.loadType === 'plate' ? null : 'pin'); reload(); }}
-                      style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: s.loadType ? colors.accentDim : colors.surfaceAlt }}>
+                      style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: colors.retro ? 0 : 8, backgroundColor: s.loadType ? colors.accentDim : colors.surfaceAlt }}>
                       <Text style={{ color: s.loadType ? colors.accent : colors.textDim, fontWeight: '800', fontSize: 12 }}>{s.loadType === 'pin' ? 'Pin' : s.loadType === 'plate' ? 'Plate' : 'Pin/Plate?'}</Text>
                     </Pressable>
                     {x(() => confirmDelete(s.name, () => deleteSeries(db, s.id)))}

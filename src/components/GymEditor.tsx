@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text, TextInput } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
 import { CABLE_ATTACHMENTS, EQUIPMENT, EQUIPMENT_LABEL, supportsBrand, type Equipment } from '../data/equipment';
 import { DEFAULT_INVENTORY } from '../domain/plates';
@@ -97,8 +98,8 @@ export function GymPlates({ gym }: { gym: GymSetup }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
           <TextInput value={adding} onChangeText={setAdding} onSubmitEditing={add} keyboardType="decimal-pad" placeholder="Add a plate size (kg), e.g. 0.5"
             placeholderTextColor={colors.textDim} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
-          <Pressable onPress={add} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.accent }}>
-            <Text style={{ color: '#0B0B0D', fontWeight: '800' }}>Add</Text>
+          <Pressable onPress={add} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.accent }}>
+            <Text style={{ color: colors.onAccent, fontWeight: '800' }}>Add</Text>
           </Pressable>
         </View>
       </Group>

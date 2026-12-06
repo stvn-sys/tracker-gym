@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../../components/Txt';
 import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -14,7 +15,7 @@ import { clearRest, onRestAction, showRest } from '../../components/restNotify';
 import { useGyms } from '../../components/useGyms';
 import { PlateLoader, usesPlates } from '../../components/PlateLoader';
 import { barWeightKg, platesFromStock } from '../../domain/plates';
-import { NumPad, RIR_COLORS } from '../../components/NumPad';
+import { NumPad, rirColor } from '../../components/NumPad';
 import { usePrefs } from '../../components/Prefs';
 import { useProfile } from '../../components/ProfileContext';
 import { SwipeRow } from '../../components/SwipeRow';
@@ -313,13 +314,13 @@ export default function ActiveWorkout() {
           const on = members.includes(e);
           return (
             <Pressable key={e.id} onPress={() => goTo(pageOf(e))}
-              style={{ width: 92, height: 64, borderRadius: 12, padding: 8, justifyContent: 'space-between',
+              style={{ width: 92, height: 64, borderRadius: colors.retro ? 0 : 12, padding: 8, justifyContent: 'space-between',
                 backgroundColor: on ? colors.accentDim : colors.surface,
                 borderWidth: 1, borderColor: on ? colors.accent : done ? colors.success : colors.border }}>
               <Text numberOfLines={2} style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>{e.exercise.name}</Text>
               {e.supersetId && (
-                <View style={{ position: 'absolute', top: -6, right: -4, paddingHorizontal: 5, borderRadius: 6, backgroundColor: colors.accent }}>
-                  <Text style={{ color: '#0B0B0D', fontSize: 10, fontWeight: '900' }}>{letterOf(e.supersetId)}{(pages[pageOf(e)] ?? []).indexOf(e) + 1}</Text>
+                <View style={{ position: 'absolute', top: -6, right: -4, paddingHorizontal: 5, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.accent }}>
+                  <Text style={{ color: colors.onAccent, fontSize: 10, fontWeight: '900' }}>{letterOf(e.supersetId)}{(pages[pageOf(e)] ?? []).indexOf(e) + 1}</Text>
                 </View>
               )}
               <Text style={{ color: done ? colors.success : colors.textDim, fontSize: 11 }}>{all.filter((s) => s.completedAt).length}/{all.length}</Text>
@@ -327,7 +328,7 @@ export default function ActiveWorkout() {
           );
         })}
         <Pressable onPress={() => setPicker({ kind: 'add' })}
-          style={{ width: 64, height: 64, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' }}>
+          style={{ width: 64, height: 64, borderRadius: colors.retro ? 0 : 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' }}>
           <Text style={{ color: colors.textDim, fontSize: 26 }}>+</Text>
         </Pressable>
       </ScrollView>
@@ -396,12 +397,12 @@ export default function ActiveWorkout() {
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Pressable disabled={pageIdx === 0} onPress={() => goTo(pageIdx - 1)}
-              style={{ flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center', backgroundColor: colors.surfaceAlt, opacity: pageIdx === 0 ? 0.35 : 1 }}>
+              style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 14, alignItems: 'center', backgroundColor: colors.surfaceAlt, opacity: pageIdx === 0 ? 0.35 : 1 }}>
               <Text style={{ color: colors.text, fontWeight: '700' }}>‹ Previous exercise</Text>
             </Pressable>
             <Pressable onPress={() => (isLastPage ? finish() : goTo(pageIdx + 1))}
-              style={{ flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center', backgroundColor: isLastPage ? colors.success : colors.accent }}>
-              <Text style={{ color: '#0B0B0D', fontWeight: '800' }}>{isLastPage ? 'Finish workout' : 'Next exercise ›'}</Text>
+              style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 14, alignItems: 'center', backgroundColor: isLastPage ? colors.success : colors.accent }}>
+              <Text style={{ color: colors.onAccent, fontWeight: '800' }}>{isLastPage ? 'Finish workout' : 'Next exercise ›'}</Text>
             </Pressable>
           </View>
           <Text style={[styles.dim, { textAlign: 'center', fontSize: 12 }]}>Swipe a set left to delete it</Text>
@@ -414,7 +415,7 @@ export default function ActiveWorkout() {
 
       <Modal visible={reorder != null} transparent animationType="slide" onRequestClose={() => setReorder(null)}>
         <Pressable style={{ flex: 1, backgroundColor: '#000a' }} onPress={() => setReorder(null)} />
-        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 8, maxHeight: '75%' }}>
+        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 20, borderTopRightRadius: colors.retro ? 0 : 20, padding: 16, gap: 8, maxHeight: '75%' }}>
           <Text style={[styles.section, { marginTop: 0 }]}>Reorder exercises</Text>
           <Text style={styles.dim}>Supersets move together.</Text>
           <ScrollView contentContainerStyle={{ gap: 6 }}>
@@ -433,7 +434,7 @@ export default function ActiveWorkout() {
                 const nb = [...blocks]; [nb[i], nb[j]] = [nb[j], nb[i]]; setReorder(nb.flat());
               };
               return blocks.map((bl, i) => (
-                <View key={bl.join()} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: colors.surfaceAlt }}>
+                <View key={bl.join()} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: colors.retro ? 0 : 12, backgroundColor: colors.surfaceAlt }}>
                   <View style={{ flex: 1 }}>
                     {bl.map((rid) => <Text key={rid} style={[styles.text, { fontWeight: '700' }]} numberOfLines={1}>{byId.get(rid)!.exercise.name}</Text>)}
                     {bl.length > 1 && <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800' }}>SUPERSET</Text>}
@@ -477,7 +478,7 @@ export default function ActiveWorkout() {
 
       <Modal visible={!!noteFor} transparent animationType="fade" onRequestClose={() => setNoteFor(null)}>
         <View style={{ flex: 1, backgroundColor: '#000a', justifyContent: 'center', padding: 24, paddingBottom: 24 + keyboard }}>
-          <View style={{ backgroundColor: colors.surface, borderRadius: 16, padding: 16, gap: 12 }}>
+          <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 16, padding: 16, gap: 12 }}>
             <Text style={styles.section}>Notes</Text>
             <Text style={styles.dim}>Exercise notes · shown every time</Text>
             <TextInput value={keepText} onChangeText={setKeepText} multiline placeholder="Seat height 4, grip just outside shoulders…"
@@ -534,7 +535,7 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
       </ScrollView>
 
       {we.exercise.notes && (
-        <View style={{ backgroundColor: colors.surface, borderRadius: 12, padding: 10, marginBottom: 8, borderLeftWidth: 3, borderLeftColor: colors.accent }}>
+        <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 12, padding: 10, marginBottom: 8, borderLeftWidth: 3, borderLeftColor: colors.accent }}>
           <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 }}>EXERCISE NOTES</Text>
           <Text style={{ color: colors.text, marginTop: 2 }}>{we.exercise.notes}</Text>
         </View>
@@ -556,9 +557,9 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
         const prevW = prev ? weightText(prev.weightKg, mode, unit) : '';
         return (
           <SwipeRow key={s.id} onDelete={() => onDelete(s)}>
-            <View style={[rowStyle, { backgroundColor: s.completedAt ? mixHex(colors.success, colors.bg, 0.86) : colors.bg, borderRadius: 10 }]}>
+            <View style={[rowStyle, { backgroundColor: s.completedAt ? mixHex(colors.success, colors.bg, 0.86) : colors.bg, borderRadius: colors.retro ? 0 : 10 }]}>
               <View style={{ width: 36, alignItems: 'center' }}>
-                <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 28, height: 28, borderRadius: colors.retro ? 0 : 14, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
                   <Text style={{ color: s.isWarmup ? '#F5B400' : colors.text, fontWeight: '700' }}>{s.isWarmup ? 'W' : workingIdx + 1}</Text>
                 </View>
               </View>
@@ -574,14 +575,14 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
               <View style={{ flex: 1 }}>
                 <Cell value={s.reps != null ? String(s.reps) : ''} active={isSel('reps')} onPress={() => onSelect(s, 'reps')} />
                 {s.rir != null && (
-                  <View style={{ position: 'absolute', right: 0, bottom: -4, width: 18, height: 18, borderRadius: 9, backgroundColor: RIR_COLORS[s.rir], alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#0B0D17' }}>{s.rir === 5 ? '5+' : s.rir}</Text>
+                  <View style={{ position: 'absolute', right: 0, bottom: -4, width: 18, height: 18, borderRadius: colors.retro ? 0 : 9, backgroundColor: rirColor(s.rir), alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 10, fontWeight: '800', color: colors.onAccent }}>{s.rir === 5 ? '5+' : s.rir}</Text>
                   </View>
                 )}
               </View>
               <Pressable onPress={() => onToggle(s)} hitSlop={6} style={{ width: 44, alignItems: 'center' }}>
-                <View style={{ width: 30, height: 30, borderRadius: 8, borderWidth: 2, borderColor: s.completedAt ? colors.success : colors.border, backgroundColor: s.completedAt ? colors.success : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-                  {s.completedAt ? <Text style={{ color: '#0B0D17', fontWeight: '900' }}>✓</Text> : null}
+                <View style={{ width: 30, height: 30, borderRadius: colors.retro ? 0 : 8, borderWidth: 2, borderColor: s.completedAt ? colors.success : colors.border, backgroundColor: s.completedAt ? colors.success : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                  {s.completedAt ? <Text style={{ color: colors.onAccent, fontWeight: '900' }}>✓</Text> : null}
                 </View>
               </Pressable>
             </View>
@@ -616,7 +617,7 @@ function KeepAwake() {
 
 function Action({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }}>
+    <Pressable onPress={onPress} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }}>
       <Text style={{ color: colors.text, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );
@@ -624,7 +625,7 @@ function Action({ label, onPress }: { label: string; onPress: () => void }) {
 
 function Cell({ value, active, onPress, sub }: { value: string; active: boolean; onPress: () => void; sub?: string }) {
   return (
-    <Pressable onPress={onPress} style={{ marginHorizontal: 4, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+    <Pressable onPress={onPress} style={{ marginHorizontal: 4, height: 40, borderRadius: colors.retro ? 0 : 10, alignItems: 'center', justifyContent: 'center',
       backgroundColor: colors.surfaceAlt, borderWidth: 2, borderColor: active ? colors.text : 'transparent' }}>
       <Text style={{ color: value ? colors.text : colors.textDim, fontSize: sub ? 15 : 17, fontWeight: '600' }}>{value || '–'}</Text>
       {sub && <Text style={{ color: colors.textDim, fontSize: 10, marginTop: -2 }}>{sub}</Text>}

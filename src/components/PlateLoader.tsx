@@ -1,12 +1,16 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Txt';
 import { barWeightKg, platesFromStock } from '../domain/plates';
 import type { Exercise } from '../repo/exercises';
 import { colors } from '../theme/colors';
+import { mixHex } from '../domain/volume';
 import { useGyms } from './useGyms';
 import { styles } from './ui';
 
 /** Plate colors (kg, competition style); other sizes are grey. */
 const PLATE_COLOR: Record<number, string> = { 25: '#E5484D', 20: '#3B82F6', 15: '#EAB308', 10: '#22C55E', 5: '#E5E7EB', 2.5: '#4B5563', 1.25: '#9CA3AF' };
+/** Plate color: competition colors, or shades of the ink in the retro look. */
+const plateColor = (kg: number) => (colors.retro ? mixHex(colors.text, colors.bg, Math.max(0, 0.6 - kg / 45)) : PLATE_COLOR[kg] ?? '#6B7280');
 const plateH = (kg: number) => Math.max(26, Math.min(96, 30 + kg * 2.7));
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -45,20 +49,20 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }:
   const sizes = [...stock].sort((a, b) => b.kg - a.kg);
 
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 10, marginTop: 4 }}>
+    <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 16, padding: 12, gap: 10, marginTop: 4 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '800', letterSpacing: 0.5 }}>PLATES · {setLabel.toUpperCase()}</Text>
         <Text style={{ color: colors.text, fontSize: 22, fontWeight: '900' }}>{total(perSide)} <Text style={{ fontSize: 13, color: colors.textDim }}>kg{unilateral ? '/side' : ''}</Text></Text>
       </View>
 
       <View style={{ height: 104, flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ width: 14, height: 30, borderRadius: 3, backgroundColor: '#6B7280' }} />
+        <View style={{ width: 14, height: 30, borderRadius: colors.retro ? 0 : 3, backgroundColor: '#6B7280' }} />
         {perSide.map((p, i) => (
-          <View key={i} style={{ width: p >= 10 ? 16 : 12, height: plateH(p), marginLeft: 2, borderRadius: 3, backgroundColor: PLATE_COLOR[p] ?? '#6B7280', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: p === 5 ? '#111' : '#fff', fontSize: 9, fontWeight: '800', transform: [{ rotate: '-90deg' }], width: 40, textAlign: 'center' }}>{p}</Text>
+          <View key={i} style={{ width: p >= 10 ? 16 : 12, height: plateH(p), marginLeft: 2, borderRadius: colors.retro ? 0 : 3, backgroundColor: plateColor(p), alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: colors.retro ? colors.bg : p === 5 ? '#111' : '#fff', fontSize: 9, fontWeight: '800', transform: [{ rotate: '-90deg' }], width: 40, textAlign: 'center' }}>{p}</Text>
           </View>
         ))}
-        <View style={{ flex: 1, height: 12, marginLeft: 2, borderTopRightRadius: 4, borderBottomRightRadius: 4, backgroundColor: '#9CA3AF' }} />
+        <View style={{ flex: 1, height: 12, marginLeft: 2, borderTopRightRadius: colors.retro ? 0 : 4, borderBottomRightRadius: colors.retro ? 0 : 4, backgroundColor: '#9CA3AF' }} />
       </View>
       <Text style={[styles.dim, { fontSize: 12 }]}>
         {isBar && !unilateral ? `Bar ${base} kg + ` : ''}{sides === 2 ? '2 × ' : ''}{r2(perSide.reduce((a, b) => a + b, 0))} kg{sides === 2 ? ' per side' : ' on this side'}
@@ -73,14 +77,14 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }:
         {sizes.map(({ kg: p, max }) => {
           const n = counts.get(p) ?? 0;
           return (
-            <View key={p} style={{ width: '23%', flexGrow: 1, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.surfaceAlt, borderTopWidth: 3, borderTopColor: PLATE_COLOR[p] ?? '#6B7280' }}>
+            <View key={p} style={{ width: '23%', flexGrow: 1, alignItems: 'center', gap: 4, paddingVertical: 8, borderRadius: colors.retro ? 0 : 12, backgroundColor: colors.surfaceAlt, borderTopWidth: 3, borderTopColor: plateColor(p) }}>
               <Text style={{ color: colors.text, fontWeight: '800' }}>{p}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Pressable onPress={() => change(p, -1)} disabled={!n} hitSlop={6} style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, opacity: n ? 1 : 0.35 }}>
+                <Pressable onPress={() => change(p, -1)} disabled={!n} hitSlop={6} style={{ width: 24, height: 24, borderRadius: colors.retro ? 0 : 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, opacity: n ? 1 : 0.35 }}>
                   <Text style={{ color: colors.text, fontWeight: '800' }}>−</Text>
                 </Pressable>
                 <Text style={{ color: n ? colors.accent : colors.textDim, fontWeight: '800', minWidth: 12, textAlign: 'center' }}>{n}</Text>
-                <Pressable onPress={() => change(p, 1)} disabled={n >= max} hitSlop={6} style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, opacity: n >= max ? 0.35 : 1 }}>
+                <Pressable onPress={() => change(p, 1)} disabled={n >= max} hitSlop={6} style={{ width: 24, height: 24, borderRadius: colors.retro ? 0 : 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg, opacity: n >= max ? 0.35 : 1 }}>
                   <Text style={{ color: colors.text, fontWeight: '800' }}>+</Text>
                 </Pressable>
               </View>

@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './Txt';
 import { equipmentLines } from '../data/equipment';
 import type { Brand } from '../repo/brands';
 import type { Exercise } from '../repo/exercises';

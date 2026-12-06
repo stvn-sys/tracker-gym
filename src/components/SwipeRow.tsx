@@ -41,11 +41,11 @@ function createSwipe(onDelete: () => void) {
 export function SwipeRow({ children, onDelete }: { children: ReactNode; onDelete: () => void }) {
   const [{ x, pan, remove }] = useState(() => createSwipe(onDelete));
   return (
-    <View style={{ overflow: 'hidden', borderRadius: 10 }}>
+    <View style={{ overflow: 'hidden', borderRadius: colors.retro ? 0 : 10 }}>
       <Animated.View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: REVEAL,
         opacity: x.interpolate({ inputRange: [-REVEAL, -4, 0], outputRange: [1, 1, 0], extrapolate: 'clamp' }) }}>
         <Pressable onPress={remove} accessibilityLabel="Delete set"
-          style={{ flex: 1, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', borderRadius: 10 }}>
+          style={{ flex: 1, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', borderRadius: colors.retro ? 0 : 10 }}>
           <Icon name="trash" size={22} color="#fff" />
         </Pressable>
       </Animated.View>

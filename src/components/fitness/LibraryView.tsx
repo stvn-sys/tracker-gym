@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
+import { Text, TextInput } from '../Txt';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Chip, ChipRow, inputStyle, styles } from '../../components/ui';
@@ -60,7 +61,7 @@ export function LibraryView() {
             style={[inputStyle, { flex: 1 }]}
           />
           <Pressable onPress={() => router.push('/exercise/new')} style={addBtn}>
-            <Text style={{ color: '#06121F', fontWeight: '800', fontSize: 22 }}>+</Text>
+            <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 22 }}>+</Text>
           </Pressable>
         </View>
         <ChipRow>
@@ -119,5 +120,5 @@ export function LibraryView() {
 }
 
 const addBtn = {
-  width: 48, borderRadius: 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center',
+  width: 48, borderRadius: colors.retro ? 0 : 12, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center',
 } as const;

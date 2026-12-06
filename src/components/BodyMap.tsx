@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './Txt';
 import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import type { Muscle } from '../data/muscles';
 import { colors } from '../theme/colors';

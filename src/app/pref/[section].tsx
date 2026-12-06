@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { Text, TextInput } from '../../components/Txt';
 import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -16,7 +17,7 @@ import { APP_VERSION } from '../../data/appInfo';
 import { exportAll, exportForFuel, importAll, resetAll } from '../../repo/backup';
 import { latestBodyweightKg, logBodyweight } from '../../repo/bodyweight';
 import { formatBodyweight, fromDisplay } from '../../domain/units';
-import { ACCENTS, colors, type Accent } from '../../theme/colors';
+import { ACCENTS, colors, isHex, RETRO_PRESETS, type Accent } from '../../theme/colors';
 import { GymEditor } from '../../components/GymEditor';
 import { useGyms } from '../../components/useGyms';
 import { DEFAULT_GROUPS, MUSCLE_LABEL, MUSCLES, type MuscleGroupDef } from '../../data/muscles';
@@ -147,8 +148,8 @@ function GymsSection() {
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
           <TextInput value={adding} onChangeText={setAdding} onSubmitEditing={add} placeholder="Add a gym, e.g. Basic-Fit Centrum" placeholderTextColor={colors.textDim}
             style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
-          <Pressable onPress={add} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: colors.accent }}>
-            <Text style={{ color: '#0B0B0D', fontWeight: '800' }}>Add</Text>
+          <Pressable onPress={add} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.accent }}>
+            <Text style={{ color: colors.onAccent, fontWeight: '800' }}>Add</Text>
           </Pressable>
         </View>
       </Group>
@@ -204,7 +205,7 @@ function MuscleGroupsSection() {
         Groups are used for the muscle filters, the muscle picker and volume per muscle. Muscles that are in no group show under “Other”.
       </Text>
       {groups.map((g, i) => (
-        <View key={`${g.name}-${i}`} style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 12, gap: 10 }}>
+        <View key={`${g.name}-${i}`} style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 14, padding: 12, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Pressable onPress={() => setOpen(open === i ? null : i)} hitSlop={8}><Text style={{ color: colors.textDim, width: 16 }}>{open === i ? '▾' : '▸'}</Text></Pressable>
             <CommitInput initial={g.name} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, fontWeight: '700', paddingVertical: 4 }}
@@ -221,8 +222,8 @@ function MuscleGroupsSection() {
                   const on = g.muscles.includes(m);
                   return (
                     <Pressable key={m} onPress={() => patch(i, { muscles: on ? g.muscles.filter((x) => x !== m) : [...g.muscles, m] })}
-                      style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: on ? colors.accent : colors.surfaceAlt }}>
-                      <Text style={{ color: on ? '#06121F' : colors.text, fontWeight: on ? '800' : '600', fontSize: 13 }}>{MUSCLE_LABEL[m]}</Text>
+                      style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: colors.retro ? 0 : 999, backgroundColor: on ? colors.accent : colors.surfaceAlt }}>
+                      <Text style={{ color: on ? colors.onAccent : colors.text, fontWeight: on ? '800' : '600', fontSize: 13 }}>{MUSCLE_LABEL[m]}</Text>
                     </Pressable>
                   );
                 })}
@@ -237,8 +238,8 @@ function MuscleGroupsSection() {
       ))}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <TextInput value={adding} onChangeText={setAdding} onSubmitEditing={add} placeholder="New group, e.g. Posterior chain" placeholderTextColor={colors.textDim} style={[inputStyle, { flex: 1, minWidth: 0 }]} />
-        <Pressable onPress={add} style={{ paddingHorizontal: 16, borderRadius: 12, backgroundColor: colors.accent, justifyContent: 'center' }}>
-          <Text style={{ color: '#06121F', fontWeight: '800' }}>Add</Text>
+        <Pressable onPress={add} style={{ paddingHorizontal: 16, borderRadius: colors.retro ? 0 : 12, backgroundColor: colors.accent, justifyContent: 'center' }}>
+          <Text style={{ color: colors.onAccent, fontWeight: '800' }}>Add</Text>
         </Pressable>
       </View>
       <Button label="Reset to the standard groups" variant="ghost" onPress={() => save(DEFAULT_GROUPS.map((g) => ({ ...g, muscles: [...g.muscles] })))} />
@@ -308,6 +309,19 @@ function UnitsSection() {
   );
 }
 
+/** A hex color field (#RRGGBB) with a swatch; saved when valid. */
+function HexRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ width: 28, height: 28, backgroundColor: value, borderWidth: 1, borderColor: colors.border }} />
+      <Text style={{ color: colors.text, flex: 1 }}>{label}</Text>
+      <CommitInput key={value} initial={value.toUpperCase()} autoCapitalize="characters" maxLength={7}
+        onCommit={(t) => { const v = (t.trim().startsWith('#') ? t.trim() : `#${t.trim()}`).toUpperCase(); if (isHex(v)) onChange(v); }}
+        style={[inputStyle, { width: 110, paddingVertical: 8, textAlign: 'center' }]} />
+    </View>
+  );
+}
+
 function LookSection() {
   const db = useSQLiteContext();
   const { prefs, setPrefs } = usePrefs();
@@ -318,17 +332,37 @@ function LookSection() {
   return (
     <>
       <Group>
-        <ChoiceRow label="Theme" value={prefs.theme} onChange={(v) => setPrefs({ theme: v })}
-          options={[{ label: 'Dark', value: 'dark' }, { label: 'True black', value: 'black' }]} />
-        <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 12 }}>
-          <Text style={{ color: colors.text, fontSize: 17 }}>Accent color</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-            {(Object.keys(ACCENTS) as Accent[]).map((a) => (
-              <Pressable key={a} onPress={() => setPrefs({ accent: a })} accessibilityLabel={a}
-                style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: ACCENTS[a], borderWidth: prefs.accent === a ? 3 : 0, borderColor: colors.text }} />
-            ))}
+        <ChoiceRow label="Style" value={prefs.theme} onChange={(v) => setPrefs({ theme: v })}
+          options={[{ label: 'Retro', value: 'retro' }, { label: 'Dark', value: 'dark' }, { label: 'True black', value: 'black' }]} />
+        {prefs.theme === 'retro' ? (
+          <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 12 }}>
+            <Text style={{ color: colors.text, fontSize: 17 }}>Colors</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {RETRO_PRESETS.map((p) => {
+                const on = prefs.retroBg.toLowerCase() === p.bg.toLowerCase() && prefs.retroInk.toLowerCase() === p.ink.toLowerCase();
+                return (
+                  <Pressable key={p.name} onPress={() => setPrefs({ retroBg: p.bg, retroInk: p.ink })}
+                    style={{ paddingHorizontal: 12, paddingVertical: 8, backgroundColor: p.bg, borderWidth: on ? 3 : 1, borderColor: on ? colors.text : p.ink }}>
+                    <Text style={{ color: p.ink, fontSize: 13 }}>{p.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <HexRow label="Background" value={prefs.retroBg} onChange={(v) => setPrefs({ retroBg: v })} />
+            <HexRow label="Text & lines" value={prefs.retroInk} onChange={(v) => setPrefs({ retroInk: v })} />
+            <Text style={[styles.dim, { fontSize: 12 }]}>Everything else (dimmer text, lines, buttons) is made from these two colors.</Text>
           </View>
-        </View>
+        ) : (
+          <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 12 }}>
+            <Text style={{ color: colors.text, fontSize: 17 }}>Accent color</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              {(Object.keys(ACCENTS) as Accent[]).map((a) => (
+                <Pressable key={a} onPress={() => setPrefs({ accent: a })} accessibilityLabel={a}
+                  style={{ width: 40, height: 40, borderRadius: colors.retro ? 0 : 20, backgroundColor: ACCENTS[a], borderWidth: prefs.accent === a ? 3 : 0, borderColor: colors.text }} />
+              ))}
+            </View>
+          </View>
+        )}
       </Group>
       <Group title="Home" footer="Use “Edit layout” at the bottom of Today, Nutrition and Health to reorder or hide cards.">
         <Pressable onPress={resetLayouts} style={{ paddingHorizontal: 16, paddingVertical: 14 }}>
