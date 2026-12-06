@@ -1,5 +1,21 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
+## UI restyle: retro / monochrome terminal look (from the user's launcher screenshot)
+- New default look ("Retro"), keep the current one as an option in Settings › Look:
+  - Palette: dark olive background (~#1C2119), one pale sage/green ink (~#B5C4A1) for
+    text, lines and icons, dimmer ink for secondary text; no other accent colours
+    (RIR colours, plate colours etc. become shades of the ink).
+  - Type: monospace body font (e.g. IBM Plex Mono / JetBrains Mono) and a pixel font for
+    headings & labels in caps with letter spacing (e.g. Silkscreen / VT323, OFL fonts,
+    bundled via expo-font).
+  - Shapes: square corners, 2 px outline boxes instead of filled cards, dotted dividers
+    between stats, inverted "tab" label for titles (filled ink block with dark text, like
+    "Sun Dec 6"), small dot indicators.
+  - Icons: pixel-style icons drawn on a grid (dumbbell, calendar, folder, gear, …).
+  - Bottom navigation as text labels with an underline bar (like SETTINGS / APPS) instead
+    of icon tabs.
+- Apply to Kinetic first; Fuel can follow (ask the user).
+
 ## Done in Kinetic 2.2.0
 Gyms with their own equipment, bars, brands, attachments and plates (+ gym questionnaire);
 Workout tab opening straight into a single routine; body map removed; one volume color;
