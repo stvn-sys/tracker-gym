@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+import { Text } from '../Txt';
 import { FoodSearch } from '../food/FoodSearch';
 import { useSQLiteContext } from 'expo-sqlite';
 import { MEAL_LABEL, type Meal } from '../../domain/meals';

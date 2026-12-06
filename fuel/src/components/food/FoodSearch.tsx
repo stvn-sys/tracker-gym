@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Platform, Pressable, View } from 'react-native';
+import { Text, TextInput } from '../Txt';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { MEAL_LABEL, MEALS, type Meal } from '../../domain/meals';
 import { forGrams, lookupBarcode, searchFoods, type FoodProduct } from '../../repo/foodApi';
@@ -77,20 +78,20 @@ export function FoodSearch({ meal: initialMeal, scan, onAdd, onClose, onManual, 
             <View style={{ flexDirection: 'row', gap: 8, margin: 16, marginBottom: 8 }}>
               <TextInput value={query} onChangeText={setQuery} onSubmitEditing={search} returnKeyType="search" autoFocus
                 placeholder="e.g. kwark, banana, Jumbo muesli" placeholderTextColor={colors.textDim} style={[inputStyle, { flex: 1, minWidth: 0 }]} />
-              <Pressable onPress={search} style={{ paddingHorizontal: 16, borderRadius: 12, backgroundColor: colors.accent, justifyContent: 'center' }}>
-                <Text style={{ color: '#0B0B0D', fontWeight: '800' }}>Search</Text>
+              <Pressable onPress={search} style={{ paddingHorizontal: 16, borderRadius: colors.retro ? 0 : 12, backgroundColor: colors.accent, justifyContent: 'center' }}>
+                <Text style={{ color: colors.onAccent, fontWeight: '800' }}>Search</Text>
               </Pressable>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 8 }}>
               {Platform.OS !== 'web' && (
                 <Pressable onPress={() => { setError(''); setStep({ kind: 'scan' }); }}
-                  style={{ flex: 1, paddingVertical: 11, borderRadius: 12, alignItems: 'center', backgroundColor: colors.accentDim }}>
+                  style={{ flex: 1, paddingVertical: 11, borderRadius: colors.retro ? 0 : 12, alignItems: 'center', backgroundColor: colors.accentDim }}>
                   <Text style={{ color: colors.accent, fontWeight: '800' }}>Scan barcode</Text>
                 </Pressable>
               )}
               {onManual && (
                 <Pressable onPress={onManual}
-                  style={{ flex: 1, paddingVertical: 11, borderRadius: 12, alignItems: 'center', backgroundColor: colors.surfaceAlt }}>
+                  style={{ flex: 1, paddingVertical: 11, borderRadius: colors.retro ? 0 : 12, alignItems: 'center', backgroundColor: colors.surfaceAlt }}>
                   <Text style={{ color: colors.text, fontWeight: '800' }}>Add it myself</Text>
                 </Pressable>
               )}
@@ -101,7 +102,7 @@ export function FoodSearch({ meal: initialMeal, scan, onAdd, onClose, onManual, 
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   {list.map((r) => (
                     <Pressable key={r.name} onPress={() => onAdd(meal, r)}
-                      style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+                      style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
                       <Text style={{ color: colors.text, fontSize: 13 }}>{r.name}</Text>
                       <Text style={{ color: colors.textDim, fontSize: 11 }}>{Math.round(r.calories)} kcal</Text>
                     </Pressable>
@@ -160,7 +161,7 @@ function Scanner({ busy, onCode }: { busy: boolean; onCode: (code: string) => vo
     );
   }
   return (
-    <View style={{ flex: 1, margin: 16, borderRadius: 18, overflow: 'hidden' }}>
+    <View style={{ flex: 1, margin: 16, borderRadius: colors.retro ? 0 : 18, overflow: 'hidden' }}>
       <CameraView
         style={{ flex: 1 }}
         facing="back"

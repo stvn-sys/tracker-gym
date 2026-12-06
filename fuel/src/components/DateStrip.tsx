@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from './Txt';
 import { colors } from '../theme/colors';
 
 /** Local YYYY-MM-DD for a day offset from `base`. */
@@ -26,7 +27,7 @@ export function DateStrip({ offset, onChange }: { offset: number; onChange: (off
           {selected.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
         </Text>
         <Pressable onPress={() => onChange(0)} disabled={offset === 0}
-          style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, backgroundColor: colors.surface, opacity: offset === 0 ? 0.5 : 1 }}>
+          style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surface, opacity: offset === 0 ? 0.5 : 1 }}>
           <Text style={{ color: colors.text, fontWeight: '800' }}>Today</Text>
         </Pressable>
       </View>
@@ -37,7 +38,7 @@ export function DateStrip({ offset, onChange }: { offset: number; onChange: (off
           const active = o === offset;
           return (
             <Pressable key={iso(base, o)} onPress={() => onChange(o)}
-              style={{ width: W - 4, marginRight: 4, paddingVertical: 6, borderRadius: 12, alignItems: 'center', backgroundColor: active ? colors.surface : 'transparent' }}>
+              style={{ width: W - 4, marginRight: 4, paddingVertical: 6, borderRadius: colors.retro ? 0 : 12, alignItems: 'center', backgroundColor: active ? colors.surface : 'transparent' }}>
               <Text style={{ color: o === 0 ? colors.accent : colors.textDim, fontSize: 11, fontWeight: '700' }}>
                 {d.toLocaleDateString(undefined, { weekday: 'narrow' })}
               </Text>

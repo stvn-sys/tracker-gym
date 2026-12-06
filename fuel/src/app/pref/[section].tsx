@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { Text, TextInput } from '../../components/Txt';
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -17,7 +18,7 @@ import { exportAll, importAll, importFromKinetic, resetAll } from '../../repo/ba
 import { DEFAULT_GOALS, getGoals, setGoals, type Goals } from '../../repo/kv';
 import { latestBodyweightKg, logBodyweight } from '../../repo/bodyweight';
 import { formatBodyweight, fromDisplay } from '../../domain/units';
-import { ACCENTS, colors, type Accent } from '../../theme/colors';
+import { ACCENTS, colors, isHex, RETRO_PRESETS, type Accent } from '../../theme/colors';
 import type { Avoid, Diet } from '../../repo/prefs';
 
 const TITLES: Record<string, string> = {
@@ -213,6 +214,19 @@ function GoalsSection() {
   );
 }
 
+/** A hex color field (#RRGGBB) with a swatch; saved when valid. */
+function HexRow({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ width: 28, height: 28, backgroundColor: value, borderWidth: 1, borderColor: colors.border }} />
+      <Text style={{ color: colors.text, flex: 1 }}>{label}</Text>
+      <CommitInput key={value} initial={value.toUpperCase()} autoCapitalize="characters" maxLength={7}
+        onCommit={(t) => { const v = (t.trim().startsWith('#') ? t.trim() : `#${t.trim()}`).toUpperCase(); if (isHex(v)) onChange(v); }}
+        style={[inputStyle, { width: 110, paddingVertical: 8, textAlign: 'center' }]} />
+    </View>
+  );
+}
+
 function LookSection() {
   const db = useSQLiteContext();
   const { prefs, setPrefs } = usePrefs();
@@ -223,17 +237,37 @@ function LookSection() {
   return (
     <>
       <Group>
-        <ChoiceRow label="Theme" value={prefs.theme} onChange={(v) => setPrefs({ theme: v })}
-          options={[{ label: 'Dark', value: 'dark' }, { label: 'True black', value: 'black' }]} />
-        <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 12 }}>
-          <Text style={{ color: colors.text, fontSize: 17 }}>Accent color</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-            {(Object.keys(ACCENTS) as Accent[]).map((a) => (
-              <Pressable key={a} onPress={() => setPrefs({ accent: a })} accessibilityLabel={a}
-                style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: ACCENTS[a], borderWidth: prefs.accent === a ? 3 : 0, borderColor: colors.text }} />
-            ))}
+        <ChoiceRow label="Style" value={prefs.theme} onChange={(v) => setPrefs({ theme: v })}
+          options={[{ label: 'Retro', value: 'retro' }, { label: 'Dark', value: 'dark' }, { label: 'True black', value: 'black' }]} />
+        {prefs.theme === 'retro' ? (
+          <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 12 }}>
+            <Text style={{ color: colors.text, fontSize: 17 }}>Colors</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              {RETRO_PRESETS.map((p) => {
+                const on = prefs.retroBg.toLowerCase() === p.bg.toLowerCase() && prefs.retroInk.toLowerCase() === p.ink.toLowerCase();
+                return (
+                  <Pressable key={p.name} onPress={() => setPrefs({ retroBg: p.bg, retroInk: p.ink })}
+                    style={{ paddingHorizontal: 12, paddingVertical: 8, backgroundColor: p.bg, borderWidth: on ? 3 : 1, borderColor: on ? colors.text : p.ink }}>
+                    <Text style={{ color: p.ink, fontSize: 13 }}>{p.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <HexRow label="Background" value={prefs.retroBg} onChange={(v) => setPrefs({ retroBg: v })} />
+            <HexRow label="Text & lines" value={prefs.retroInk} onChange={(v) => setPrefs({ retroInk: v })} />
+            <Text style={[styles.dim, { fontSize: 12 }]}>Everything else (dimmer text, lines, buttons) is made from these two colors.</Text>
           </View>
-        </View>
+        ) : (
+          <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 12 }}>
+            <Text style={{ color: colors.text, fontSize: 17 }}>Accent color</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              {(Object.keys(ACCENTS) as Accent[]).map((a) => (
+                <Pressable key={a} onPress={() => setPrefs({ accent: a })} accessibilityLabel={a}
+                  style={{ width: 40, height: 40, borderRadius: colors.retro ? 0 : 20, backgroundColor: ACCENTS[a], borderWidth: prefs.accent === a ? 3 : 0, borderColor: colors.text }} />
+              ))}
+            </View>
+          </View>
+        )}
       </Group>
       <Group title="Home" footer="Use “Edit layout” at the bottom of Today, Nutrition and Health to reorder or hide cards.">
         <Pressable onPress={resetLayouts} style={{ paddingHorizontal: 16, paddingVertical: 14 }}>

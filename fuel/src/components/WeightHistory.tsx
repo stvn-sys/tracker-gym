@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
 import { LineChart } from './LineChart';
 import { useProfile } from './ProfileContext';

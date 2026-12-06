@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
+import { Text } from '../../components/Txt';
 import { RecipesView } from '../../components/food/RecipesView';
 import { styles } from '../../components/ui';
 import { localDate } from '../../domain/meals';

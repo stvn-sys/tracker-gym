@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../Txt';
 import { showAlert } from '../Dialog';
 import { useSQLiteContext } from 'expo-sqlite';
 import { localDate, mealForTime, MEAL_LABEL, MEALS, sumMacros, type Meal } from '../../domain/meals';
@@ -62,8 +63,8 @@ export function NutritionCard({ date }: { date: string }) {
   return (
     <WidgetCard title="Meals">
       <Pressable onPress={() => setMeal(mealForTime())}
-        style={{ backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 12, alignItems: 'center' }}>
-        <Text style={{ color: '#06121F', fontWeight: '800', fontSize: 16 }}>Quick Add · {MEAL_LABEL[mealForTime()]}</Text>
+        style={{ backgroundColor: colors.accent, borderRadius: colors.retro ? 0 : 12, paddingVertical: 12, alignItems: 'center' }}>
+        <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 16 }}>Quick Add · {MEAL_LABEL[mealForTime()]}</Text>
       </Pressable>
       {food && food.length === 0 && (
         <Pressable onPress={() => copy(shift(-1), date)} style={{ alignItems: 'center', paddingVertical: 6 }}>
@@ -95,7 +96,7 @@ export function NutritionCard({ date }: { date: string }) {
                 <Icon name="more" size={20} color={colors.textDim} />
               </Pressable>
               <Pressable onPress={() => setMeal(m)} hitSlop={8}
-                style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                style={{ width: 36, height: 36, borderRadius: colors.retro ? 0 : 18, borderWidth: 1, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: colors.accent, fontSize: 20, fontWeight: '700' }}>+</Text>
               </Pressable>
             </View>

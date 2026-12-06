@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../Txt';
 import { showAlert } from '../Dialog';
 import { useSQLiteContext } from 'expo-sqlite';
 import { bottlesToGoal } from '../../domain/meals';
@@ -44,7 +45,7 @@ export function WaterCard({ date }: { date: string }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {data.bottles.map((b) => (
           <Pressable key={b.id} onPress={async () => { await logWater(db, date, b.ml); bump(); }} onLongPress={() => removeBottle(b.id, b.name)}
-            style={{ flexGrow: 1, minWidth: '45%', padding: 10, borderRadius: 12, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }}>
+            style={{ flexGrow: 1, minWidth: '45%', padding: 10, borderRadius: colors.retro ? 0 : 12, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }}>
             <Text style={{ color: colors.accent, fontWeight: '800' }}>+ {fmtMl(b.ml)}</Text>
             <Text style={{ color: colors.text, fontSize: 13 }}>{b.name}</Text>
             {remaining > 0 && (
@@ -53,7 +54,7 @@ export function WaterCard({ date }: { date: string }) {
           </Pressable>
         ))}
         <Pressable onPress={() => setAdding(true)}
-          style={{ flexGrow: 1, minWidth: '45%', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed', justifyContent: 'center', alignItems: 'center' }}>
+          style={{ flexGrow: 1, minWidth: '45%', padding: 10, borderRadius: colors.retro ? 0 : 12, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed', justifyContent: 'center', alignItems: 'center' }}>
           <Text style={{ color: colors.textDim, fontWeight: '700' }}>+ Custom bottle</Text>
         </Pressable>
       </View>

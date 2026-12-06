@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { TextInput, type TextInputProps } from 'react-native';
+import { type TextInputProps } from 'react-native';
+import { TextInput } from './Txt';
 
 /**
  * Text field that saves when you leave it or press Enter.

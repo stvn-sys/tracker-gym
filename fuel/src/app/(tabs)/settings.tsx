@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../../components/Txt';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Icon, type IconName } from '../../components/Icon';
@@ -36,7 +37,7 @@ export default function Settings() {
       { section: 'units', label: 'Units', icon: 'ruler', tile: TILE.cyan, value: `${profile.unit} · ${prefs.lengthUnit}`, keywords: 'kg lbs pounds cm inches' },
     ],
     [
-      { section: 'look', label: 'Look', icon: 'palette', tile: TILE.purple, value: `${cap(prefs.theme)} · ${cap(prefs.accent)}`, keywords: 'theme color accent dark black layout' },
+      { section: 'look', label: 'Look', icon: 'palette', tile: TILE.purple, value: prefs.theme === 'retro' ? 'Retro' : `${cap(prefs.theme)} · ${cap(prefs.accent)}`, keywords: 'theme color accent dark black layout' },
     ],
     [
       { section: 'data', label: 'Data & backup', icon: 'folder', tile: TILE.blue, value: '', keywords: 'export import backup restore reset delete kinetic' },
@@ -52,15 +53,15 @@ export default function Settings() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { gap: 22, paddingBottom: 48 }]} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: 12, paddingHorizontal: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 12, paddingHorizontal: 12 }}>
         <Icon name="search" size={18} color={colors.textDim} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Search…" placeholderTextColor={colors.textDim}
           style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 10 }} />
       </View>
 
       {!q && (
-        <Pressable onPress={() => open('profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderRadius: 18, padding: 14 }}>
-          <View style={{ width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable onPress={() => open('profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, padding: 14 }}>
+          <View style={{ width: 56, height: 56, borderRadius: colors.retro ? 0 : 28, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="person" size={30} color={colors.accent} />
           </View>
           <View style={{ flex: 1 }}>

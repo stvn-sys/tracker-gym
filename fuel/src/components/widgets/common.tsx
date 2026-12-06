@@ -1,5 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../Txt';
 import { useFocusEffect } from 'expo-router';
 import { colors } from '../../theme/colors';
 import { useDataVersion } from '../DataVersion';
@@ -32,7 +33,7 @@ export function WidgetCard({ title, action, onAction, onPress, children }: { tit
         <Text style={{ color: colors.textDim, fontWeight: '700', letterSpacing: 0.5, fontSize: 13 }}>{title.toUpperCase()}</Text>
         {action && (
           <Pressable onPress={onAction} hitSlop={10}
-            style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.accentDim }}>
+            style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.accentDim }}>
             <Text style={{ color: colors.accent, fontWeight: '800' }}>{action}</Text>
           </Pressable>
         )}
@@ -46,7 +47,7 @@ export function WidgetCard({ title, action, onAction, onPress, children }: { tit
 export function Bar({ value, color = colors.accent, height = 8 }: { value: number; color?: string; height?: number }) {
   const pct = Math.max(0, Math.min(1, value));
   return (
-    <View style={{ height, borderRadius: height / 2, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
+    <View style={{ height, borderRadius: colors.retro ? 0 : height / 2, backgroundColor: colors.surfaceAlt, overflow: 'hidden' }}>
       <View style={{ width: `${pct * 100}%`, height: '100%', backgroundColor: value > 1 ? colors.danger : color }} />
     </View>
   );

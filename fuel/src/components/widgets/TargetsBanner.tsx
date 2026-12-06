@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../Txt';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { goalsSet } from '../../repo/kv';
@@ -13,8 +14,8 @@ export function TargetsBanner() {
   if (set !== false) return null;
   return (
     <Pressable onPress={() => router.push({ pathname: '/pref/[section]', params: { section: 'goals' } })}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.accentDim }}>
-      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: colors.retro ? 0 : 16, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.accentDim }}>
+      <View style={{ width: 40, height: 40, borderRadius: colors.retro ? 0 : 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="target" size={22} color={colors.accent} />
       </View>
       <View style={{ flex: 1 }}>

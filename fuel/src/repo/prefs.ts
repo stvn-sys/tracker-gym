@@ -22,6 +22,10 @@ export interface Prefs {
   // Look
   theme: ThemeName;
   accent: Accent;
+  // Retro look: background and ink (text/lines) colors
+  retroBg: string;
+  retroInk: string;
+  retroDefaulted: boolean;
   // Reminders
   remindWeigh: { on: boolean; hour: number; minute: number };
   remindWater: { on: boolean; everyHours: number; from: number; to: number };
@@ -35,7 +39,7 @@ export const DEFAULT_PREFS: Prefs = {
   lengthUnit: 'cm',
   diet: 'none', avoid: [],
   autoMacros: { on: false, rateKgWeek: 0, lastRun: null, tdee: null, slopeKgWeek: null },
-  theme: 'dark', accent: 'green',
+  theme: 'retro', accent: 'green', retroBg: '#000000', retroInk: '#FFFFFF', retroDefaulted: true,
   remindWeigh: { on: false, hour: 7, minute: 30 },
   remindWater: { on: false, everyHours: 2, from: 9, to: 21 },
   remindMeals: {
@@ -44,7 +48,11 @@ export const DEFAULT_PREFS: Prefs = {
 };
 
 export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
-  return { ...DEFAULT_PREFS, ...(await getJSON<Partial<Prefs>>(db, 'prefs', {})) };
+  const stored = await getJSON<Partial<Prefs>>(db, 'prefs', {});
+  const p = { ...DEFAULT_PREFS, ...stored };
+  // The retro look became the default: switch once, the old look stays selectable.
+  if (!stored.retroDefaulted) { p.theme = 'retro'; p.retroDefaulted = true; }
+  return p;
 }
 
 export const savePrefs = (db: SQLiteDatabase, p: Prefs) => setJSON(db, 'prefs', p);

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from './Txt';
 import { colors } from '../theme/colors';
 
 /** Sub-tabs per bottom tab (route name → sections). The first one is the default. */
@@ -35,8 +36,8 @@ export function SubTabRow({ route }: { route: string }) {
           const on = s === current;
           return (
             <Pressable key={s} onPress={() => set(route, s)}
-              style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: on ? colors.accent : colors.surfaceAlt }}>
-              <Text style={{ color: on ? '#06121F' : colors.text, fontWeight: '700', fontSize: 13 }}>{s}</Text>
+              style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: colors.retro ? 0 : 999, backgroundColor: on ? colors.accent : colors.surfaceAlt }}>
+              <Text style={{ color: on ? colors.onAccent : colors.text, fontWeight: '700', fontSize: 13 }}>{s}</Text>
             </Pressable>
           );
         })}

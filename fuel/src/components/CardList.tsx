@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
 import { mergeOrder } from '../domain/meals';
 import { getJSON, setJSON } from '../repo/kv';
@@ -88,7 +89,7 @@ export function CardList({ page, cards }: { page: string; cards: CardDef[] }) {
 function Small({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} hitSlop={6}
-      style={{ minWidth: 36, height: 34, paddingHorizontal: 8, borderRadius: 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
+      style={{ minWidth: 36, height: 34, paddingHorizontal: 8, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
       <Text style={{ color: colors.text, fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );

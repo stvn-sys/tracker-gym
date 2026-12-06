@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../Txt';
 import { useSQLiteContext } from 'expo-sqlite';
 import { mealForTime, MEAL_LABEL, sumMacros, type Meal } from '../../domain/meals';
 import { foodForDate } from '../../repo/food';
@@ -9,7 +10,12 @@ import { styles } from '../ui';
 import { Bar, useLoad, WidgetCard } from './common';
 import { FoodEntry } from './FoodEntry';
 
-export const MACRO_COLORS = { protein: '#FF7A90', fat: '#F5B400', carbs: '#4FA8FF' };
+/** Macro bar colors; the retro look draws them in the ink color. */
+export const MACRO_COLORS = {
+  get protein() { return colors.retro ? colors.text : '#FF7A90'; },
+  get fat() { return colors.retro ? colors.text : '#F5B400'; },
+  get carbs() { return colors.retro ? colors.text : '#4FA8FF'; },
+};
 
 /** Calories + macros vs goals. With quickAdd, a button logs to the meal for the current time. */
 export function CaloriesCard({ date, quickAdd = false, title = 'Calories' }: { date: string; quickAdd?: boolean; title?: string }) {

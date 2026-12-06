@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from './Txt';
 import { colors } from '../theme/colors';
 import { Button, inputStyle, styles } from './ui';
 import { useKeyboardHeight } from './useKeyboardHeight';
@@ -37,7 +38,7 @@ function EntryForm({ title, fields, onSave, onClose, children }: Props) {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: '#000a' }} onPress={onClose} />
-      <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 16, gap: 12, maxHeight: '85%', marginBottom: keyboard }}>
+      <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 20, borderTopRightRadius: colors.retro ? 0 : 20, padding: 16, gap: 12, maxHeight: '85%', marginBottom: keyboard }}>
         <Text style={[styles.section, { marginTop: 0 }]}>{title}</Text>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10 }}>
           {children}

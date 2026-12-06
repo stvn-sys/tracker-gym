@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text } from '../Txt';
 import { useSQLiteContext } from 'expo-sqlite';
 import { formatBodyweight as formatWeight, fromDisplay, toDisplay } from '../../domain/units';
 import { listBodyweight, logBodyweight } from '../../repo/bodyweight';

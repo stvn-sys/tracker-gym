@@ -1,23 +1,8 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
-## UI restyle: retro / monochrome terminal look (from the user's launcher screenshot)
-- New default look ("Retro"), keep the current one as an option in Settings › Look:
-  - Palette: default pure black background (#000000) and white ink (#FFFFFF) for text,
-    lines and icons; dimmer ink (lower opacity) for secondary text; no other accent
-    colours (RIR colours, plate colours etc. become shades of the ink).
-  - Both colours customizable in Settings › Look: pick background and ink colour
-    (presets incl. black/white, olive/sage like the screenshot, plus a custom hex field);
-    everything else is derived from those two.
-  - Type: monospace body font (e.g. IBM Plex Mono / JetBrains Mono) and a pixel font for
-    headings & labels in caps with letter spacing (e.g. Silkscreen / VT323, OFL fonts,
-    bundled via expo-font).
-  - Shapes: square corners, 2 px outline boxes instead of filled cards, dotted dividers
-    between stats, inverted "tab" label for titles (filled ink block with dark text, like
-    "Sun Dec 6"), small dot indicators.
-  - Icons: pixel-style icons drawn on a grid (dumbbell, calendar, folder, gear, …).
-  - Bottom navigation as text labels with an underline bar (like SETTINGS / APPS) instead
-    of icon tabs.
-- Apply to both apps: Kinetic and Fuel (same style, same colour settings per app).
+## Done in Kinetic 2.3.0 + Fuel 1.1.0
+Retro look in both apps (default black background, white ink, both customizable with presets
+and hex; monospace + pixel fonts; outlined square boxes; text tab bar). Old looks still selectable.
 
 ## Done in Kinetic 2.2.0
 Gyms with their own equipment, bars, brands, attachments and plates (+ gym questionnaire);

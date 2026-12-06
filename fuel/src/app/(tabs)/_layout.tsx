@@ -1,8 +1,11 @@
-import { View, type ColorValue } from 'react-native';
+import { Pressable, View, type ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from '../../components/Txt';
+import { router } from 'expo-router';
 import { Icon, type IconName } from '../../components/Icon';
 import { BottomTabBar, Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { SubTabProvider, SubTabRow } from '../../components/SubTabs';
-import { colors } from '../../theme/colors';
+import { colors, fonts } from '../../theme/colors';
 
 function icon(name: IconName) {
   const TabIcon = ({ color }: { color: ColorValue }) => <Icon name={name} size={24} color={String(color)} />;
@@ -15,7 +18,26 @@ function TabBarWithSubTabs(props: BottomTabBarProps) {
   return (
     <View style={{ backgroundColor: colors.bg }}>
       <SubTabRow route={route} />
-      <BottomTabBar {...props} />
+      {colors.retro ? <TextTabBar {...props} /> : <BottomTabBar {...props} />}
+    </View>
+  );
+}
+
+/** Retro tab bar: a rule on top, caps labels in the pixel font, an ink bar under the active tab. */
+function TextTabBar({ state, descriptors }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ borderTopWidth: 2, borderTopColor: colors.text, marginHorizontal: 16, paddingTop: 14, paddingBottom: insets.bottom + 14, flexDirection: 'row', justifyContent: 'space-between' }}>
+      {state.routes.map((r, i) => {
+        const on = state.index === i;
+        const label = String(descriptors[r.key].options.title ?? r.name).toUpperCase();
+        return (
+          <Pressable key={r.key} hitSlop={10} onPress={() => { if (!on) router.navigate(r.name === 'index' ? '/' : (`/${r.name}` as '/')); }} style={{ alignItems: 'stretch', minWidth: 64 }}>
+            <Text style={{ color: on ? colors.text : colors.textDim, fontSize: 12, letterSpacing: 1.5, textAlign: 'center' }}>{label}</Text>
+            <View style={{ height: 8, marginTop: 8, backgroundColor: on ? colors.text : 'transparent' }} />
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -28,7 +50,7 @@ export default function TabsLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.text,
-          headerTitleStyle: { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 },
+          headerTitleStyle: fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 },
           headerTitleAlign: 'left',
           headerShadowVisible: false,
           tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.surface },
