@@ -2,9 +2,12 @@
 
 ## UI restyle: retro / monochrome terminal look (from the user's launcher screenshot)
 - New default look ("Retro"), keep the current one as an option in Settings › Look:
-  - Palette: dark olive background (~#1C2119), one pale sage/green ink (~#B5C4A1) for
-    text, lines and icons, dimmer ink for secondary text; no other accent colours
-    (RIR colours, plate colours etc. become shades of the ink).
+  - Palette: default pure black background (#000000) and white ink (#FFFFFF) for text,
+    lines and icons; dimmer ink (lower opacity) for secondary text; no other accent
+    colours (RIR colours, plate colours etc. become shades of the ink).
+  - Both colours customizable in Settings › Look: pick background and ink colour
+    (presets incl. black/white, olive/sage like the screenshot, plus a custom hex field);
+    everything else is derived from those two.
   - Type: monospace body font (e.g. IBM Plex Mono / JetBrains Mono) and a pixel font for
     headings & labels in caps with letter spacing (e.g. Silkscreen / VT323, OFL fonts,
     bundled via expo-font).
