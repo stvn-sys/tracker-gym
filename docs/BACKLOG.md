@@ -1,12 +1,49 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
-## Design: MacroFactor / MacroFactor Workouts style (Kinetic + Fuel)
-- When building: research MacroFactor and MacroFactor Workouts screenshots / design (layout,
-  typography, spacing, cards, charts, colours, navigation, how they show workouts and food)
-  and apply that style to both apps. Take the feel and layout ideas only — no logos,
-  names, icons or exact artwork.
-- It becomes the main/default style of both apps (existing users switched to it once on
-  update). Retro, Dark and True black stay selectable in Settings › Look.
+## Design: MacroFactor Workouts style (Kinetic + Fuel) — main style
+- Take over from MacroFactor Workouts (feel/layout only, no logos, names, icons or artwork):
+  - Colors: keep a BLACK background with WHITE text (no light theme); MFW's restraint:
+    near-monochrome, dark surfaces for inputs, white primary buttons with black text.
+  - Font: clean thin sans-serif (system / Inter-like), no monospace or pixel font in this style.
+  - Shapes: rounded cards, pill-shaped chips and buttons, round set-number badges.
+  - Bottom bar: icons with labels and a big round "+" in the middle (quick start / add).
+  - Muscle-group chips under each exercise (e.g. Chest · Front Delts · Triceps).
+  - Number pad like MFW: big keys, side column with keyboard toggle, ± step keys and a
+    filled "→" next key.
+- NO images anywhere (no exercise pictures/illustrations, no equipment pictures).
+- Becomes the default in both apps (users switched once); Retro / Dark / True black stay
+  selectable in Settings › Look.
+
+## Kinetic: training features from MacroFactor Workouts
+- Week calendar at the top of Workout (M–S with dates, dot on training days, today
+  highlighted); program "Week N" and rest days in the schedule as checkable rows.
+- Targets per set: each set has its own target, e.g. "4–6 reps · 1 RIR", "4–6 reps · 2 RIR",
+  "F" = to failure; set in the workout builder per exercise (rep range + RIR per set, quick
+  presets like "RIR goes 1→3").
+- "Auto" column: suggested weight × reps per set from last session vs the target (add weight
+  when you beat the rep range at the target RIR, else repeat / drop), toggle Auto ↔ Previous.
+- Warm-up button with a counter of warm-up sets (0, 1, 2…), tap to add/remove warm-ups.
+- Plates & gym equipment (per gym):
+  - Plate calculator: base weight + additional weight (e.g. vest/chains), bumper plates as a
+    separate list from normal plates.
+  - Equipment lists with weights: dumbbells (2.5, 5, 7.5 … kg), kettlebells, medicine balls,
+    bumper plates, weight plates, and bars with several weights (Barbell 15 / 20 kg, EZ bar
+    7 / 10 kg …) incl. special bars (Swiss bar, log, cambered, SSB, trap bar) — "Edit weights"
+    per item. Dumbbell/kettlebell exercises snap to the gym's available weights.
+  - "Selected / All" filter and "Select all / Deselect all" per category; duplicate gym.
+  - Add kettlebell and medicine ball as equipment types.
+
+## Kinetic: equipment & muscle changes
+- Remove the Rotator cuff group; its muscles (subscapularis, infraspinatus/teres minor,
+  supraspinatus) move into Shoulders.
+- Remove "Assisted" (and band) as equipment. Assisted machines become Machine with an
+  "Assisted (−kg)" loading option (logged as assistance). Band exercises move to Other.
+  Migrate existing exercises.
+- Rename muscle group "Hips & glutes" to "Hips".
+- Exercise editor: pick the exercise CATEGORY first (one or more muscle groups, e.g. Incline
+  Chest Press → Chest, Shoulders), then primary and secondary muscles are chosen only from
+  those groups (e.g. primary Upper chest; secondary Mid chest, Front delts). Category shows as
+  chips under the exercise and is used for filters.
 
 ## Done in Kinetic 2.4.0
 Machines per gym (pin/plate, unit, every stack step, mini plates); stack visualizer; labeled
