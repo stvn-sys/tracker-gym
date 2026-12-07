@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal, Pressable, Share, View } from 'react-native';
+import { Animated, Modal, Pressable, Share, View } from 'react-native';
+import { fadeStyle, slideUpStyle, useAppear } from '../motion';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Text, TextInput } from '../Txt';
@@ -13,22 +14,26 @@ import { createGroup, deleteGroup, renameGroup, setActiveGroup, setGroupSchedule
 import { colors } from '../../theme/colors';
 
 /** Bottom sheet asking for a name. */
-export function NamePrompt({ title, initial, placeholder, onSubmit, onClose }: {
-  title: string; initial: string; placeholder: string; onSubmit: (name: string) => void; onClose: () => void;
+export function NamePrompt({ title, initial, placeholder, onSubmit, onClose, numeric }: {
+  title: string; initial: string; placeholder: string; onSubmit: (name: string) => void; onClose: () => void; numeric?: boolean;
 }) {
   const [v, setV] = useState(initial);
   const keyboard = useKeyboardHeight();
-  const done = () => { if (v.trim()) onSubmit(v.trim()); };
+  const { v: a, leave } = useAppear();
+  const close = () => leave(onClose);
+  const done = () => { const t = v.trim(); if (t) leave(() => onSubmit(t)); };
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: '#000a' }} onPress={onClose} />
-      <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 22, borderTopRightRadius: colors.retro ? 0 : 22, padding: 16, paddingBottom: 28, gap: 12, marginBottom: keyboard }}>
+    <Modal visible transparent animationType="none" onRequestClose={close}>
+      <Animated.View style={[{ flex: 1, backgroundColor: '#000a' }, fadeStyle(a)]}>
+        <Pressable style={{ flex: 1 }} onPress={close} />
+      </Animated.View>
+      <Animated.View style={[{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 22, borderTopRightRadius: colors.retro ? 0 : 22, padding: 16, paddingBottom: 28, gap: 12, marginBottom: keyboard }, slideUpStyle(a, 400)]}>
         <Text style={[styles.section, { marginTop: 0 }]}>{title}</Text>
         <TextInput value={v} onChangeText={setV} autoFocus selectTextOnFocus placeholder={placeholder} placeholderTextColor={colors.textDim}
-          onSubmitEditing={done} style={inputStyle} />
+          onSubmitEditing={done} style={inputStyle} keyboardType={numeric ? 'decimal-pad' : 'default'} />
         <Button label="Save" onPress={done} />
-        <Button label="Cancel" variant="ghost" onPress={onClose} />
-      </View>
+        <Button label="Cancel" variant="ghost" onPress={close} />
+      </Animated.View>
     </Modal>
   );
 }

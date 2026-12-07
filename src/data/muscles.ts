@@ -2,7 +2,7 @@
  * Muscles you can pick for an exercise. Ids of the original muscles are kept so
  * existing exercises keep working; labels were made more specific.
  */
-export const MUSCLES = [
+const BUILTIN_MUSCLES = [
   'upper_chest', 'chest', 'lower_chest',
   'front_delts', 'side_delts', 'rear_delts', 'subscapularis', 'infraspinatus', 'supraspinatus',
   'lats', 'teres_major', 'traps', 'mid_traps', 'rhomboids', 'lower_back',
@@ -12,9 +12,11 @@ export const MUSCLES = [
   'hip_flexors', 'glutes', 'glute_medius', 'abductors', 'adductors',
   'quads', 'hamstrings', 'calves', 'soleus', 'tibialis',
 ] as const;
-export type Muscle = (typeof MUSCLES)[number];
+/** A muscle id: a built-in one above, or one you added ("custom-…"). */
+export type Muscle = string;
+type BuiltinMuscle = (typeof BUILTIN_MUSCLES)[number];
 
-export const MUSCLE_LABEL: Record<Muscle, string> = {
+const BUILTIN_LABEL: Record<BuiltinMuscle, string> = {
   upper_chest: 'Upper chest', chest: 'Mid chest', lower_chest: 'Lower chest',
   front_delts: 'Front delts', side_delts: 'Side delts', rear_delts: 'Rear delts',
   subscapularis: 'Subscapularis', infraspinatus: 'Infraspinatus / teres minor', supraspinatus: 'Supraspinatus',
@@ -25,6 +27,26 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
   hip_flexors: 'Hip flexors', glutes: 'Glute max', glute_medius: 'Glute medius', abductors: 'Abductors', adductors: 'Adductors',
   quads: 'Quads', hamstrings: 'Hamstrings', calves: 'Calves (gastrocnemius)', soleus: 'Soleus', tibialis: 'Tibialis',
 };
+
+/** Your changes to the muscle list (Settings › Muscle groups): new names, added and deleted muscles. */
+export interface MuscleEdits { names: Record<string, string>; custom: { id: string; label: string }[]; removed: string[] }
+export const NO_MUSCLE_EDITS: MuscleEdits = { names: {}, custom: [], removed: [] };
+
+/** Every muscle you can pick (built-in minus deleted, plus your own). Updated by applyMuscleEdits. */
+export const MUSCLES: Muscle[] = [...BUILTIN_MUSCLES];
+/** Display name of each muscle (your names override the built-in ones). Updated by applyMuscleEdits. */
+export const MUSCLE_LABEL: Record<Muscle, string> = { ...BUILTIN_LABEL };
+
+/** Applies your muscle edits to MUSCLES and MUSCLE_LABEL (in place, like the theme colors). */
+export function applyMuscleEdits(e: MuscleEdits | null | undefined) {
+  const edits = e ?? NO_MUSCLE_EDITS;
+  const list = [...BUILTIN_MUSCLES.filter((m) => !edits.removed.includes(m)), ...edits.custom.map((c) => c.id).filter((id) => !edits.removed.includes(id))];
+  MUSCLES.splice(0, MUSCLES.length, ...list);
+  for (const k of Object.keys(MUSCLE_LABEL)) delete MUSCLE_LABEL[k];
+  Object.assign(MUSCLE_LABEL, BUILTIN_LABEL, Object.fromEntries(edits.custom.map((c) => [c.id, c.label])), edits.names);
+}
+/** Label for any muscle id, also one that was deleted. */
+export const muscleLabel = (m: Muscle) => MUSCLE_LABEL[m] ?? (BUILTIN_LABEL as Record<string, string>)[m] ?? m;
 
 export { EQUIPMENT, EQUIPMENT_LABEL, type Equipment } from './equipment.ts';
 
@@ -66,7 +88,8 @@ export const DEFAULT_GROUPS: MuscleGroupDef[] = MUSCLE_REGIONS.flatMap((r) =>
  * "Other" so they can still be picked; a muscle in several groups uses the first.
  */
 export function buildGroups(defs: MuscleGroupDef[]) {
-  const all = [...defs];
+  // Deleted muscles drop out of every group.
+  const all = defs.map((g) => ({ ...g, muscles: g.muscles.filter((m) => MUSCLES.includes(m)) }));
   const used = new Set(all.flatMap((g) => g.muscles));
   const rest = MUSCLES.filter((m) => !used.has(m));
   if (rest.length) all.push({ name: 'Other', region: 'upper', muscles: rest });

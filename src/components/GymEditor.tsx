@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text, TextInput } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -7,7 +7,7 @@ import {
   type Equipment, type MachineLoad, type WeightListEq,
 } from '../data/equipment';
 import { DEFAULT_BUMPERS, DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
-import { createBrand, createSeries, listBrands, type Brand, type Series } from '../repo/brands';
+import { createBrand, createSeries, listBrands, renameBrand, renameSeries, setSeriesLoad, type Brand, type Series, type SeriesLoad } from '../repo/brands';
 import { newMachine, type GymSetup, type Machine } from '../repo/prefs';
 import { CommitInput } from './CommitInput';
 import { showAlert } from './Dialog';
@@ -16,31 +16,61 @@ import { colors } from '../theme/colors';
 import { useDataVersion } from './DataVersion';
 import { BrandsEditor, ListEditor } from './EquipmentEditors';
 import { NamePrompt } from './fitness/RoutineHeader';
+import { Icon, type IconName } from './Icon';
 import { useProfile } from './ProfileContext';
 import { FieldRow, Group, Segmented, Step } from './SettingsUI';
-import { CheckRow, OpenRow, Sheet } from './Sheet';
+import { OpenRow, Sheet } from './Sheet';
 import { Button, Chip, ChipRow, inputStyle, styles } from './ui';
 import { useGyms } from './useGyms';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const lower = (s: string) => s.trim().toLowerCase();
 
-/** "Select all · Deselect all" links above a list of toggles. */
-export function SelectAll({ all, none, onAll, onNone }: { all: boolean; none: boolean; onAll: () => void; onNone: () => void }) {
-  const link = (label: string, off: boolean, onPress: () => void) => (
-    <Pressable hitSlop={6} disabled={off} onPress={onPress}>
-      <Text style={{ color: off ? colors.textDim : colors.text, fontWeight: '600', fontSize: 14, textDecorationLine: off ? 'none' : 'underline' }}>{label}</Text>
+/** Round icon button (pencil / trash) at the end of a row. */
+function IconBtn({ name, onPress, label, danger }: { name: IconName; onPress: () => void; label: string; danger?: boolean }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={6} accessibilityLabel={label}
+      style={({ pressed }) => ({ width: 38, height: 38, borderRadius: colors.retro ? 0 : 12, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.border : colors.surfaceAlt })}>
+      <Icon name={name} size={19} color={danger ? colors.danger : colors.text} />
     </Pressable>
   );
+}
+
+/**
+ * Row of a gym list: name, a dim line under it, a pencil (edit) and a trash can (remove).
+ * Tapping the name does the same as the pencil unless `onPress` says otherwise.
+ */
+function ItemRow({ title, sub, onPress, onEdit, onDelete, children }: {
+  title: string; sub?: string; onPress?: () => void; onEdit?: () => void; onDelete?: () => void; children?: ReactNode;
+}) {
+  const tap = onPress ?? onEdit;
   return (
-    <View style={{ flexDirection: 'row', gap: 18 }}>
-      {link('Select all', all, onAll)}
-      {link('Deselect all', none, onNone)}
+    <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Pressable style={{ flex: 1, minWidth: 0, gap: 2 }} onPress={tap} disabled={!tap}>
+          <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>{title}</Text>
+          {!!sub && <Text style={{ color: colors.textDim, fontSize: 14 }} numberOfLines={2}>{sub}</Text>}
+        </Pressable>
+        {onEdit && <IconBtn name="pencil" label={`Edit ${title}`} onPress={onEdit} />}
+        {onDelete && <IconBtn name="trash" label={`Remove ${title}`} danger onPress={onDelete} />}
+      </View>
+      {children}
     </View>
   );
 }
 
-/** Text field + white "Add" button, as the last row of a list. */
+/** Standard choices that are not in the list yet, as "+ name" chips. */
+function AddChips({ title, items, onAdd }: { title: string; items: { key: string; label: string }[]; onAdd: (key: string) => void }) {
+  if (!items.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ color: colors.textDim, fontSize: 13, fontWeight: '600', letterSpacing: 0.4, marginLeft: 4 }}>{title.toUpperCase()}</Text>
+      <ChipRow wrap>{items.map((i) => <Chip key={i.key} label={`+ ${i.label}`} onPress={() => onAdd(i.key)} />)}</ChipRow>
+    </View>
+  );
+}
+
+/** Text field + white "Add" button, as a row of a list. */
 function AddRow({ placeholder, onAdd, numeric, unit }: { placeholder: string; onAdd: (text: string) => void; numeric?: boolean; unit?: string }) {
   const [v, setV] = useState('');
   const add = () => { const t = v.trim(); setV(''); if (t) onAdd(t); };
@@ -54,6 +84,17 @@ function AddRow({ placeholder, onAdd, numeric, unit }: { placeholder: string; on
       </Pressable>
     </View>
   );
+}
+
+/** A name/number prompt that a list opens for "edit". */
+type Prompt = { title: string; initial: string; placeholder: string; numeric?: boolean; onSubmit: (v: string) => void };
+function usePrompt() {
+  const [p, setP] = useState<Prompt | null>(null);
+  const node = p && (
+    <NamePrompt title={p.title} initial={p.initial} placeholder={p.placeholder} numeric={p.numeric} onClose={() => setP(null)}
+      onSubmit={(v) => { setP(null); p.onSubmit(v); }} />
+  );
+  return { ask: setP, node };
 }
 
 // ───────────────────────── what each popup shows ─────────────────────────
@@ -76,23 +117,20 @@ type Route =
 
 const WEIGHT_LABEL: Record<WeightListEq, string> = { dumbbell: 'Dumbbells', kettlebell: 'Kettlebells', medicine_ball: 'Medicine balls' };
 const LOAD_LABEL: Record<MachineLoad, string> = { pin: 'Pin loaded', plate: 'Plate loaded', assisted: 'Assisted' };
-const ATT_TITLE: Partial<Record<Equipment, string>> = { cable: 'Cables', other: 'Other equipment', machine: 'Attachments (all machines)', smith: 'Attachments (all smith machines)' };
+const ATT_TITLE: Partial<Record<Equipment, string>> = { cable: 'Cables', other: 'Other equipment', machine: 'Attachments (all machines)', smith: 'Attachments (every Smith)' };
 
-/** Common machines to tick off per kind of loading (names only; add your own too). */
-const MACHINE_CATALOG: Record<MachineLoad, string[]> = {
-  pin: [
-    'Leg Extension', 'Seated Leg Curl', 'Lying Leg Curl', 'Leg Press', 'Hip Abduction', 'Hip Adduction', 'Glute Kickback', 'Calf Raise',
-    'Chest Press', 'Incline Chest Press', 'Pec Fly / Rear Delt', 'Shoulder Press', 'Lateral Raise', 'Lat Pulldown', 'Seated Row',
-    'Pullover', 'Biceps Curl', 'Triceps Extension', 'Triceps Dip', 'Abdominal Crunch', 'Back Extension', 'Rotary Torso', 'Cable Crossover',
-  ],
-  plate: [
-    'Leg Press', 'Hack Squat', 'Pendulum Squat', 'Belt Squat', 'V-Squat', 'Hip Thrust', 'Seated Calf Raise', 'Standing Calf Raise',
-    'Leg Extension', 'Leg Curl', 'Chest Press', 'Incline Press', 'Decline Press', 'Shoulder Press', 'Lat Pulldown', 'Low Row',
-    'High Row', 'Iso-Lateral Row', 'T-Bar Row', 'Shrug', 'Preacher Curl',
-  ],
-  assisted: ['Assisted Pull-up / Dip', 'Assisted Pull-up', 'Assisted Dip'],
-};
-const SMITH_CATALOG = ['Smith machine', 'Angled Smith machine', 'Counterbalanced Smith machine', 'Smith machine with rack'];
+/** The popup that sets up one kind of equipment (none for bodyweight). */
+function routeFor(e: Equipment): Route | null {
+  switch (e) {
+    case 'barbell': return { k: 'bars' };
+    case 'dumbbell': case 'kettlebell': case 'medicine_ball': return { k: 'weights', eq: e };
+    case 'cable': case 'other': return { k: 'attachments', eq: e };
+    case 'machine': return { k: 'machines' };
+    case 'smith': return { k: 'smith' };
+    case 'plate': return { k: 'plates' };
+    default: return null;
+  }
+}
 
 const kindOf = (m: Machine): Kind => m.kind ?? 'machine';
 const stackSummary = (m: Machine) => {
@@ -103,7 +141,7 @@ const stackSummary = (m: Machine) => {
 function machineSummary(m: Machine) {
   const u = m.unit === 'lbs' ? 'lb' : 'kg';
   const parts = kindOf(m) === 'smith'
-    ? [m.baseKg != null ? `Bar ${r2(toDisplay(m.baseKg, m.unit))} ${u}` : 'Bar weight not set']
+    ? [m.baseKg != null ? `Bar ${r2(toDisplay(m.baseKg, m.unit))} ${u} + plates` : 'Bar weight not set']
     : [m.load === 'plate' ? 'Plate loaded' : stackSummary(m)];
   const n = m.attachments?.length ?? 0;
   if (n) parts.push(`${n} ${n === 1 ? 'attachment' : 'attachments'}`);
@@ -115,21 +153,25 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /**
  * Everything about one gym, for Settings › Gyms › [gym]: one row per kind of
- * equipment; each opens a popup (sheet) to tick off what the gym has, with
- * drill-down for machines (Pin loaded › Aura › Leg Extension › Attachments / Pin stack).
+ * equipment; each opens a popup (sheet) listing what the gym has, with a pencil
+ * and a trash can per row, and drill-down for machines
+ * (Pin loaded › Matrix Aura › Leg Extension › Attachments / Pin stack).
  */
 export function GymEditor({ gym }: { gym: GymSetup }) {
   const db = useSQLiteContext();
   const { version } = useDataVersion();
   const [brands, setBrands] = useState<Brand[]>([]);
   const [path, setPath] = useState<Route[]>([]);
+  const [open, setOpen] = useState(false);
   const reloadBrands = useCallback(() => { listBrands(db).then(setBrands); }, [db]);
   useEffect(() => { reloadBrands(); }, [reloadBrands, version, path.length]);
 
   const has = (e: Equipment) => gym.equipment.includes(e);
-  const push = (r: Route) => setPath((p) => [...p, r]);
+  const push = (r: Route) => { setPath((p) => (open ? [...p, r] : [r])); setOpen(true); };
   const back = () => setPath((p) => p.slice(0, -1));
-  const close = () => setPath([]);
+  // The sheet slides down first; its pages are cleared once it is gone.
+  const close = () => setOpen(false);
+  const onClosed = useCallback(() => setPath([]), []);
 
   const machines = gym.machines.filter((m) => kindOf(m) === 'machine');
   const smiths = gym.machines.filter((m) => kindOf(m) === 'smith');
@@ -145,7 +187,7 @@ export function GymEditor({ gym }: { gym: GymSetup }) {
       case 'attachments': return ATT_TITLE[r.eq] ?? 'Attachments';
       case 'machines': return 'Machines';
       case 'load': return LOAD_LABEL[r.load];
-      case 'smith': return 'Smith machines';
+      case 'smith': return 'Smith';
       case 'line': {
         const b = brands.find((x) => x.id === r.brandId);
         return b?.series.find((x) => x.id === r.seriesId)?.name ?? b?.name ?? 'No brand';
@@ -162,21 +204,21 @@ export function GymEditor({ gym }: { gym: GymSetup }) {
   return (
     <>
       <Text style={styles.section}>Equipment</Text>
-      <Group footer="Tap a row to open it and tick off what this gym has.">
-        <OpenRow title="Equipment" sub={EQUIPMENT_SHOWN.filter(has).map((e) => EQUIPMENT_LABEL[e]).join(', ') || 'Nothing selected'} onPress={() => push({ k: 'equipment' })} />
-        {has('barbell') && <OpenRow title="Barbells" sub={barNames.length ? `${plural(barNames.length, 'bar')} · ${barNames.slice(0, 3).join(', ')}${barNames.length > 3 ? '…' : ''}` : 'No bars selected'} onPress={() => push({ k: 'bars' })} />}
+      <Group footer="Tap a row to see and change what this gym has.">
+        <OpenRow title="Equipment" sub={EQUIPMENT_SHOWN.filter(has).map((e) => EQUIPMENT_LABEL[e]).join(', ') || 'Nothing yet'} onPress={() => push({ k: 'equipment' })} />
+        {has('barbell') && <OpenRow title="Barbells" sub={barNames.length ? `${plural(barNames.length, 'bar')} · ${barNames.slice(0, 3).join(', ')}${barNames.length > 3 ? '…' : ''}` : 'No bars yet'} onPress={() => push({ k: 'bars' })} />}
         {WEIGHT_LIST_EQ.filter(has).map((e) => {
           const l = [...(gym.weightLists[e] ?? [])].sort((a, b) => a - b);
-          return <OpenRow key={e} title={WEIGHT_LABEL[e]} sub={l.length ? `${plural(l.length, 'weight')} · ${l[0]}–${l[l.length - 1]} kg` : 'No weights selected'} onPress={() => push({ k: 'weights', eq: e })} />;
+          return <OpenRow key={e} title={WEIGHT_LABEL[e]} sub={l.length ? `${plural(l.length, 'weight')} · ${l[0]}–${l[l.length - 1]} kg` : 'No weights yet'} onPress={() => push({ k: 'weights', eq: e })} />;
         })}
         {has('cable') && <OpenRow title="Cables" sub={plural(att('cable'), 'attachment')} onPress={() => push({ k: 'attachments', eq: 'cable' })} />}
         {has('machine') && <OpenRow title="Machines" sub={machines.length ? `${plural(machines.length, 'machine')} · ${machines.filter((m) => m.load === 'pin').length} pin, ${machines.filter((m) => m.load === 'plate').length} plate` : 'No machines yet'} onPress={() => push({ k: 'machines' })} />}
-        {has('smith') && <OpenRow title="Smith machines" sub={smiths.length ? smiths.map((m) => m.name).join(', ') : 'None yet'} onPress={() => push({ k: 'smith' })} />}
+        {has('smith') && <OpenRow title="Smith" sub={smiths.length ? smiths.map((m) => m.name).join(', ') : 'None yet'} onPress={() => push({ k: 'smith' })} />}
         {(has('barbell') || has('smith') || has('machine') || has('plate')) && <OpenRow title="Plates" sub={platesSub} onPress={() => push({ k: 'plates' })} />}
         {has('other') && <OpenRow title="Other equipment" sub={plural(att('other'), 'attachment')} onPress={() => push({ k: 'attachments', eq: 'other' })} />}
       </Group>
 
-      <Sheet visible={!!top} title={top ? title(top) : ''} crumb={path.slice(0, -1).map(title).join(' › ')} onBack={path.length > 1 ? back : undefined} onClose={close}>
+      <Sheet visible={open && !!top} onClosed={onClosed} title={top ? title(top) : ''} crumb={path.slice(0, -1).map(title).join(' › ')} onBack={path.length > 1 ? back : undefined} onClose={close}>
         {top && <SheetBody route={top} gym={gym} brands={brands} reloadBrands={reloadBrands} push={push} back={back} />}
       </Sheet>
     </>
@@ -187,7 +229,7 @@ function SheetBody({ route: r, gym, brands, reloadBrands, push, back }: {
   route: Route; gym: GymSetup; brands: Brand[]; reloadBrands: () => void; push: (r: Route) => void; back: () => void;
 }) {
   switch (r.k) {
-    case 'equipment': return <EquipmentList gym={gym} />;
+    case 'equipment': return <EquipmentList gym={gym} onOpen={push} />;
     case 'bars': return <BarsList gym={gym} push={push} />;
     case 'weights': return <WeightsList gym={gym} eq={r.eq} push={push} />;
     case 'attachments': return <AttachmentsList gym={gym} eq={r.eq} />;
@@ -205,30 +247,33 @@ function SheetBody({ route: r, gym, brands, reloadBrands, push, back }: {
 
 // ───────────────────────── Equipment ─────────────────────────
 
-/** Which equipment types this gym has, as a checklist. */
-export function EquipmentList({ gym }: { gym: GymSetup }) {
+/** The equipment types this gym has; pencil opens its setup, trash removes it, "+" chips add one back. */
+export function EquipmentList({ gym, onOpen }: { gym: GymSetup; onOpen?: (r: Route) => void }) {
   const { update } = useGyms();
-  const toggle = (e: Equipment) => {
-    const on = gym.equipment.includes(e);
+  const add = (e: Equipment) => {
     const att = { ...gym.attachmentsByEq };
-    if (!on && e === 'cable' && !att.cable?.length) att.cable = CABLE_ATTACHMENTS.filter((a) => a !== 'No attachment');
-    update(gym.id, { equipment: on ? gym.equipment.filter((x) => x !== e) : [...gym.equipment, e], attachmentsByEq: att });
+    if (e === 'cable' && !att.cable?.length) att.cable = CABLE_ATTACHMENTS.filter((a) => a !== 'No attachment');
+    update(gym.id, { equipment: [...gym.equipment, e], attachmentsByEq: att });
   };
+  const shown = EQUIPMENT_SHOWN.filter((e) => gym.equipment.includes(e));
   return (
     <>
-      <SelectAll all={EQUIPMENT_SHOWN.every((e) => gym.equipment.includes(e))} none={!gym.equipment.some((e) => e !== 'band')}
-        onAll={() => update(gym.id, { equipment: [...new Set([...gym.equipment, ...EQUIPMENT_SHOWN])] })}
-        onNone={() => update(gym.id, { equipment: [] })} />
-      <Group footer="Equipment that is ticked gets its own row on the gym page.">
-        {EQUIPMENT_SHOWN.map((e) => <CheckRow key={e} title={EQUIPMENT_LABEL[e]} checked={gym.equipment.includes(e)} onToggle={() => toggle(e)} />)}
+      <Group footer={shown.length ? 'Each type has its own row on the gym page.' : undefined}>
+        {shown.map((e) => {
+          const r = onOpen ? routeFor(e) : null;
+          return <ItemRow key={e} title={EQUIPMENT_LABEL[e]} onEdit={r ? () => onOpen!(r) : undefined}
+            onDelete={() => update(gym.id, { equipment: gym.equipment.filter((x) => x !== e) })} />;
+        })}
+        {!shown.length && <Text style={[styles.dim, { padding: 16 }]}>No equipment yet. Add it below.</Text>}
       </Group>
+      <AddChips title="Add equipment" items={EQUIPMENT_SHOWN.filter((e) => !gym.equipment.includes(e)).map((e) => ({ key: e, label: EQUIPMENT_LABEL[e] }))} onAdd={(k) => add(k as Equipment)} />
     </>
   );
 }
 
 // ───────────────────────── Barbells ─────────────────────────
 
-/** Bars at this gym: tick the ones it has, each with its empty weight; attachments below. */
+/** Bars at this gym, each with its empty (base) weight; attachments below. */
 function BarsList({ gym, push }: { gym: GymSetup; push: (r: Route) => void }) {
   const { update } = useGyms();
   const { profile } = useProfile();
@@ -238,64 +283,47 @@ function BarsList({ gym, push }: { gym: GymSetup; push: (r: Route) => void }) {
   const [adding, setAdding] = useState({ name: '', kg: '' });
   const shown = (v: number | undefined) => (v == null ? '' : String(r2(toDisplay(v, unit))));
   const parse = (t: string) => { const v = parseFloat(t.replace(',', '.')); return Number.isFinite(v) && v >= 0 ? Math.round(fromDisplay(v, unit) * 1000) / 1000 : null; };
-  const custom = [...new Set([...gym.barTypes, ...Object.keys(gym.barWeights)])].filter((b) => !(BAR_TYPES as readonly string[]).includes(b));
-  const all = [...custom, ...BAR_TYPES];
   const weightOf = (b: string) => gym.barWeights[b] ?? BAR_WEIGHTS_KG[b];
-  const toggle = (b: string) => update(gym.id, {
-    barTypes: gym.barTypes.includes(b) ? gym.barTypes.filter((x) => x !== b) : [...gym.barTypes, b],
-    barWeights: gym.barWeights[b] == null && BAR_WEIGHTS_KG[b] != null ? { ...gym.barWeights, [b]: BAR_WEIGHTS_KG[b] } : gym.barWeights,
-  });
-  const add = () => {
-    const n = adding.name.trim(); const w = parse(adding.kg);
-    setAdding({ name: '', kg: '' });
-    if (!n || all.some((x) => lower(x) === lower(n))) return;
+  const addBar = (n: string, w: number | null | undefined) => {
+    if (!n || gym.barTypes.some((x) => lower(x) === lower(n))) return;
     update(gym.id, { barTypes: [...gym.barTypes, n], barWeights: { ...gym.barWeights, ...(w != null ? { [n]: w } : {}) } });
   };
+  const add = () => { const n = adding.name.trim(); const w = parse(adding.kg); setAdding({ name: '', kg: '' }); addBar(n, w ?? BAR_WEIGHTS_KG[n]); };
   const inp = { color: colors.text, fontSize: 17, paddingVertical: 8 };
   return (
     <>
-      <SelectAll all={all.every((b) => gym.barTypes.includes(b))} none={!gym.barTypes.length}
-        onAll={() => update(gym.id, { barTypes: all, barWeights: { ...Object.fromEntries(all.map((b) => [b, weightOf(b) ?? 20])), ...gym.barWeights } })}
-        onNone={() => update(gym.id, { barTypes: [] })} />
       <Group footer={`Base weight is the empty bar (${u}). The plate loader counts the bar plus the plates.`}>
-        {all.map((b) => {
+        {gym.barTypes.map((b) => {
           const w = weightOf(b);
-          const isCustom = !(BAR_TYPES as readonly string[]).includes(b);
           return (
-            <CheckRow key={b} title={b} sub={w != null ? `${r2(toDisplay(w, unit))} ${u}` : 'Weight not set'} link={editing === b ? 'Close' : 'Edit weight'}
-              onLink={() => setEditing(editing === b ? null : b)} checked={gym.barTypes.includes(b)} onToggle={() => toggle(b)}>
+            <ItemRow key={b} title={b} sub={w != null ? `${r2(toDisplay(w, unit))} ${u}` : 'Weight not set'}
+              onEdit={() => setEditing(editing === b ? null : b)} onDelete={() => { update(gym.id, { barTypes: gym.barTypes.filter((x) => x !== b) }); if (editing === b) setEditing(null); }}>
               {editing === b && (
                 <View style={{ gap: 10 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={[styles.dim, { flex: 1 }]}>Name</Text>
+                    <CommitInput initial={b} style={[inputStyle, { width: 180, paddingVertical: 8 }]} onCommit={(t) => {
+                      const v = t.trim(); if (!v || v === b || gym.barTypes.includes(v)) return;
+                      const { [b]: bw, ...rest } = gym.barWeights;
+                      update(gym.id, { barTypes: gym.barTypes.map((x) => (x === b ? v : x)), barWeights: bw != null ? { ...rest, [v]: bw } : rest });
+                      setEditing(v);
+                    }} />
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Text style={[styles.dim, { flex: 1 }]}>Base weight</Text>
-                    <CommitInput initial={shown(w)} keyboardType="decimal-pad" placeholder={u} autoFocus
+                    <CommitInput initial={shown(w)} keyboardType="decimal-pad" placeholder={u}
                       style={[inputStyle, { width: 96, textAlign: 'right', paddingVertical: 8 }]}
                       onCommit={(t) => { const v = parse(t); if (v != null) update(gym.id, { barWeights: { ...gym.barWeights, [b]: v } }); }} />
                     <Text style={styles.dim}>{u}</Text>
                   </View>
-                  {isCustom && (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Text style={[styles.dim, { flex: 1 }]}>Name</Text>
-                      <CommitInput initial={b} style={[inputStyle, { width: 180, paddingVertical: 8 }]} onCommit={(t) => {
-                        const v = t.trim(); if (!v || v === b || all.includes(v)) return;
-                        const { [b]: bw, ...rest } = gym.barWeights;
-                        update(gym.id, { barTypes: gym.barTypes.map((x) => (x === b ? v : x)), barWeights: bw != null ? { ...rest, [v]: bw } : rest });
-                        setEditing(v);
-                      }} />
-                    </View>
-                  )}
-                  {isCustom && (
-                    <Pressable onPress={() => { const { [b]: _w, ...rest } = gym.barWeights; update(gym.id, { barTypes: gym.barTypes.filter((x) => x !== b), barWeights: rest }); setEditing(null); }}>
-                      <Text style={{ color: colors.danger, fontWeight: '600' }}>Remove {b}</Text>
-                    </Pressable>
-                  )}
                 </View>
               )}
-            </CheckRow>
+            </ItemRow>
           );
         })}
+        {!gym.barTypes.length && <Text style={[styles.dim, { padding: 16 }]}>No bars yet. Add one below.</Text>}
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
-          <TextInput value={adding.name} onChangeText={(name) => setAdding((a) => ({ ...a, name }))} placeholder="Add a bar type" placeholderTextColor={colors.textDim} style={[inp, { flex: 1, minWidth: 0 }]} />
+          <TextInput value={adding.name} onChangeText={(name) => setAdding((a) => ({ ...a, name }))} placeholder="Add a bar" placeholderTextColor={colors.textDim} style={[inp, { flex: 1, minWidth: 0 }]} />
           <TextInput value={adding.kg} onChangeText={(kg) => setAdding((a) => ({ ...a, kg }))} onSubmitEditing={add} keyboardType="decimal-pad" placeholder={u}
             placeholderTextColor={colors.textDim} style={[inp, { width: 56, textAlign: 'right' }]} />
           <Pressable onPress={add} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.text }}>
@@ -303,6 +331,7 @@ function BarsList({ gym, push }: { gym: GymSetup; push: (r: Route) => void }) {
           </Pressable>
         </View>
       </Group>
+      <AddChips title="Standard bars" items={BAR_TYPES.filter((b) => !gym.barTypes.includes(b)).map((b) => ({ key: b, label: b }))} onAdd={(b) => addBar(b, weightOf(b))} />
       <Group>
         <OpenRow title="Attachments" sub={(gym.attachmentsByEq.barbell ?? []).join(', ') || 'Wrist wraps, straps, landmine…'} onPress={() => push({ k: 'attachments', eq: 'barbell' })} />
       </Group>
@@ -312,30 +341,29 @@ function BarsList({ gym, push }: { gym: GymSetup; push: (r: Route) => void }) {
 
 // ───────────────────────── Dumbbells / kettlebells / medicine balls ─────────────────────────
 
-/** Sizes this gym has, as a checklist of every common size plus your own. */
+/** Sizes this gym has; pencil changes a size, trash removes it, "+" chips add common sizes. */
 function WeightsList({ gym, eq, push }: { gym: GymSetup; eq: WeightListEq; push: (r: Route) => void }) {
   const { update } = useGyms();
-  const have = gym.weightLists[eq] ?? [];
-  const all = [...new Set([...WEIGHT_CATALOG[eq], ...have])].sort((a, b) => a - b);
+  const { ask, node } = usePrompt();
+  const have = [...(gym.weightLists[eq] ?? [])].sort((a, b) => a - b);
   const put = (list: number[]) => update(gym.id, { weightLists: { ...gym.weightLists, [eq]: [...new Set(list)].sort((a, b) => a - b) } });
+  const num = (t: string) => { const v = parseFloat(t.replace(',', '.')); return Number.isFinite(v) && v > 0 ? r2(v) : null; };
   return (
     <>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <SelectAll all={all.every((w) => have.includes(w))} none={!have.length} onAll={() => put(all)} onNone={() => put([])} />
-        </View>
-        <Text style={styles.dim}>{have.length} selected</Text>
-      </View>
       <Group footer="Exercises step through these with − / + and show the nearest one you have.">
-        {all.map((w) => <CheckRow key={w} title={`${w} kg`} checked={have.includes(w)} onToggle={() => put(have.includes(w) ? have.filter((x) => x !== w) : [...have, w])} />)}
-        <AddRow placeholder="Add a weight" unit="kg" numeric onAdd={(t) => {
-          const v = parseFloat(t.replace(',', '.'));
-          if (Number.isFinite(v) && v > 0) put([...have, r2(v)]);
-        }} />
+        {have.map((w) => (
+          <ItemRow key={w} title={`${w} kg`}
+            onEdit={() => ask({ title: `Change ${w} kg`, initial: String(w), placeholder: 'kg', numeric: true, onSubmit: (t) => { const v = num(t); if (v != null) put([...have.filter((x) => x !== w), v]); } })}
+            onDelete={() => put(have.filter((x) => x !== w))} />
+        ))}
+        {!have.length && <Text style={[styles.dim, { padding: 16 }]}>No weights yet. Add them below.</Text>}
+        <AddRow placeholder="Add a weight" unit="kg" numeric onAdd={(t) => { const v = num(t); if (v != null) put([...have, v]); }} />
       </Group>
+      <AddChips title="Common sizes" items={WEIGHT_CATALOG[eq].filter((w) => !have.includes(w)).map((w) => ({ key: String(w), label: `${w} kg` }))} onAdd={(k) => put([...have, Number(k)])} />
       <Group>
         <OpenRow title="Attachments" sub={(gym.attachmentsByEq[eq] ?? []).join(', ') || 'None yet'} onPress={() => push({ k: 'attachments', eq })} />
       </Group>
+      {node}
     </>
   );
 }
@@ -351,8 +379,8 @@ function AttachmentsList({ gym, eq }: { gym: GymSetup; eq: Equipment }) {
         onChange={(list) => update(gym.id, { attachmentsByEq: { ...gym.attachmentsByEq, [eq]: list } })} />
       <Text style={styles.dim}>
         {eq === 'machine' ? 'These show for every machine. Attachments of one machine are under that machine.'
-          : eq === 'smith' ? 'These show for every smith machine. Attachments of one smith machine are under that machine.'
-            : 'You pick one of these on an exercise. Leave it empty when there are none.'}
+          : eq === 'smith' ? 'These show for every Smith. Attachments of one Smith are under that Smith.'
+            : 'You pick one of these on an exercise. Tap a name to rename it.'}
       </Text>
     </>
   );
@@ -373,110 +401,131 @@ function MachinesRoot({ gym, push }: { gym: GymSetup; push: (r: Route) => void }
       </Group>
       <Group>
         <OpenRow title="Attachments (all machines)" sub={(gym.attachmentsByEq.machine ?? []).join(', ') || 'None'} onPress={() => push({ k: 'attachments', eq: 'machine' })} />
-        <OpenRow title="Brands & series" sub="Rename or delete brands, set pin / plate per series" onPress={() => push({ k: 'brands' })} />
+        <OpenRow title="Brands & series" sub="Every brand and series, at all gyms" onPress={() => push({ k: 'brands' })} />
       </Group>
     </>
   );
 }
 
 /**
- * Brands and their series (Aura, Ultra, Versa…) for one kind of loading, or for
- * smith machines. Tick what the gym has; "Machines" opens the machines in that line.
+ * Brands and their series (Aura, Ultra, Versa…) for one kind of loading, or for Smith.
+ * You type them yourself; each row has a pencil (rename) and a trash can (remove from this gym).
+ * Smith has its own series: pin / plate series don't show there and smith series don't show under machines.
  */
 function Lines({ gym, kind, load, brands, reloadBrands, push }: {
   gym: GymSetup; kind: Kind; load: MachineLoad | null; brands: Brand[]; reloadBrands: () => void; push: (r: Route) => void;
 }) {
   const db = useSQLiteContext();
   const { update } = useGyms();
-  const [seriesFor, setSeriesFor] = useState<Brand | null>(null);
+  const { ask, node } = usePrompt();
+  const seriesLoad: SeriesLoad = kind === 'smith' ? 'smith' : load!;
   const inLine = (brandId: string | null, seriesId: string | null) => gym.machines.filter((m) =>
     kindOf(m) === kind && (kind === 'smith' || m.load === load) && m.brandId === brandId && m.seriesId === seriesId);
-  // Smith machines: series without a loading type (pin/plate series are for machines), or that already have smith machines.
-  const seriesOf = (b: Brand) => b.series.filter((s) => !s.loadType || (kind === 'machine' && s.loadType === load) || inLine(b.id, s.id).length > 0);
+  const fits = (s: Series) => s.loadType === seriesLoad || (!s.loadType && kind === 'machine' && load !== 'assisted');
   const hasBrand = (b: Brand) => !gym.brandIds || gym.brandIds.includes(b.id);
-  const hasSeries = (b: Brand, s: Series) => hasBrand(b) && (!gym.seriesIds || gym.seriesIds.includes(s.id));
+  const hasSeries = (s: Series) => !gym.seriesIds || gym.seriesIds.includes(s.id);
+  const seriesOf = (b: Brand) => b.series.filter((s) => (fits(s) && hasSeries(s)) || inLine(b.id, s.id).length > 0);
   const allSeries = brands.flatMap((b) => b.series.map((s) => s.id));
-  const toggleSeries = (b: Brand, s: Series) => {
-    if (hasSeries(b, s)) { update(gym.id, { seriesIds: (gym.seriesIds ?? allSeries).filter((x) => x !== s.id) }); return; }
-    // Turning on one series of a brand that was off: only that series, not the brand's others.
-    let ids = gym.seriesIds ?? allSeries;
-    if (!hasBrand(b)) ids = ids.filter((x) => !b.series.some((y) => y.id === x));
-    update(gym.id, { brandIds: gym.brandIds && !gym.brandIds.includes(b.id) ? [...gym.brandIds, b.id] : gym.brandIds, seriesIds: [...new Set([...ids, s.id])] });
-  };
-  const toggleBrand = (b: Brand) => {
-    const cur = gym.brandIds ?? brands.map((x) => x.id);
-    update(gym.id, { brandIds: cur.includes(b.id) ? cur.filter((x) => x !== b.id) : [...cur, b.id] });
+  const word = kind === 'smith' ? 'Smith' : 'machine';
+  const count = (brandId: string | null, seriesId: string | null) => {
+    const n = inLine(brandId, seriesId).length;
+    return kind === 'smith' ? (n ? `${n} Smith` : 'No Smith yet') : plural(n, 'machine');
   };
   const open = (brandId: string | null, seriesId: string | null) => push({ k: 'line', kind, load, brandId, seriesId });
-  const count = (brandId: string | null, seriesId: string | null) => plural(inLine(brandId, seriesId).length, kind === 'smith' ? 'smith machine' : 'machine');
+  /** Make sure the gym has this brand (and series), without turning on the brand's other series. */
+  const include = (brandId: string, seriesId?: string) => {
+    let bids = gym.brandIds; let sids = gym.seriesIds;
+    if (bids && !bids.includes(brandId)) {
+      const b = brands.find((x) => x.id === brandId);
+      bids = [...bids, brandId];
+      sids = (sids ?? allSeries).filter((id) => !b?.series.some((y) => y.id === id));
+    }
+    if (seriesId && sids && !sids.includes(seriesId)) sids = [...sids, seriesId];
+    update(gym.id, { brandIds: bids, seriesIds: sids });
+  };
+  const addSeries = async (b: Brand, name: string) => {
+    const hit = b.series.find((s) => lower(s.name) === lower(name) && (s.loadType === seriesLoad || !s.loadType));
+    let id = hit?.id;
+    if (hit && !hit.loadType) await setSeriesLoad(db, hit.id, seriesLoad);
+    if (!id) id = await createSeries(db, b.id, name, seriesLoad);
+    include(b.id, id);
+    reloadBrands();
+  };
+  const removeSeries = (b: Brand, s: Series) => {
+    const ms = inLine(b.id, s.id);
+    showAlert(`Remove ${b.name} ${s.name}?`, ms.length ? `Its ${count(b.id, s.id)} at ${gym.name} are removed too.` : `It is removed from ${gym.name}.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => update(gym.id, {
+        seriesIds: (gym.seriesIds ?? allSeries).filter((x) => x !== s.id),
+        machines: gym.machines.filter((m) => !ms.includes(m)),
+      }) },
+    ]);
+  };
+  const removeBrand = (b: Brand) => {
+    const ms = gym.machines.filter((m) => m.brandId === b.id);
+    showAlert(`Remove ${b.name}?`, ms.length ? `${b.name} and its ${plural(ms.length, 'machine')} are removed from ${gym.name}.` : `${b.name} is removed from ${gym.name}.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => update(gym.id, {
+        brandIds: (gym.brandIds ?? brands.map((x) => x.id)).filter((x) => x !== b.id),
+        machines: gym.machines.filter((m) => m.brandId !== b.id),
+      }) },
+    ]);
+  };
+  const shownBrands = brands.filter((b) => hasBrand(b) || gym.machines.some((m) => m.brandId === b.id && kindOf(m) === kind));
   const noBrand = inLine(null, null);
   return (
     <>
       <Text style={styles.dim}>
-        {kind === 'smith' ? 'Tick the brands and series of smith machines at this gym, then open one to add its smith machines.'
-          : `Tick the ${LOAD_LABEL[load!].toLowerCase()} lines this gym has (e.g. Matrix Aura), then open one to tick its machines.`}
+        {kind === 'smith' ? `Type the brands and series of the Smith at ${gym.name} (e.g. Matrix › XULT), then open a series to add its Smith.`
+          : `Type the ${LOAD_LABEL[load!].toLowerCase()} brands and series at ${gym.name} (e.g. Matrix › Aura), then open a series to add its machines.`}
       </Text>
-      {brands.map((b) => {
+      {shownBrands.map((b) => {
         const ss = seriesOf(b);
+        const loose = inLine(b.id, null);
         return (
           <View key={b.id} style={{ gap: 8 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={{ flex: 1, color: colors.textDim, fontSize: 13, fontWeight: '600', letterSpacing: 0.4, marginLeft: 16 }}>{b.name.toUpperCase()}</Text>
-              <Pressable hitSlop={8} onPress={() => setSeriesFor(b)}>
-                <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' }}>+ Add series</Text>
-              </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16 }}>
+              <Text style={{ flex: 1, color: colors.text, fontSize: 18, fontWeight: '700' }}>{b.name}</Text>
+              <IconBtn name="pencil" label={`Rename ${b.name}`} onPress={() => ask({ title: 'Rename brand', initial: b.name, placeholder: 'Brand name',
+                onSubmit: async (v) => { await renameBrand(db, b.id, v); reloadBrands(); } })} />
+              <IconBtn name="trash" label={`Remove ${b.name}`} danger onPress={() => removeBrand(b)} />
             </View>
-            {ss.length > 0 && (
-              <Group>
-                {ss.map((s) => <CheckRow key={s.id} title={s.name} sub={`${b.name} · ${count(b.id, s.id)}`} link={kind === 'smith' ? 'Smith machines' : 'Machines'}
-                  onLink={() => open(b.id, s.id)} checked={hasSeries(b, s)} onToggle={() => toggleSeries(b, s)} />)}
-              </Group>
-            )}
-            {(b.series.length === 0 || kind === 'smith') && (
-              <Group>
-                <CheckRow title={b.name} sub={`${b.series.length ? 'Brand only' : 'No series'} · ${count(b.id, null)}`} link={kind === 'smith' ? 'Smith machines' : 'Machines'}
-                  onLink={() => open(b.id, null)} checked={hasBrand(b)} onToggle={() => toggleBrand(b)} />
-              </Group>
-            )}
+            <Group>
+              {ss.map((s) => (
+                <ItemRow key={s.id} title={s.name} sub={count(b.id, s.id)} onPress={() => open(b.id, s.id)}
+                  onEdit={() => ask({ title: `Rename ${b.name} ${s.name}`, initial: s.name, placeholder: 'Series name', onSubmit: async (v) => { await renameSeries(db, s.id, v); reloadBrands(); } })}
+                  onDelete={() => removeSeries(b, s)} />
+              ))}
+              {(loose.length > 0 || !ss.length) && <OpenRow title={ss.length ? `${b.name} without a series` : `${b.name} ${kind === 'smith' ? 'Smith' : 'machines'}`} sub={count(b.id, null)} onPress={() => open(b.id, null)} />}
+              <AddRow placeholder={`Add a ${b.name} series`} onAdd={(t) => addSeries(b, t)} />
+            </Group>
           </View>
         );
       })}
-      <Group footer={noBrand.length ? undefined : 'Brands are shared by all gyms; ticking says which ones this gym has.'}>
+      <Group>
         {noBrand.length > 0 && <OpenRow title="Without a brand" sub={noBrand.map((m) => m.name).join(', ')} onPress={() => open(null, null)} />}
-        <AddRow placeholder="Add a brand, e.g. Matrix" onAdd={async (t) => { await createBrand(db, t); reloadBrands(); }} />
+        <AddRow placeholder="Add a brand, e.g. Matrix" onAdd={async (t) => { const id = await createBrand(db, t); include(id); reloadBrands(); }} />
       </Group>
-      {seriesFor && (
-        <NamePrompt title={`New ${seriesFor.name} series`} initial="" placeholder={kind === 'smith' ? 'e.g. Magnum' : load === 'plate' ? 'e.g. Magnum' : 'e.g. Aura'} onClose={() => setSeriesFor(null)}
-          onSubmit={async (name) => {
-            const b = seriesFor;
-            setSeriesFor(null);
-            const id = await createSeries(db, b.id, name, kind === 'smith' ? null : load);
-            // A new series is at this gym straight away.
-            update(gym.id, {
-              brandIds: gym.brandIds && !gym.brandIds.includes(b.id) ? [...gym.brandIds, b.id] : gym.brandIds,
-              seriesIds: gym.seriesIds ? [...gym.seriesIds, id] : (gym.brandIds && !gym.brandIds.includes(b.id) ? [...allSeries.filter((x) => !b.series.some((y) => y.id === x)), id] : null),
-            });
-            reloadBrands();
-          }} />
-      )}
+      <Text style={[styles.dim, { fontSize: 12 }]}>Brand and series names are the same at every gym; removing one only takes it off {gym.name}. A {word} is added inside its series.</Text>
+      {node}
     </>
   );
 }
 
-/** Machines of one line (e.g. Matrix Aura, pin loaded): tick the ones the gym has. */
+/** Machines of one line (e.g. Matrix Aura, pin loaded): the ones you typed, pencil to set up, trash to remove. */
 function LineMachines({ gym, line, brands, push }: { gym: GymSetup; line: Extract<Route, { k: 'line' }>; brands: Brand[]; push: (r: Route) => void }) {
   const { update } = useGyms();
   const { kind, load, brandId, seriesId } = line;
   const here = gym.machines.filter((m) => kindOf(m) === kind && (kind === 'smith' || m.load === load) && m.brandId === brandId && m.seriesId === seriesId);
-  const catalog = (kind === 'smith' ? SMITH_CATALOG : MACHINE_CATALOG[load ?? 'pin']).filter((n) => !here.some((m) => lower(m.name) === lower(n)));
   const b = brands.find((x) => x.id === brandId);
-  const lineName = [b?.name, b?.series.find((x) => x.id === seriesId)?.name].filter(Boolean).join(' ') || 'this gym';
-  const add = (name: string, open?: boolean) => {
+  const lineName = [b?.name, b?.series.find((x) => x.id === seriesId)?.name].filter(Boolean).join(' ') || 'No brand';
+  const add = (name: string) => {
+    const hit = here.find((m) => lower(m.name) === lower(name));
+    if (hit) { push({ k: 'machine', id: hit.id }); return; }
     const m = newMachine(name, kind === 'smith'
       ? { kind: 'smith', load: 'plate', stackKg: [], brandId, seriesId, baseKg: null }
       : { kind: 'machine', load: load ?? 'pin', brandId, seriesId, ...(load === 'plate' ? { stackKg: [] } : {}) });
     update(gym.id, { machines: [...gym.machines, m] });
-    if (open) push({ k: 'machine', id: m.id });
   };
   const remove = (m: Machine) => showAlert(`Remove ${m.name}?`, `It is taken off ${gym.name} with its settings. Exercises on it keep their history.`, [
     { text: 'Cancel', style: 'cancel' },
@@ -484,20 +533,17 @@ function LineMachines({ gym, line, brands, push }: { gym: GymSetup; line: Extrac
   ]);
   return (
     <>
-      <Text style={styles.dim}>Tick the {kind === 'smith' ? 'smith machines' : 'machines'} {lineName} has here. Tap Set up for {kind === 'smith' ? 'the bar weight and attachments' : load === 'plate' ? 'attachments' : 'attachments and the pin stack'}.</Text>
       <Group>
-        {here.map((m) => <CheckRow key={m.id} title={m.name} sub={machineSummary(m)} link="Set up" onLink={() => push({ k: 'machine', id: m.id })} checked onToggle={() => remove(m)} />)}
-        {catalog.map((n) => <CheckRow key={n} title={n} checked={false} onToggle={() => add(n)} />)}
-        <AddRow placeholder={kind === 'smith' ? 'Add a smith machine' : 'Add a machine, e.g. Leg Extension'} onAdd={(t) => {
-          const hit = here.find((m) => lower(m.name) === lower(t));
-          if (hit) push({ k: 'machine', id: hit.id }); else add(t, true);
-        }} />
+        <AddRow placeholder={kind === 'smith' ? 'Add a Smith' : 'Add a machine, e.g. Leg Extension'} onAdd={add} />
+      </Group>
+      <Group footer={here.length ? `Pencil: ${kind === 'smith' ? 'bar weight and attachments' : load === 'plate' ? 'attachments' : 'attachments and the pin stack'}.` : undefined}>
+        {here.map((m) => <ItemRow key={m.id} title={m.name} sub={machineSummary(m)} onEdit={() => push({ k: 'machine', id: m.id })} onDelete={() => remove(m)} />)}
+        {!here.length && <Text style={[styles.dim, { padding: 16 }]}>No {kind === 'smith' ? 'Smith' : 'machines'} in {lineName} yet. Type one above.</Text>}
       </Group>
     </>
   );
 }
 
-/** One machine: name, brand, type, unit (smith: bar weight) and rows to its attachments and pin stack. */
 function MachinePage({ gym, id, brands, push, back }: { gym: GymSetup; id: string; brands: Brand[]; push: (r: Route) => void; back: () => void }) {
   const { update } = useGyms();
   const m = gym.machines.find((x) => x.id === id);
@@ -543,7 +589,7 @@ function MachinePage({ gym, id, brands, push, back }: { gym: GymSetup; id: strin
       </ChipRow>
       {brand && brand.series.length > 0 && (
         <ChipRow wrap>
-          {brand.series.filter((x) => !gym.seriesIds || gym.seriesIds.includes(x.id) || x.id === m.seriesId).map((x) => (
+          {brand.series.filter((x) => x.id === m.seriesId || ((!gym.seriesIds || gym.seriesIds.includes(x.id)) && (smith ? x.loadType === 'smith' || !x.loadType : x.loadType !== 'smith'))).map((x) => (
             <Chip key={x.id} label={x.name} active={x.id === m.seriesId} onPress={() => put({ seriesId: x.id === m.seriesId ? null : x.id })} />
           ))}
         </ChipRow>
@@ -567,7 +613,7 @@ function MachineAttachments({ gym, id }: { gym: GymSetup; id: string }) {
       <ListEditor items={m.attachments ?? []} placeholder={`Add a ${m.name} attachment`}
         onChange={(attachments) => update(gym.id, { machines: gym.machines.map((x) => (x.id === m.id ? { ...x, attachments } : x)) })} />
       <Text style={styles.dim}>
-        {general.length ? `Every ${eq === 'smith' ? 'smith machine' : 'machine'} also has: ${general.join(', ')}.` : 'Only this machine has these; you pick one on an exercise that uses it.'}
+        {general.length ? `Every ${eq === 'smith' ? 'Smith' : 'machine'} also has: ${general.join(', ')}.` : 'Only this machine has these; you pick one on an exercise that uses it.'}
       </Text>
     </>
   );
@@ -608,7 +654,7 @@ function MachineStack({ gym, id }: { gym: GymSetup; id: string }) {
         {sorted.map((kg, i) => (
           <FieldRow key={`${kg}-${i}`} label={`${show(kg)} ${ul}`}>
             <Pressable onPress={() => put({ stackKg: sorted.filter((_, j) => j !== i) })} hitSlop={8}>
-              <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
+              <Icon name="trash" size={18} color={colors.danger} />
             </Pressable>
           </FieldRow>
         ))}
@@ -654,7 +700,7 @@ function PlateStockEditor({ list, onChange, footer }: { list: PlateStock[]; onCh
           <Text style={{ color: p.pairs ? colors.text : colors.textDim, fontSize: 17, fontWeight: '700', width: 64, textAlign: 'center' }}>{p.pairs} {p.pairs === 1 ? 'pair' : 'pairs'}</Text>
           <Step label="+" onPress={() => put(p.kg, p.pairs + 1)} />
           <Pressable onPress={() => onChange(list.filter((x) => x.kg !== p.kg))} hitSlop={8} style={{ paddingLeft: 6 }}>
-            <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
+            <Icon name="trash" size={18} color={colors.danger} />
           </Pressable>
         </FieldRow>
       ))}

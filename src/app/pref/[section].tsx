@@ -21,7 +21,11 @@ import { ACCENTS, colors, isHex, RETRO_PRESETS, type Accent } from '../../theme/
 import { copyGymSetups } from '../../repo/exerciseGym';
 import { GymEditor } from '../../components/GymEditor';
 import { useGyms } from '../../components/useGyms';
-import { DEFAULT_GROUPS, MUSCLE_LABEL, MUSCLES, type MuscleGroupDef } from '../../data/muscles';
+import { DEFAULT_GROUPS, MUSCLE_LABEL, MUSCLES, NO_MUSCLE_EDITS, type MuscleGroupDef } from '../../data/muscles';
+import { countExercisesWithMuscle, replaceMuscle } from '../../repo/exercises';
+import { newId } from '../../domain/ids';
+import { Icon } from '../../components/Icon';
+import { NamePrompt } from '../../components/fitness/RoutineHeader';
 
 const TITLES: Record<string, string> = {
   profile: 'Profile', inventory: 'Plate inventory', muscles: 'Muscle groups', workout: 'Workout', gyms: 'Gyms', attachments: 'Equipment & attachments', health: 'Health Connect', alerts: 'Timer alerts', reminders: 'Reminders', schedule: 'Plan & schedule',
@@ -197,6 +201,44 @@ function MuscleGroupsSection() {
   const [open, setOpen] = useState<number | null>(null);
   const [adding, setAdding] = useState('');
   const save = (next: MuscleGroupDef[]) => setPrefs({ muscleGroups: next });
+  const db = useSQLiteContext();
+  const { bump } = useDataVersion();
+  const edits = prefs.muscleEdits ?? NO_MUSCLE_EDITS;
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [newMuscle, setNewMuscle] = useState('');
+  const [groupMuscle, setGroupMuscle] = useState('');
+  /** A new muscle of your own; optionally straight into a group. */
+  const addMuscle = (label: string, groupIndex?: number) => {
+    const name = label.trim();
+    if (!name || MUSCLES.some((m) => MUSCLE_LABEL[m]?.toLowerCase() === name.toLowerCase())) return;
+    const id = `custom-${newId()}`;
+    setPrefs({
+      muscleEdits: { ...edits, custom: [...edits.custom, { id, label: name }] },
+      ...(groupIndex != null ? { muscleGroups: groups.map((g, j) => (j === groupIndex ? { ...g, muscles: [...g.muscles, id] } : g)) } : {}),
+    });
+  };
+  const deleteMuscle = async (m: string) => {
+    const label = MUSCLE_LABEL[m];
+    const used = await countExercisesWithMuscle(db, m);
+    const drop = async (to?: string) => {
+      if (to) { await replaceMuscle(db, m, to); bump(); }
+      setPrefs({
+        muscleEdits: { ...edits, removed: [...new Set([...edits.removed, m])] },
+        muscleGroups: groups.map((g) => ({ ...g, muscles: g.muscles.filter((x) => x !== m) })),
+      });
+    };
+    if (!used) {
+      showAlert(`Delete ${label}?`, 'No exercise uses it.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => drop() }]);
+      return;
+    }
+    // Exercises move to another muscle: first the others in the same group.
+    const own = groups.find((g) => g.muscles.includes(m));
+    const others = [...new Set([...(own?.muscles ?? []), ...MUSCLES])].filter((x) => x !== m && MUSCLES.includes(x)).slice(0, 6);
+    showAlert(`Delete ${label}?`, `${used} ${used === 1 ? 'exercise uses' : 'exercises use'} it. Move ${used === 1 ? 'it' : 'them'} to:`, [
+      ...others.map((x) => ({ text: MUSCLE_LABEL[x], onPress: () => { drop(x); } })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
+  };
   const patch = (i: number, p: Partial<MuscleGroupDef>) => save(groups.map((g, j) => (j === i ? { ...g, ...p } : g)));
   const move = (i: number, d: -1 | 1) => {
     const j = i + d; if (j < 0 || j >= groups.length) return;
@@ -237,6 +279,13 @@ function MuscleGroupsSection() {
                   );
                 })}
               </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <TextInput value={groupMuscle} onChangeText={setGroupMuscle} onSubmitEditing={() => { addMuscle(groupMuscle, i); setGroupMuscle(''); }}
+                  placeholder={`New muscle in ${g.name}`} placeholderTextColor={colors.textDim} style={[inputStyle, { flex: 1, minWidth: 0, paddingVertical: 8 }]} />
+                <Pressable onPress={() => { addMuscle(groupMuscle, i); setGroupMuscle(''); }} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.text }}>
+                  <Text style={{ color: colors.bg, fontWeight: '700' }}>Add</Text>
+                </Pressable>
+              </View>
               <Button label={`Delete ${g.name}`} variant="danger" onPress={() => showAlert(`Delete ${g.name}?`, 'Its muscles stay; they move to “Other” unless they are in another group.', [
                 { text: 'Cancel', style: 'cancel' },
                 { text: 'Delete', style: 'destructive', onPress: () => { save(groups.filter((_, j) => j !== i)); setOpen(null); } },
@@ -252,7 +301,41 @@ function MuscleGroupsSection() {
         </Pressable>
       </View>
       <Button label="Reset to the standard groups" variant="ghost" onPress={() => save(DEFAULT_GROUPS.map((g) => ({ ...g, muscles: [...g.muscles] })))} />
+
+      <Text style={styles.section}>Muscles</Text>
+      <Group footer="Pencil renames a muscle everywhere (picker, workout chips, volume). Trash deletes it; exercises that use it move to a muscle you pick.">
+        {MUSCLES.map((m) => (
+          <View key={m} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ color: colors.text, fontSize: 17 }} numberOfLines={1}>{MUSCLE_LABEL[m]}</Text>
+              <Text style={{ color: colors.textDim, fontSize: 13 }} numberOfLines={1}>{groups.filter((g) => g.muscles.includes(m)).map((g) => g.name).join(', ') || 'No group (Other)'}</Text>
+            </View>
+            <RowIcon name="pencil" label={`Rename ${MUSCLE_LABEL[m]}`} onPress={() => setRenaming(m)} />
+            <RowIcon name="trash" label={`Delete ${MUSCLE_LABEL[m]}`} danger onPress={() => deleteMuscle(m)} />
+          </View>
+        ))}
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
+          <TextInput value={newMuscle} onChangeText={setNewMuscle} onSubmitEditing={() => { addMuscle(newMuscle); setNewMuscle(''); }} placeholder="Add a muscle, e.g. Serratus"
+            placeholderTextColor={colors.textDim} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
+          <Pressable onPress={() => { addMuscle(newMuscle); setNewMuscle(''); }} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.text }}>
+            <Text style={{ color: colors.bg, fontWeight: '700' }}>Add</Text>
+          </Pressable>
+        </View>
+      </Group>
+      {renaming && (
+        <NamePrompt title="Rename muscle" initial={MUSCLE_LABEL[renaming] ?? ''} placeholder="Muscle name" onClose={() => setRenaming(null)}
+          onSubmit={(name) => { const m = renaming; setRenaming(null); setPrefs({ muscleEdits: { ...edits, names: { ...edits.names, [m]: name } } }); }} />
+      )}
     </>
+  );
+}
+
+function RowIcon({ name, label, danger, onPress }: { name: 'pencil' | 'trash'; label: string; danger?: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={6} accessibilityLabel={label}
+      style={{ width: 38, height: 38, borderRadius: colors.retro ? 0 : 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}>
+      <Icon name={name} size={19} color={danger ? colors.danger : colors.text} />
+    </Pressable>
   );
 }
 

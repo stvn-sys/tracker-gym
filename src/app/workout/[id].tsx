@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Animated, Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '../../components/Icon';
+import { useMinimize } from '../../components/fitness/minimize';
 import { Text, TextInput } from '../../components/Txt';
 import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -32,7 +35,7 @@ import { listBrands, type Brand } from '../../repo/brands';
 import { setExerciseNotes } from '../../repo/exercises';
 import {
   addExerciseToWorkout, addSet, reorderWorkoutExercises, setWarmupCount, deleteSet, discardWorkout, finishWorkout, getWorkout,
-  linkSuperset, removeWorkoutExercise, setExerciseNote, swapExercise, unlinkSuperset, updateRoutineFromWorkout, updateSet,
+  duplicateWorkoutExercise, linkSuperset, removeWorkoutExercise, setExerciseNote, swapExercise, unlinkSuperset, updateRoutineFromWorkout, updateSet,
   type WorkoutDetail, type WorkoutExercise, type WorkoutSet,
 } from '../../repo/workouts';
 import { colors } from '../../theme/colors';
@@ -54,6 +57,9 @@ function toPages(exercises: WorkoutExercise[]): WorkoutExercise[][] {
   }
   return pages;
 }
+
+/** No stack header and no stack animation: the screen animates itself (see useMinimize). */
+const SCREEN_OPTIONS = { headerShown: false, presentation: 'transparentModal', animation: 'none' } as const;
 
 export default function ActiveWorkout() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -135,7 +141,10 @@ export default function ActiveWorkout() {
     }
   }, [rest, restLeft, prefs.vibrate, prefs.sound, prefs.warn10]);
 
-  if (!w) return <View style={styles.screen} />;
+  const minimize = useMinimize();
+  const insets = useSafeAreaInsets();
+
+  if (!w) return <View style={styles.screen}><Stack.Screen options={SCREEN_OPTIONS} /></View>;
 
   const pages = toPages(w.exercises);
   const pageIdx = Math.min(page, Math.max(0, pages.length - 1));
@@ -265,7 +274,7 @@ export default function ActiveWorkout() {
 
   const finish = () => {
     const done = w.exercises.some((e) => e.sets.some((s) => s.completedAt));
-    const discard = { text: 'Discard', style: 'destructive' as const, onPress: async () => { clearRest(); setLiveRest(null); await discardWorkout(db, w.id); router.back(); } };
+    const discard = { text: 'Discard', style: 'destructive' as const, onPress: async () => { clearRest(); setLiveRest(null); await discardWorkout(db, w.id); minimize.skipNext(); router.back(); } };
     const save = async (updateRoutine: boolean) => {
       if (updateRoutine) await updateRoutineFromWorkout(db, w.id);
       clearRest(); setLiveRest(null);
@@ -322,20 +331,19 @@ export default function ActiveWorkout() {
   const isLastPage = pageIdx >= pages.length - 1;
 
   return (
-    <View style={styles.screen}>
+    <Animated.View style={[styles.screen, minimize.style]}>
       {prefs.keepAwake && <KeepAwake />}
-      <Stack.Screen
-        options={{
-          headerTitle: () => (
-            <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 16, maxWidth: 220 }}>{title}</Text>
-          ),
-          headerRight: () => (
-            <Pressable onPress={finish} hitSlop={10} style={colors.mf ? { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6, marginRight: 4 } : undefined}>
-              <Text style={{ color: colors.mf ? colors.onAccent : colors.success, fontWeight: colors.mf ? '600' : '800', fontSize: colors.mf ? 14 : 16 }}>Finish</Text>
-            </Pressable>
-          ),
-        }}
-      />
+      <Stack.Screen options={SCREEN_OPTIONS} />
+      {/* Own header (instead of the stack's) so it shrinks into the workout bar with the rest. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 12 }}>
+        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Minimize workout" style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="back" size={24} color={colors.text} />
+        </Pressable>
+        <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontWeight: '700', fontSize: 16 }}>{title}</Text>
+        <Pressable onPress={finish} hitSlop={10} style={colors.mf ? { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 } : undefined}>
+          <Text style={{ color: colors.mf ? colors.onAccent : colors.success, fontWeight: colors.mf ? '600' : '800', fontSize: colors.mf ? 14 : 16 }}>Finish</Text>
+        </Pressable>
+      </View>
 
       {rest && (
         <Pressable onPress={() => changeRest(null)} style={{ backgroundColor: colors.surfaceAlt }}>
@@ -381,11 +389,6 @@ export default function ActiveWorkout() {
         <View style={styles.content}><Text style={styles.dim}>No exercises yet. Tap + to add one.</Text></View>
       ) : (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 18 }} keyboardShouldPersistTaps="handled">
-          {members.length > 1 && (
-            <Text style={{ color: colors.accent, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 }}>
-              SUPERSET {letterOf(members[0].supersetId!)} · one set of each, then rest
-            </Text>
-          )}
           {members.map((we) => {
             const i = w.exercises.indexOf(we);
             const prevEx = w.exercises[i - 1];
@@ -420,11 +423,12 @@ export default function ActiveWorkout() {
                       { text: 'Cancel', style: 'cancel' as const },
                     ]);
                   } },
+                  { label: 'Notes', onPress: () => { setNoteText(we.note ?? ''); setKeepText(we.exercise.notes ?? ''); setNoteFor(we); } },
                   { label: '⋯', onPress: () => showAlert(we.exercise.name, undefined, [
                     ...(!prefs.autoRest ? [{ text: 'Start rest timer', onPress: () => startRest(restFor(we)) }] : []),
                     { text: 'Edit', onPress: () => router.push({ pathname: '/exercise/[id]', params: { id: we.exercise.id } }) },
                     { text: 'Swap', onPress: () => setPicker({ kind: 'swap', we }) },
-                    { text: we.note || we.exercise.notes ? 'Edit notes' : 'Notes', onPress: () => { setNoteText(we.note ?? ''); setKeepText(we.exercise.notes ?? ''); setNoteFor(we); } },
+                    { text: 'Duplicate exercise', onPress: async () => { await duplicateWorkoutExercise(db, w.id, we); reload(); } },
                     ...(w.exercises.length > 1 ? [{ text: 'Reorder', onPress: () => setReorder(w.exercises.map((e) => e.id)) }] : []),
                     { text: 'Remove from workout', style: 'destructive' as const, onPress: () => showAlert(`Remove ${we.exercise.name}?`, undefined, [
                       { text: 'Cancel', style: 'cancel' },
@@ -547,7 +551,7 @@ export default function ActiveWorkout() {
           </View>
         </View>
       </Modal>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -701,19 +705,13 @@ function KeepAwake() {
   return null;
 }
 
-/** "Warm-up" pill with a counter: − / + change the number of warm-up sets. */
+/** "Warm-up" pill: tap to choose how many warm-up sets (they ramp up to the first working weight). */
 function WarmupCounter({ count, onChange }: { count: number; onChange: (n: number) => void }) {
-  const pill = { paddingHorizontal: 12, paddingVertical: 8 } as const;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }}>
-      <Pressable hitSlop={4} disabled={count === 0} onPress={() => onChange(count - 1)} style={[pill, { opacity: count === 0 ? 0.35 : 1 }]}>
-        <Text style={{ color: colors.text, fontWeight: '600' }}>−</Text>
-      </Pressable>
-      <Text style={{ color: colors.text, fontWeight: '600' }}>Warm-up{count ? ` · ${count}` : ''}</Text>
-      <Pressable hitSlop={4} onPress={() => onChange(count + 1)} style={pill}>
-        <Text style={{ color: colors.text, fontWeight: '600' }}>+</Text>
-      </Pressable>
-    </View>
+    <Action label={`Warm-up${count ? ` · ${count}` : ''}`} onPress={() => showAlert('Warm-up sets', 'They ramp up to your first working weight.', [
+      ...[0, 1, 2, 3, 4].map((n) => ({ text: n === 0 ? 'No warm-up' : `${n} warm-up ${n === 1 ? 'set' : 'sets'}${n === count ? '  ✓' : ''}`, onPress: () => { if (n !== count) onChange(n); } })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ])} />
   );
 }
 

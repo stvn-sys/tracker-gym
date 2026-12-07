@@ -123,3 +123,23 @@ export async function deleteExercise(db: SQLiteDatabase, id: string) {
 export async function setExerciseNotes(db: SQLiteDatabase, id: string, notes: string) {
   await db.runAsync('UPDATE exercises SET notes = ?, updated_at = ? WHERE id = ?', notes.trim() || null, now(), id);
 }
+
+/** Exercises that use a muscle (as primary or secondary). */
+export async function countExercisesWithMuscle(db: SQLiteDatabase, m: string) {
+  const r = await db.getFirstAsync<{ n: number }>(
+    'SELECT COUNT(*) AS n FROM exercises WHERE deleted_at IS NULL AND (primary_muscle = ? OR secondary_muscles LIKE ?)', m, `%"${m}"%`);
+  return r?.n ?? 0;
+}
+
+/** Moves every exercise from muscle `from` to muscle `to` (primary and secondary). */
+export async function replaceMuscle(db: SQLiteDatabase, from: string, to: string) {
+  const rows = await db.getAllAsync<{ id: string; primary_muscle: string; secondary_muscles: string }>(
+    'SELECT id, primary_muscle, secondary_muscles FROM exercises WHERE primary_muscle = ? OR secondary_muscles LIKE ?', from, `%"${from}"%`);
+  await db.withTransactionAsync(async () => {
+    for (const r of rows) {
+      const primary = r.primary_muscle === from ? to : r.primary_muscle;
+      const sec = [...new Set((JSON.parse(r.secondary_muscles) as string[]).map((x) => (x === from ? to : x)))].filter((x) => x !== primary);
+      await db.runAsync('UPDATE exercises SET primary_muscle = ?, secondary_muscles = ?, updated_at = ? WHERE id = ?', primary, JSON.stringify(sec), now(), r.id);
+    }
+  });
+}

@@ -1,6 +1,9 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
 ## Open (next version)
+
+## Done in Kinetic 2.7.0 + Fuel 1.2.0
+
 - Smith works like a plate-loaded machine with a barbell: Smith › brand › series (e.g. Matrix XULT)
   › smith, with its own bar (base) weight; in a workout the plate loader uses that bar weight +
   plates, like a barbell. Smith has its own series: series under Plate loaded do NOT show at Smith
@@ -50,7 +53,7 @@
 - "Shared with other gyms" removed; gyms that shared things keep their own copy.
 - Gym setup questionnaire: name › equipment › the same popup rows.
 
-## Done in Kinetic 2.5.0 + Fuel 1.2.0 (Fuel 1.2.0 not built yet)
+## Done in Kinetic 2.5.0 (Fuel part built in 1.2.0)
 - Workout tab redesign (from the mockup): routine name as the title with a ⋯ menu (rename,
   cycle / fixed days, make active, share, new / import routine, delete); hero card for the
   next workout (muscle-group chips, one big Start button); workouts as compact cards that open

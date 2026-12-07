@@ -1,27 +1,44 @@
-import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, Modal, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Txt';
 import { Icon } from './Icon';
 import { useKeyboardHeight } from './useKeyboardHeight';
 import { colors } from '../theme/colors';
 
+const native = Platform.OS !== 'web';
+
 /**
  * Tall bottom sheet ("popup") with a title, an optional back arrow for drilling
  * down (Machines › Pin loaded › Aura › Leg Extension) and a Done button.
  */
-export function Sheet({ visible, title, crumb, onBack, onClose, children }: {
-  visible: boolean; title: string; crumb?: string; onBack?: () => void; onClose: () => void; children: ReactNode;
+export function Sheet({ visible, title, crumb, onBack, onClose, onClosed, children }: {
+  visible: boolean; title: string; crumb?: string; onBack?: () => void; onClose: () => void;
+  /** Called after the slide-down animation, when the sheet is gone. */
+  onClosed?: () => void; children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
+  const { height } = useWindowDimensions();
+  const [v] = useState(() => new Animated.Value(0));
+  // Stays mounted while it slides out.
+  const [shown, setShown] = useState(visible);
+  const [prev, setPrev] = useState(visible);
+  if (prev !== visible) { setPrev(visible); if (visible) setShown(true); }
+  useEffect(() => {
+    if (visible) Animated.timing(v, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+    else Animated.timing(v, { toValue: 0, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: native }).start(({ finished }) => { if (finished) { setShown(false); onClosed?.(); } });
+  }, [visible, v, onClosed]);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onBack ?? onClose}>
-      <Pressable style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000b' }} onPress={onClose} />
-      <View style={{
+    <Modal visible={shown} transparent animationType="none" onRequestClose={onBack ?? onClose}>
+      <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000b', opacity: v }}>
+        <Pressable style={{ flex: 1 }} onPress={onClose} />
+      </Animated.View>
+      <Animated.View style={{
         position: 'absolute', left: 0, right: 0, top: insets.top + 28, bottom: 0, paddingBottom: keyboard,
         backgroundColor: colors.bg, borderTopLeftRadius: colors.retro ? 0 : 24, borderTopRightRadius: colors.retro ? 0 : 24,
         borderWidth: 1, borderBottomWidth: 0, borderColor: colors.border, overflow: 'hidden',
+        transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
       }}>
         <View style={{ alignItems: 'center', paddingTop: 8 }}>
           <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border }} />
@@ -43,43 +60,8 @@ export function Sheet({ visible, title, crumb, onBack, onClose, children }: {
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 16, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
-      </View>
+      </Animated.View>
     </Modal>
-  );
-}
-
-/** Square checkbox: filled white with a black check when on. */
-export function CheckBox({ checked, onPress }: { checked: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="checkbox" accessibilityState={{ checked }}
-      style={{
-        width: 28, height: 28, borderRadius: colors.retro ? 0 : 7, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: checked ? colors.text : 'transparent', borderWidth: 2, borderColor: checked ? colors.text : colors.textDim,
-      }}>
-      {checked && <Icon name="check" size={20} color={colors.bg} />}
-    </Pressable>
-  );
-}
-
-/**
- * Row of a checklist: name, a dim line under it (weights, counts), an underlined
- * link ("Edit weight", "Machines") and a checkbox on the right. No pictures.
- */
-export function CheckRow({ title, sub, link, onLink, checked, onToggle, children }: {
-  title: string; sub?: string; link?: string; onLink?: () => void; checked: boolean; onToggle: () => void; children?: ReactNode;
-}) {
-  return (
-    <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable style={{ flex: 1, minWidth: 0, gap: 2 }} onPress={onLink ?? onToggle}>
-          <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>{title}</Text>
-          {!!sub && <Text style={{ color: colors.textDim, fontSize: 14 }} numberOfLines={2}>{sub}</Text>}
-          {!!link && <Text style={{ color: colors.text, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline', marginTop: 2 }}>{link}</Text>}
-        </Pressable>
-        <CheckBox checked={checked} onPress={onToggle} />
-      </View>
-      {children}
-    </View>
   );
 }
 

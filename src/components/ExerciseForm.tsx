@@ -125,7 +125,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
 
   const addSeries = async () => {
     if (!newSeries.trim() || !form.brandId) return;
-    const sid = await createSeries(db, form.brandId, newSeries, form.equipment === 'machine' ? form.machineLoad : null);
+    const sid = await createSeries(db, form.brandId, newSeries, form.equipment === 'machine' ? form.machineLoad : form.equipment === 'smith' ? 'smith' : null);
     setNewSeries('');
     setBrands(await listBrands(db));
     set('seriesId', sid);
@@ -158,7 +158,9 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const brand = brands.find((b) => b.id === form.brandId);
   // Machines: only series of the chosen loading (pin / plate); untyped series show in both.
   const loadFilter = form.equipment === 'machine' ? form.machineLoad : null;
-  const seriesFor = (b: Brand) => b.series.filter((x) => !loadFilter || !x.loadType || x.loadType === loadFilter);
+  const seriesFor = (b: Brand) => b.series.filter((x) => (form.equipment === 'smith'
+    ? !x.loadType || x.loadType === 'smith'
+    : x.loadType !== 'smith' && (!loadFilter || !x.loadType || x.loadType === loadFilter)));
   const shownBrands = brands.filter((b) => (b.id === form.brandId)
     || ((!gym.brandIds || gym.brandIds.includes(b.id)) && (!loadFilter || b.series.length === 0 || seriesFor(b).length > 0)));
   const eq = form.equipment;
@@ -258,7 +260,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
 
       {(eq === 'machine' || eq === 'cable' || eq === 'smith' || eq === 'band') && stations.length > 0 && (
         <>
-          <SectionTitle>{eq === 'smith' ? 'Smith machine' : 'Machine'}</SectionTitle>
+          <SectionTitle>{eq === 'smith' ? 'Smith' : 'Machine'}</SectionTitle>
           <ChipRow wrap>
             <Chip label="None" active={!form.machineId} onPress={() => set('machineId', null)} />
             {stations.map((m) => (
@@ -269,7 +271,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
               }))} />
             ))}
           </ChipRow>
-          <Text style={[styles.dim, { fontSize: 12 }]}>Add machines in Settings › Gyms › {gym.name} › {eq === 'smith' ? 'Smith machines' : 'Machines'}.</Text>
+          <Text style={[styles.dim, { fontSize: 12 }]}>Add machines in Settings › Gyms › {gym.name} › {eq === 'smith' ? 'Smith' : 'Machines'}.</Text>
         </>
       )}
 

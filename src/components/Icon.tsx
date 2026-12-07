@@ -3,7 +3,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 /** Small hand-drawn line icons (24×24) used in settings rows. */
 export type IconName =
   | 'play' | 'speaker' | 'bell' | 'calendar' | 'ruler' | 'dumbbell' | 'palette'
-  | 'folder' | 'info' | 'target' | 'person' | 'chevron' | 'search' | 'food' | 'sun' | 'heart' | 'gear' | 'link' | 'pin' | 'more' | 'trash' | 'check' | 'back' | 'close';
+  | 'folder' | 'info' | 'target' | 'person' | 'chevron' | 'search' | 'food' | 'sun' | 'heart' | 'gear' | 'link' | 'pin' | 'more' | 'trash' | 'check' | 'back' | 'close' | 'pencil';
 
 export function Icon({ name, size = 20, color = '#fff' }: { name: IconName; size?: number; color?: string }) {
   const p = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -30,6 +30,7 @@ export function Icon({ name, size = 20, color = '#fff' }: { name: IconName; size
       {name === 'more' && (<><Circle cx={5.5} cy={12} r={1.8} fill={color} /><Circle cx={12} cy={12} r={1.8} fill={color} /><Circle cx={18.5} cy={12} r={1.8} fill={color} /></>)}
       {name === 'trash' && (<><Path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" {...p} /></>)}
       {name === 'check' && <Path d="M5 12.5l4.5 4.5L19 7.5" {...p} strokeWidth={2.6} />}
+      {name === 'pencil' && (<><Path d="M4.5 19.5l1-4L15.8 5.2a2 2 0 0 1 2.9 0l.1.1a2 2 0 0 1 0 2.9L8.5 18.5z" {...p} /><Path d="M13.5 7.5l3 3" {...p} /></>)}
       {name === 'back' && <Path d="M14.5 6l-6 6 6 6" {...p} />}
       {name === 'close' && <Path d="M6.5 6.5l11 11M17.5 6.5l-11 11" {...p} />}
       {name === 'search' && (<><Circle cx={10.5} cy={10.5} r={6} {...p} /><Path d="M15 15l5 5" {...p} /></>)}

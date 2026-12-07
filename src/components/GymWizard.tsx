@@ -55,7 +55,7 @@ export function GymWizard() {
           </>
         )}
         {gym && step === 'equipment' && (<><Text style={styles.dim}>What does {gym.name} have?</Text><EquipmentList gym={gym} /></>)}
-        {gym && step === 'setup' && (<><Text style={styles.dim}>Open each row to tick off the bars, weights, machines and plates at {gym.name}. You can also do this later in Settings › Gyms.</Text><GymEditor gym={gym} /></>)}
+        {gym && step === 'setup' && (<><Text style={styles.dim}>Open each row to set up the bars, weights, machines and plates at {gym.name}. You can also do this later in Settings › Gyms.</Text><GymEditor gym={gym} /></>)}
         {step === 'more' && (
           <Text style={styles.text}>
             {gym?.name ?? 'Your gym'} is set up. {gyms.list.length > index + 1 ? `Next: ${gyms.list[index + 1].name}.` : 'Do you train at another gym too?'} You can change everything later in Settings › Gyms.

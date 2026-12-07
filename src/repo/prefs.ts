@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { BAR_TYPES, BAR_WEIGHTS_KG, DEFAULT_WEIGHT_LISTS, EQUIPMENT, type Equipment, type WeightListEq } from '../data/equipment';
 import type { Accent, ThemeName } from '../theme/colors';
 import { barWeightKg, DEFAULT_BUMPERS, DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
-import type { MuscleGroupDef } from '../data/muscles';
+import { NO_MUSCLE_EDITS, type MuscleEdits, type MuscleGroupDef } from '../data/muscles';
 import { getJSON, setJSON } from './kv';
 
 /** One gym and what it has. brandIds null = every machine brand. */
@@ -118,6 +118,8 @@ export interface Prefs {
   lengthUnit: 'cm' | 'in';
   // Your muscle groups (Settings › Muscle groups); null = the built-in groups
   muscleGroups: MuscleGroupDef[] | null;
+  /** Renamed, added and deleted muscles. */
+  muscleEdits: MuscleEdits;
   // Gyms, each with its own equipment, bars, brands, attachments and plates
   gymList: GymSetup[];
   // Gym used for new exercises and when no workout gym is known
@@ -157,6 +159,7 @@ export const DEFAULT_PREFS: Prefs = {
   schedule: 'weekdays', weekStart: 1,
   lengthUnit: 'cm',
   muscleGroups: null,
+  muscleEdits: NO_MUSCLE_EDITS,
   gymList: [],
   currentGymId: null,
   gymSetupDone: false,

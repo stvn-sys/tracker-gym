@@ -8,6 +8,7 @@ import { Group } from './SettingsUI';
 import { styles } from './ui';
 import { createBrand, createSeries, deleteBrand, deleteSeries, listBrands, renameBrand, renameSeries, setSeriesLoad, type Brand } from '../repo/brands';
 import { colors } from '../theme/colors';
+import { Icon } from './Icon';
 
 /** Editable list of names: rename in place, remove, add. */
 export function ListEditor({ items, onChange, placeholder }: { items: string[]; onChange: (next: string[]) => void; placeholder: string }) {
@@ -26,7 +27,7 @@ export function ListEditor({ items, onChange, placeholder }: { items: string[]; 
             onCommit={(t) => { const v = t.trim(); if (v) onChange(items.map((x, j) => (j === i ? v : x))); }} />
           <Pressable onPress={() => onChange(items.filter((_, j) => j !== i))} hitSlop={8}
             style={{ width: 34, height: 34, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
+            <Icon name="trash" size={18} color={colors.danger} />
           </Pressable>
         </View>
       ))}
@@ -54,7 +55,7 @@ export function BrandsEditor() {
   const inp = { flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 };
   const x = (onPress: () => void) => (
     <Pressable onPress={onPress} hitSlop={8} style={{ width: 34, height: 34, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
+      <Icon name="trash" size={18} color={colors.danger} />
     </Pressable>
   );
   const confirmDelete = (name: string, run: () => Promise<unknown>) => showAlert(`Delete ${name}?`, 'Exercises that use it keep working but lose this label.', [
@@ -76,9 +77,9 @@ export function BrandsEditor() {
                 {[...b.series].sort((x, y) => (x.loadType ?? 'z').localeCompare(y.loadType ?? 'z') || x.name.localeCompare(y.name)).map((s) => (
                   <View key={s.id} style={row}>
                     <CommitInput initial={s.name} style={inp} onCommit={async (t) => { if (t.trim()) { await renameSeries(db, s.id, t); reload(); } }} />
-                    <Pressable hitSlop={6} onPress={async () => { await setSeriesLoad(db, s.id, s.loadType === 'pin' ? 'plate' : s.loadType === 'plate' ? 'assisted' : s.loadType === 'assisted' ? null : 'pin'); reload(); }}
+                    <Pressable hitSlop={6} onPress={async () => { await setSeriesLoad(db, s.id, s.loadType === 'pin' ? 'plate' : s.loadType === 'plate' ? 'assisted' : s.loadType === 'assisted' ? 'smith' : s.loadType === 'smith' ? null : 'pin'); reload(); }}
                       style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: colors.retro ? 0 : 8, backgroundColor: s.loadType ? colors.accentDim : colors.surfaceAlt }}>
-                      <Text style={{ color: s.loadType ? colors.accent : colors.textDim, fontWeight: '800', fontSize: 12 }}>{s.loadType === 'pin' ? 'Pin' : s.loadType === 'plate' ? 'Plate' : s.loadType === 'assisted' ? 'Assisted' : 'Pin/Plate?'}</Text>
+                      <Text style={{ color: s.loadType ? colors.accent : colors.textDim, fontWeight: '800', fontSize: 12 }}>{s.loadType === 'pin' ? 'Pin' : s.loadType === 'plate' ? 'Plate' : s.loadType === 'assisted' ? 'Assisted' : s.loadType === 'smith' ? 'Smith' : 'Type?'}</Text>
                     </Pressable>
                     {x(() => confirmDelete(s.name, () => deleteSeries(db, s.id)))}
                   </View>

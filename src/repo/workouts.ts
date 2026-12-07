@@ -207,6 +207,19 @@ export async function updateSet(db: SQLiteDatabase, setId: string, patch: Partia
 }
 
 /** Adds a working set copying the last one. */
+/** Adds the same exercise again right after this one, with a copy of its sets (not checked off). */
+export async function duplicateWorkoutExercise(db: SQLiteDatabase, workoutId: string, we: WorkoutExercise) {
+  const weId = newId();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE workout_exercises SET position = position + 1, updated_at = ? WHERE workout_id = ? AND position > ? AND deleted_at IS NULL', now(), workoutId, we.position);
+    await db.runAsync('INSERT INTO workout_exercises (id, workout_id, exercise_id, position, updated_at) VALUES (?, ?, ?, ?, ?)', weId, workoutId, we.exercise.id, we.position + 1, now());
+    for (const st of we.sets) {
+      await insertSet(db, weId, st.position, st.weightKg, st.reps, st.isWarmup, { min: st.targetMin, max: st.targetMax, rir: st.targetRir });
+    }
+  });
+  return weId;
+}
+
 export async function addSet(db: SQLiteDatabase, weId: string) {
   const last = await db.getFirstAsync<SetRow>(
     'SELECT * FROM sets WHERE workout_exercise_id = ? AND deleted_at IS NULL AND is_warmup = 0 ORDER BY position DESC LIMIT 1',
