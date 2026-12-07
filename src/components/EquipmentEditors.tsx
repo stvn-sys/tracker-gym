@@ -130,9 +130,9 @@ export function BrandsEditor() {
                 {[...b.series].sort((x, y) => (x.loadType ?? 'z').localeCompare(y.loadType ?? 'z') || x.name.localeCompare(y.name)).map((s) => (
                   <View key={s.id} style={row}>
                     <CommitInput initial={s.name} style={inp} onCommit={async (t) => { if (t.trim()) { await renameSeries(db, s.id, t); reload(); } }} />
-                    <Pressable hitSlop={6} onPress={async () => { await setSeriesLoad(db, s.id, s.loadType === 'pin' ? 'plate' : s.loadType === 'plate' ? null : 'pin'); reload(); }}
+                    <Pressable hitSlop={6} onPress={async () => { await setSeriesLoad(db, s.id, s.loadType === 'pin' ? 'plate' : s.loadType === 'plate' ? 'assisted' : s.loadType === 'assisted' ? null : 'pin'); reload(); }}
                       style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: colors.retro ? 0 : 8, backgroundColor: s.loadType ? colors.accentDim : colors.surfaceAlt }}>
-                      <Text style={{ color: s.loadType ? colors.accent : colors.textDim, fontWeight: '800', fontSize: 12 }}>{s.loadType === 'pin' ? 'Pin' : s.loadType === 'plate' ? 'Plate' : 'Pin/Plate?'}</Text>
+                      <Text style={{ color: s.loadType ? colors.accent : colors.textDim, fontWeight: '800', fontSize: 12 }}>{s.loadType === 'pin' ? 'Pin' : s.loadType === 'plate' ? 'Plate' : s.loadType === 'assisted' ? 'Assisted' : 'Pin/Plate?'}</Text>
                     </Pressable>
                     {x(() => confirmDelete(s.name, () => deleteSeries(db, s.id)))}
                   </View>

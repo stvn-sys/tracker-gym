@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import {
-  type Equipment, type Laterality,
+  type Equipment, type Laterality, type MachineLoad,
 } from '../data/equipment';
 import type { Muscle } from '../data/muscles';
 import { newId, now } from '../domain/ids';
@@ -31,7 +31,7 @@ export interface Exercise {
   seriesId: string | null;
   builtinKey: string | null;
   /** Machines: pin-loaded (weight stack) or plate-loaded. */
-  machineLoad: 'pin' | 'plate' | null;
+  machineLoad: MachineLoad | null;
   /** Weight before anything is added (empty bar, sled, first plate of a stack), kg. */
   startWeightKg: number | null;
   /** Default rep range used when this exercise is added to a workout. */
@@ -70,7 +70,7 @@ export const mapExercise = (r: Row): Exercise => ({
   brandId: r.brand_id,
   seriesId: r.series_id,
   builtinKey: r.builtin_key,
-  machineLoad: (r.machine_load as 'pin' | 'plate' | null) ?? null,
+  machineLoad: (r.machine_load as MachineLoad | null) ?? null,
   startWeightKg: r.start_weight_kg ?? null,
   repMin: r.rep_min ?? null,
   repMax: r.rep_max ?? null,

@@ -29,7 +29,7 @@ export interface Machine {
   name: string;
   brandId: string | null;
   seriesId: string | null;
-  load: 'pin' | 'plate';
+  load: 'pin' | 'plate' | 'assisted';
   unit: 'kg' | 'lbs';
   /** Pin-loaded: every weight on the stack, in kg, light to heavy. */
   stackKg: number[];
@@ -101,6 +101,8 @@ export interface Prefs {
   sharedGym: Partial<GymSetup>;
   /** Existing exercises were given a setup at every gym (once, when the library became per gym). */
   exGymMigrated: boolean;
+  /** Muscle groups were reset to the new standard list (once). */
+  groupsV2: boolean;
   // Android Health Connect sync
   healthConnect: { enabled: boolean; lastSync: number | null };
   // Calorie/macro targets that follow the weight trend (weekly)
@@ -133,6 +135,7 @@ export const DEFAULT_PREFS: Prefs = {
   gymSetupDone: false,
   sharedGym: {},
   exGymMigrated: false,
+  groupsV2: true,
   healthConnect: { enabled: false, lastSync: null },
   autoMacros: { on: false, rateKgWeek: 0, lastRun: null, tdee: null, slopeKgWeek: null },
   theme: 'retro', accent: 'blue', retroBg: '#000000', retroInk: '#FFFFFF', retroDefaulted: true,
@@ -163,6 +166,10 @@ export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
   if (!stored.onboarded && stored.exGymMigrated === undefined) p.exGymMigrated = true;
   // Gyms saved before machines/sharing existed.
   p.gymList = p.gymList.map((g) => ({ ...g, seriesIds: g.seriesIds ?? null, machines: g.machines ?? [], shared: g.shared ?? {} }));
+  // Reminders were removed from Kinetic: make sure none stay scheduled.
+  p.remindWorkout = { ...p.remindWorkout, on: false };
+  // The muscle group list changed: custom groups go back to the new standard list once.
+  if (!stored.groupsV2) { p.muscleGroups = null; p.groupsV2 = true; }
   // The retro look became the default: switch once, the old look stays selectable.
   if (!stored.retroDefaulted) { p.theme = 'retro'; p.retroDefaulted = true; }
   return p;

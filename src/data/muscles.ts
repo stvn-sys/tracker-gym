@@ -18,7 +18,7 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
   upper_chest: 'Upper chest', chest: 'Mid chest', lower_chest: 'Lower chest',
   front_delts: 'Front delts', side_delts: 'Side delts', rear_delts: 'Rear delts',
   subscapularis: 'Subscapularis', infraspinatus: 'Infraspinatus / teres minor', supraspinatus: 'Supraspinatus',
-  lats: 'Lats', teres_major: 'Teres major', traps: 'Upper traps', mid_traps: 'Mid/lower traps', rhomboids: 'Rhomboids', lower_back: 'Lower back',
+  lats: 'Lats', teres_major: 'Teres major', traps: 'Upper traps', mid_traps: 'Mid/lower traps', rhomboids: 'Rhomboids', lower_back: 'Erectors',
   biceps: 'Biceps', brachialis: 'Brachialis', triceps: 'Triceps', forearms: 'Forearm flexors', forearm_extensors: 'Forearm extensors',
   neck: 'Neck',
   abs: 'Abs', obliques: 'Obliques',
@@ -31,22 +31,28 @@ export { EQUIPMENT, EQUIPMENT_LABEL, type Equipment } from './equipment.ts';
 /** Muscle groups: specific muscles roll up to these (library filter, picker sections). */
 export const MUSCLE_GROUPS: Record<string, Muscle[]> = {
   Chest: ['upper_chest', 'chest', 'lower_chest'],
-  Shoulders: ['front_delts', 'side_delts', 'rear_delts'],
-  'Rotator cuff': ['subscapularis', 'infraspinatus', 'supraspinatus'],
-  Back: ['lats', 'teres_major', 'traps', 'mid_traps', 'rhomboids', 'lower_back'],
-  Arms: ['biceps', 'brachialis', 'triceps', 'forearms', 'forearm_extensors'],
+  Lats: ['lats', 'teres_major'],
+  Shoulders: ['front_delts', 'side_delts', 'rear_delts', 'subscapularis', 'infraspinatus', 'supraspinatus'],
+  'Upper back': ['traps', 'mid_traps', 'rhomboids'],
+  Triceps: ['triceps'],
+  Biceps: ['biceps', 'brachialis'],
+  Forearms: ['forearms', 'forearm_extensors'],
   Neck: ['neck'],
+  Erectors: ['lower_back'],
+  Quads: ['quads'],
+  Hamstrings: ['hamstrings'],
+  Thighs: ['adductors', 'abductors', 'hip_flexors'],
+  Glutes: ['glutes', 'glute_medius'],
+  Calves: ['calves', 'soleus', 'tibialis'],
   Core: ['abs', 'obliques'],
-  'Hips & glutes': ['hip_flexors', 'glutes', 'glute_medius', 'abductors', 'adductors'],
-  Legs: ['quads', 'hamstrings', 'calves', 'soleus', 'tibialis'],
 };
 
 export const groupOf = (m: Muscle) => Object.entries(MUSCLE_GROUPS).find(([, l]) => l.includes(m))?.[0] ?? 'Other';
 
 /** Two big regions for pickers. Abs and obliques count as lower body. */
 export const MUSCLE_REGIONS: { label: string; groups: string[]; muscles: Muscle[] }[] = [
-  { label: 'Upper body', groups: ['Chest', 'Shoulders', 'Rotator cuff', 'Back', 'Arms', 'Neck'], muscles: [] },
-  { label: 'Lower body', groups: ['Core', 'Hips & glutes', 'Legs'], muscles: [] },
+  { label: 'Upper body', groups: ['Chest', 'Lats', 'Shoulders', 'Upper back', 'Triceps', 'Biceps', 'Forearms', 'Neck', 'Erectors'], muscles: [] },
+  { label: 'Lower body', groups: ['Quads', 'Hamstrings', 'Thighs', 'Glutes', 'Calves', 'Core'], muscles: [] },
 ].map((r) => ({ ...r, muscles: r.groups.flatMap((g) => MUSCLE_GROUPS[g]) }));
 
 export interface MuscleGroupDef { name: string; region: 'upper' | 'lower'; muscles: Muscle[] }

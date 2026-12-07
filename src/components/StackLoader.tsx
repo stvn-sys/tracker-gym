@@ -13,7 +13,7 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 /** The pin-loaded machine of an exercise at a gym (null when none or no stack). */
 export function stackMachine(e: Exercise, machines: Machine[]): Machine | null {
   const m = e.machineId ? machines.find((x) => x.id === e.machineId) : null;
-  return m && m.load === 'pin' && m.stackKg.length ? m : null;
+  return m && m.load !== 'plate' && m.stackKg.length ? m : null;
 }
 
 /** "Pin at 45 kg (+1.25)" for the number pad hint. */

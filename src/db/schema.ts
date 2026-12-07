@@ -306,4 +306,9 @@ export const MIGRATIONS: string[] = [
   );
   ALTER TABLE exercises ADD COLUMN machine_id TEXT;
   `,
+  // 16: "Assisted" equipment folded into Machine (assisted loading) and Other (band)
+  `
+  UPDATE exercises SET equipment = 'machine', machine_load = 'assisted', variant = NULL WHERE equipment = 'band' AND variant = 'Machine';
+  UPDATE exercises SET equipment = 'other', variant = NULL WHERE equipment = 'band';
+  `,
 ];

@@ -4,7 +4,7 @@ import { Text, TextInput } from '../Txt';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Chip, ChipRow, inputStyle, styles } from '../../components/ui';
-import { EQUIPMENT, EQUIPMENT_LABEL, equipmentDetail, type Equipment } from '../../data/equipment';
+import { EQUIPMENT_SHOWN, EQUIPMENT_LABEL, equipmentDetail, type Equipment } from '../../data/equipment';
 import { listBrands, type Brand } from '../../repo/brands';
 import { allE1rmSeries } from '../../repo/stats';
 import { LineChart } from '../LineChart';
@@ -89,7 +89,7 @@ export function LibraryView() {
         </ChipRow>
         <ChipRow>
           <Chip label="All equipment" active={!equipment} onPress={() => { setEquipment(null); setSub(null); }} />
-          {EQUIPMENT.map((e) => (
+          {EQUIPMENT_SHOWN.map((e) => (
             <Chip key={e} label={EQUIPMENT_LABEL[e]} active={equipment === e} onPress={() => { setEquipment(equipment === e ? null : e); setSub(null); }} />
           ))}
         </ChipRow>

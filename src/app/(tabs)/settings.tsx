@@ -25,7 +25,6 @@ export default function Settings() {
   const [bw] = useLoad(() => latestBodyweightKg(db), [db]);
 
   const rest = `${Math.floor(profile.restSeconds / 60)}:${String(profile.restSeconds % 60).padStart(2, '0')}`;
-  const reminders = [prefs.remindWorkout.on && 'Workout'].filter(Boolean);
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
   const groups: RowDef[][] = [
@@ -34,14 +33,11 @@ export default function Settings() {
       { section: 'gyms', label: 'Gyms', icon: 'pin', tile: TILE.green, value: prefs.gymList.length ? (prefs.gymList.length === 1 ? prefs.gymList[0].name : `${prefs.gymList.length} gyms`) : 'None', keywords: 'gym location equipment attachments plates bars brands machines inventory' },
       { section: 'muscles', label: 'Muscle groups', icon: 'person', tile: TILE.gray, value: prefs.muscleGroups ? `${prefs.muscleGroups.length} groups` : 'Standard', keywords: 'muscle groups chest back legs custom' },
       { section: 'alerts', label: 'Timer alerts', icon: 'speaker', tile: TILE.pink, value: [prefs.sound && 'Sound', prefs.vibrate && 'Vibrate'].filter(Boolean).join(' · ') || 'Silent', keywords: 'sound vibrate vibration beep' },
-      { section: 'reminders', label: 'Reminders', icon: 'bell', tile: TILE.red, value: reminders.length ? reminders.join(' · ') : 'Off', keywords: 'notification notify workout' },
     ],
     [
-      { section: 'schedule', label: 'Plan & schedule', icon: 'calendar', tile: TILE.orange, value: `Week starts ${prefs.weekStart === 1 ? 'Mon' : 'Sun'}`, keywords: 'routine rotation week start day' },
       { section: 'units', label: 'Units & language', icon: 'ruler', tile: TILE.cyan, value: `${profile.unit} · ${prefs.lengthUnit} · English`, keywords: 'kg lbs pounds cm inches language' },
     ],
     [
-      { section: 'look', label: 'Look & Home', icon: 'palette', tile: TILE.purple, value: prefs.theme === 'retro' ? 'Retro' : `${cap(prefs.theme)} · ${cap(prefs.accent)}`, keywords: 'theme color accent dark black layout home' },
     ],
     [
       { section: 'data', label: 'Data & backup', icon: 'folder', tile: TILE.blue, value: '', keywords: 'export import backup restore reset delete' },

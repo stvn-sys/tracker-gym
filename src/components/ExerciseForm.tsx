@@ -6,7 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useProfile } from './ProfileContext';
 import { Button, Card, Chip, ChipRow, inputStyle, SectionTitle, styles } from './ui';
 import {
-  DEFAULT_ADDON_PLATES_KG, VARIANTS, supportsVariant, PULLEY_OPTIONS, supportsBarType, DEFAULT_INCREMENT_KG, EQUIPMENT, EQUIPMENT_LABEL,
+  DEFAULT_ADDON_PLATES_KG, VARIANTS, supportsVariant, PULLEY_OPTIONS, supportsBarType, DEFAULT_INCREMENT_KG, EQUIPMENT_SHOWN, EQUIPMENT_LABEL,
   supportsAddonPlates, supportsPulleys, supportsBrand, supportsStartWeight, MACHINE_LOADS, supportsLaterality, type Equipment,
 } from '../data/equipment';
 import { MusclePicker } from './MusclePicker';
@@ -186,7 +186,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
       )}
       <SectionTitle>Equipment</SectionTitle>
       <ChipRow wrap>
-        {EQUIPMENT.filter((e) => gym.equipment.includes(e) || e === eq).map((e) => <Chip key={e} label={EQUIPMENT_LABEL[e]} active={eq === e} onPress={() => changeEquipment(e)} />)}
+        {EQUIPMENT_SHOWN.filter((e) => gym.equipment.includes(e) || e === eq).map((e) => <Chip key={e} label={EQUIPMENT_LABEL[e]} active={eq === e} onPress={() => changeEquipment(e)} />)}
       </ChipRow>
 
       {supportsLaterality(eq) && (
@@ -274,9 +274,10 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
             {MACHINE_LOADS.map((l) => <Chip key={l.value} label={l.label} active={form.machineLoad === l.value} onPress={() => setForm((f) => {
               const ser = brands.flatMap((b) => b.series).find((x) => x.id === f.seriesId);
               const keep = !ser || !ser.loadType || ser.loadType === l.value;
-              return { ...f, machineLoad: l.value, addonPlatesKg: l.value === 'plate' ? [] : f.addonPlatesKg, seriesId: keep ? f.seriesId : null };
+              return { ...f, machineLoad: l.value, addonPlatesKg: l.value !== 'pin' ? [] : f.addonPlatesKg, seriesId: keep ? f.seriesId : null };
             })} />)}
           </ChipRow>
+          {form.machineLoad === 'assisted' && <Text style={{ color: colors.textDim, fontSize: 12, marginTop: 6 }}>You log the assistance as −kg; less assistance means more progress.</Text>}
         </>
       )}
 

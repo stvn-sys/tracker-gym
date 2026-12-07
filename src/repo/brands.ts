@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { newId, now } from '../domain/ids';
 
 /** loadType: series of pin-loaded or plate-loaded machines (null = not set yet). */
-export interface Series { id: string; brandId: string; name: string; loadType: 'pin' | 'plate' | null }
+export interface Series { id: string; brandId: string; name: string; loadType: 'pin' | 'plate' | 'assisted' | null }
 export interface Brand { id: string; name: string; series: Series[] }
 
 export async function listBrands(db: SQLiteDatabase): Promise<Brand[]> {
@@ -27,7 +27,7 @@ export async function createBrand(db: SQLiteDatabase, name: string) {
   return id;
 }
 
-export async function createSeries(db: SQLiteDatabase, brandId: string, name: string, loadType: 'pin' | 'plate' | null = null) {
+export async function createSeries(db: SQLiteDatabase, brandId: string, name: string, loadType: 'pin' | 'plate' | 'assisted' | null = null) {
   const id = newId();
   await db.runAsync(
     'INSERT INTO machine_series (id, brand_id, name, load_type, updated_at) VALUES (?, ?, ?, ?, ?)',
@@ -45,5 +45,5 @@ export const renameSeries = (db: SQLiteDatabase, id: string, name: string) =>
 export const deleteSeries = (db: SQLiteDatabase, id: string) =>
   db.runAsync('UPDATE machine_series SET deleted_at = ?, updated_at = ? WHERE id = ?', now(), now(), id);
 
-export const setSeriesLoad = (db: SQLiteDatabase, id: string, loadType: 'pin' | 'plate' | null) =>
+export const setSeriesLoad = (db: SQLiteDatabase, id: string, loadType: 'pin' | 'plate' | 'assisted' | null) =>
   db.runAsync('UPDATE machine_series SET load_type = ?, updated_at = ? WHERE id = ?', loadType, now(), id);

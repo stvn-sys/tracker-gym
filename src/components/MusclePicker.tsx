@@ -3,9 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Text, TextInput } from './Txt';
 import { MUSCLE_LABEL, type Muscle } from '../data/muscles';
 import { useMuscleGroups } from './useMuscleGroups';
-import { mixHex } from '../domain/volume';
 import { colors } from '../theme/colors';
-import { BodyMap } from './BodyMap';
 import { inputStyle, styles } from './ui';
 
 
@@ -19,9 +17,10 @@ export function MusclePicker({ primary, secondary, onChange }: {
 }) {
   const { GROUPS, REGIONS, groupOf } = useMuscleGroups();
   const [query, setQuery] = useState('');
+  // Open groups: the ones with the current primary/secondary muscles start open.
+  const [open, setOpen] = useState<Set<string>>(() => new Set([primary, ...secondary].map((m) => groupOf(m))));
   // Single tap = primary, double tap = toggle secondary (single tap waits briefly for a second tap).
   const pending = useRef<{ m: Muscle; t: ReturnType<typeof setTimeout> } | null>(null);
-  const secondaryColor = mixHex(colors.accent, colors.bg, 0.3);
 
   const tap = (m: Muscle) => {
     const p = pending.current;
@@ -49,24 +48,28 @@ export function MusclePicker({ primary, secondary, onChange }: {
         </Text>
       </View>
 
-      <BodyMap height={260} onPressMuscle={tap}
-        colorFor={(m) => (m === primary ? colors.accent : secondary.includes(m) ? secondaryColor : null)} />
-      <Text style={[styles.dim, { fontSize: 12, textAlign: 'center' }]}>
-        Tap = primary · double-tap = secondary (double-tap again to remove)
+      <Text style={[styles.dim, { fontSize: 12 }]}>
+        Tap a muscle group to open it · tap = primary · double-tap = secondary
       </Text>
 
       <TextInput value={query} onChangeText={setQuery} placeholder="Search muscles" placeholderTextColor={colors.textDim} style={inputStyle} />
 
-      {REGIONS.map((r) => {
-        const groups = r.groups.map((g) => [g, GROUPS[g].filter(match)] as const).filter(([, l]) => l.length);
-        if (!groups.length) return null;
-        return (
-          <View key={r.label} style={{ gap: 10 }}>
-            <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>{r.label.toUpperCase()}</Text>
-            {groups.map(([g, list]) => (
-              <View key={g} style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 14, padding: 12, gap: 8 }}>
-                <Text style={{ color: colors.text, fontWeight: '800' }}>{g}</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <View>
+        {REGIONS.flatMap((r) => r.groups).map((g) => {
+          const list = GROUPS[g].filter(match);
+          if (!list.length) return null;
+          const isOpen = open.has(g) || !!q;
+          const picked = list.filter((m) => m === primary || secondary.includes(m));
+          return (
+            <View key={g} style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
+              <Pressable onPress={() => setOpen((o) => { const n = new Set(o); if (n.has(g)) n.delete(g); else n.add(g); return n; })}
+                style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14 }}>
+                <Text style={{ color: colors.text, fontSize: 18, flex: 1 }}>{g}</Text>
+                {picked.length > 0 && <Text style={[styles.dim, { marginRight: 10 }]}>{picked.map((m) => (m === primary ? '● ' : '○ ') + MUSCLE_LABEL[m]).join(', ')}</Text>}
+                <Text style={{ color: colors.textDim }}>{isOpen ? '▾' : '▸'}</Text>
+              </Pressable>
+              {isOpen && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 14 }}>
                   {list.map((m) => {
                     const isP = m === primary;
                     const isS = secondary.includes(m);
@@ -84,11 +87,11 @@ export function MusclePicker({ primary, secondary, onChange }: {
                     );
                   })}
                 </View>
-              </View>
-            ))}
-          </View>
-        );
-      })}
+              )}
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }

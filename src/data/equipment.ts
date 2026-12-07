@@ -37,11 +37,14 @@ export const PULLEY_OPTIONS = [1, 2, 3, 4] as const;
 export const supportsPulleys = isCable;
 export const supportsAttachment = supportsPulleys;
 /** Add-on plates only make sense on a weight stack (cables, pin-loaded machines). */
-export const supportsAddonPlates = (e: Equipment, machineLoad?: 'pin' | 'plate' | null) =>
-  isCable(e) || (isMachine(e) && machineLoad !== 'plate');
+export const supportsAddonPlates = (e: Equipment, machineLoad?: MachineLoad | null) =>
+  isCable(e) || (isMachine(e) && machineLoad === 'pin') || (isMachine(e) && machineLoad == null);
 /** Equipment with a weight before anything is added (empty bar, sled, stack start). */
 export const supportsStartWeight = (e: Equipment) => e === 'barbell' || e === 'smith' || e === 'cable' || e === 'machine';
-export const MACHINE_LOADS = [{ value: 'pin', label: 'Pin' }, { value: 'plate', label: 'Plate' }] as const;
+export type MachineLoad = 'pin' | 'plate' | 'assisted';
+export const MACHINE_LOADS = [{ value: 'pin', label: 'Pin' }, { value: 'plate', label: 'Plate' }, { value: 'assisted', label: 'Assisted (−kg)' }] as const;
+/** Equipment offered in pickers ("band"/Assisted was folded into Machine and Other). */
+export const EQUIPMENT_SHOWN = EQUIPMENT.filter((e) => e !== 'band');
 
 export type Laterality = 'bilateral' | 'unilateral';
 
@@ -75,7 +78,8 @@ export const supportsVariant = (e: Equipment) => !!VARIANTS[e];
  *  - assisted: bodyweight minus assistance, shown as −kg
  */
 export type LoadMode = 'weight' | 'none' | 'added' | 'assisted';
-export function loadMode(e: { equipment: Equipment; variant?: string | null }): LoadMode {
+export function loadMode(e: { equipment: Equipment; variant?: string | null; machineLoad?: MachineLoad | null }): LoadMode {
+  if (e.equipment === 'machine' && e.machineLoad === 'assisted') return 'assisted';
   const v = e.variant ?? '';
   if (v.startsWith('Assisted')) return 'assisted';
   if (e.equipment === 'bodyweight') return v === 'Weighted' ? 'added' : 'none';
@@ -106,7 +110,7 @@ export function equipmentDetail(
   return [l.equipment, l.sub, l.attachment].filter(Boolean).join(' · ');
 }
 
-type EqLike = { equipment: Equipment; laterality?: Laterality | null; machineLoad?: 'pin' | 'plate' | null; variant?: string | null; barType?: string | null; pulleys?: number | null; attachment?: string | null; brandId?: string | null; seriesId?: string | null };
+type EqLike = { equipment: Equipment; laterality?: Laterality | null; machineLoad?: MachineLoad | null; variant?: string | null; barType?: string | null; pulleys?: number | null; attachment?: string | null; brandId?: string | null; seriesId?: string | null };
 
 /** Equipment split in three lines: type, sub-type ("2 pulleys", "Olympic barbell", "Matrix Versa"), attachment. */
 export function equipmentLines(e: EqLike, brands: { id: string; name: string; series: { id: string; name: string }[] }[] = []) {
@@ -143,7 +147,7 @@ export function detailLines(
   const s = b?.series.find((x) => x.id === e.seriesId);
   if (b) out.push({ label: 'Brand', value: [b.name, s?.name].filter(Boolean).join(' • ') });
   let type: string;
-  if (e.equipment === 'machine') type = e.machineLoad === 'plate' ? 'Plate-Loaded' : e.machineLoad === 'pin' ? 'Pin-Loaded' : 'Machine';
+  if (e.equipment === 'machine') type = e.machineLoad === 'plate' ? 'Plate-Loaded' : e.machineLoad === 'pin' ? 'Pin-Loaded' : e.machineLoad === 'assisted' ? 'Assisted' : 'Machine';
   else {
     const parts: string[] = [EQUIPMENT_LABEL[e.equipment]];
     if (e.equipment === 'barbell' && e.barType) parts.push(e.barType);

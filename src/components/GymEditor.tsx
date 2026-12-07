@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text, TextInput } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
-import { CABLE_ATTACHMENTS, EQUIPMENT, EQUIPMENT_LABEL, supportsBrand, type Equipment } from '../data/equipment';
+import { CABLE_ATTACHMENTS, EQUIPMENT_SHOWN, EQUIPMENT_LABEL, supportsBrand, type Equipment } from '../data/equipment';
 import { DEFAULT_INVENTORY } from '../domain/plates';
 import { listBrands, type Brand } from '../repo/brands';
 import { newMachine, SHARE_KEYS, type GymSetup, type Machine, type ShareKey } from '../repo/prefs';
@@ -28,7 +28,7 @@ export function GymEquipment({ gym }: { gym: GymSetup }) {
   };
   return (
     <ChipRow wrap>
-      {EQUIPMENT.map((e) => <Chip key={e} label={EQUIPMENT_LABEL[e]} active={gym.equipment.includes(e)} onPress={() => toggle(e)} />)}
+      {EQUIPMENT_SHOWN.map((e) => <Chip key={e} label={EQUIPMENT_LABEL[e]} active={gym.equipment.includes(e)} onPress={() => toggle(e)} />)}
     </ChipRow>
   );
 }
@@ -152,7 +152,7 @@ export function GymMachines({ gym, onOpen }: { gym: GymSetup; onOpen?: (machineI
     <>
       <Group footer="Machines have their own settings: pin or plate, kg or lb, and every step of the weight stack. Exercises on that machine use them.">
         {gym.machines.map((m) => (
-          <NavRow key={m.id} label={m.name} value={`${label(m)} · ${m.load === 'pin' ? 'Pin' : 'Plate'}`}
+          <NavRow key={m.id} label={m.name} value={`${label(m)} · ${m.load === 'pin' ? 'Pin' : m.load === 'assisted' ? 'Assisted' : 'Plate'}`}
             onPress={() => open(m.id)} />
         ))}
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
@@ -203,10 +203,10 @@ export function MachineEditor({ gym, machine, onClose }: { gym: GymSetup; machin
         </ChipRow>
       )}
       <Text style={styles.section}>Type</Text>
-      <Segmented options={[{ label: 'Pin', value: 'pin' }, { label: 'Plate', value: 'plate' }]} value={machine.load} onChange={(load) => put({ load })} />
+      <Segmented options={[{ label: 'Pin', value: 'pin' }, { label: 'Plate', value: 'plate' }, { label: 'Assisted', value: 'assisted' }]} value={machine.load} onChange={(load) => put({ load })} />
       <Text style={styles.section}>Unit</Text>
       <Segmented options={[{ label: 'kg', value: 'kg' }, { label: 'lb', value: 'lbs' }]} value={machine.unit} onChange={(unit) => put({ unit })} />
-      {machine.load === 'pin' && (
+      {machine.load !== 'plate' && (
         <>
           <Text style={styles.section}>Weight stack</Text>
           <Group footer={`Every weight on the stack (${u === 'lbs' ? 'lb' : 'kg'}), top to bottom. Weights you log snap to these steps.`}>

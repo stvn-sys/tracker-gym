@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, View } from 'react-native';
 import { Text, TextInput } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
-import { EQUIPMENT, EQUIPMENT_LABEL, type Equipment } from '../data/equipment';
+import { EQUIPMENT_SHOWN, EQUIPMENT_LABEL, type Equipment } from '../data/equipment';
 import { EquipmentText } from './EquipmentText';
 import { MUSCLE_LABEL, type Muscle } from '../data/muscles';
 import { useMuscleGroups } from './useMuscleGroups';
@@ -113,7 +113,7 @@ export function ExercisePicker({ visible, title, preferMuscle, excludeId, onPick
             <View style={{ paddingHorizontal: 16, paddingVertical: 10 }}>
               <ChipRow>
                 <Chip label="All equipment" active={!equipment} onPress={() => setEquipment(null)} />
-                {EQUIPMENT.map((e) => (
+                {EQUIPMENT_SHOWN.map((e) => (
                   <Chip key={e} label={EQUIPMENT_LABEL[e]} active={equipment === e} onPress={() => setEquipment(equipment === e ? null : e)} />
                 ))}
               </ChipRow>
