@@ -25,6 +25,19 @@
   (Leg Extension…), plus optionally plates/attachments. Synced items added/edited at one
   gym appear at the synced gyms. Also a one-off "Copy from gym…".
 
+## Kinetic: machine settings + weight stack visualizer (pin-loaded)
+- Machines (Settings › Gyms › [gym] › Machines, e.g. "Leg Extension" under Matrix › Versa)
+  get their own settings, separate from exercise settings: type (pin / plate), unit
+  (kg / lb), and for pin-loaded the weight stack: every step listed (e.g. 5, 10, 15 … 105 kg
+  as on the user's Matrix stack photo), editable one by one (add / remove / change a step,
+  or "generate": start 5, step 5, up to 105), plus the mini/add-on plates on the stack.
+  Mini plates and kg/lb move from the exercise editor to the machine.
+- In a workout, pin-loaded exercises show a stack visualizer (like the plate loader for
+  plate-loaded): the stack drawn as plates with their labels, the pin at the selected set's
+  weight, tap a plate to move the pin (sets the weight), mini plate toggles on top. Typed
+  weights snap to the nearest possible step (+ mini plates); show "not on this stack" when
+  it can't be made. Plate hint above the number pad: "Pin at 45 kg (+1.25)".
+
 ## Done in Kinetic 2.3.0 + Fuel 1.1.0
 Retro look in both apps (default black background, white ink, both customizable with presets
 and hex; monospace + pixel fonts; outlined square boxes; text tab bar). Old looks still selectable.
