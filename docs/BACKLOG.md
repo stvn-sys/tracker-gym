@@ -32,6 +32,11 @@
 - Animations for popups: dialogs fade + scale in, bottom sheets slide up (and back down when closed).
 - Leaving a running workout (back arrow / swipe): the workout screen visibly shrinks down into the
   mini workout bar at the bottom of the screen; tapping the bar opens it back up from there.
+- Gym page + gym setup: replace every checkbox with a pencil (edit / rename) and a trash can
+  (remove) on each row, everywhere there is a checkmark now (equipment, barbells, dumbbell /
+  kettlebell / ball weights, brands, series, machines, smith). Lists then show only what the gym
+  has; removed items can be added back with the "Add…" field (or a "+ Add" picker of the standard
+  ones, e.g. equipment types and common weights). Swipe for pencil / trash keeps working too.
 
 ## Done in Kinetic 2.6.0
 - Gym page as popups: one row per kind of equipment (Equipment, Barbells, Dumbbells, Kettlebells,
