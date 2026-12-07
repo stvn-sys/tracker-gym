@@ -2,6 +2,8 @@
 
 ## Open (next version)
 
+- Gym > Barbells: remove all pre-existing bars. Drop the "Standard bars" chip list and don't seed default bars in new gyms; the user types every bar themselves.
+
 ## Done in Kinetic 2.7.0 + Fuel 1.2.0
 
 - Smith works like a plate-loaded machine with a barbell: Smith › brand › series (e.g. Matrix XULT)
