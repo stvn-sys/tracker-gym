@@ -27,6 +27,11 @@
   (gastrocnemius)" → "Calves"), add your own muscles, delete muscles. Renamed / new muscles show
   everywhere (muscle picker, chips in a workout, volume). Deleting a muscle used by exercises asks
   first and moves those exercises to another muscle you pick.
+- Dialogs with 2 actions + Cancel (e.g. "Start a workout": Start Lower · Empty workout · Cancel):
+  Cancel sits in the same row as the other buttons (as a dim pill), not on its own line below.
+- Animations for popups: dialogs fade + scale in, bottom sheets slide up (and back down when closed).
+- Leaving a running workout (back arrow / swipe): the workout screen visibly shrinks down into the
+  mini workout bar at the bottom of the screen; tapping the bar opens it back up from there.
 
 ## Done in Kinetic 2.6.0
 - Gym page as popups: one row per kind of equipment (Equipment, Barbells, Dumbbells, Kettlebells,
