@@ -20,6 +20,9 @@
   options; add "Duplicate exercise" (adds the same exercise again to the workout, with its sets);
   remove "Notes" from this menu and make Notes a pill button next to Superset (Warm-up · Superset ·
   Notes · ⋯).
+- Warm-up becomes a normal pill button like Superset / Notes (no − / + inside it); tapping it
+  opens a small choice of how many warm-up sets (0, 1, 2, 3, 4), ramping up to the first working
+  weight as now. The button shows the count when there are warm-ups ("Warm-up · 2").
 
 ## Done in Kinetic 2.6.0
 - Gym page as popups: one row per kind of equipment (Equipment, Barbells, Dumbbells, Kettlebells,
