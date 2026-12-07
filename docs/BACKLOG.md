@@ -11,9 +11,6 @@
   with a clear "Add a machine" field at the top. Same for smith (no "Smith machine" presets).
   Brands and series are typed too (they already are: no presets), with an "Add series" field
   in each brand instead of only the small link.
-- Swipe on every row of the gym page and its popups (bars, weights, brands, series, machines,
-  smith, attachments, plates, stack steps…) to show a pencil (edit / rename) and a trash can
-  (delete), the same swipe as deleting a set in a workout.
 - Workout: remove the "SUPERSET A · one set of each, then rest" line under the exercise chips
   (the A1 / A2 badges stay).
 - Workout exercise ⋯ menu (bottom sheet): a divider line between the exercise name and the
@@ -36,7 +33,8 @@
   (remove) on each row, everywhere there is a checkmark now (equipment, barbells, dumbbell /
   kettlebell / ball weights, brands, series, machines, smith). Lists then show only what the gym
   has; removed items can be added back with the "Add…" field (or a "+ Add" picker of the standard
-  ones, e.g. equipment types and common weights). Swipe for pencil / trash keeps working too.
+  ones, e.g. equipment types and common weights).
+  No swiping and no checkmarks anywhere on the gym page or gym setup.
 
 ## Done in Kinetic 2.6.0
 - Gym page as popups: one row per kind of equipment (Equipment, Barbells, Dumbbells, Kettlebells,
