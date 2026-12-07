@@ -5,8 +5,8 @@
   typography, spacing, cards, charts, colours, navigation, how they show workouts and food)
   and apply that style to both apps. Take the feel and layout ideas only — no logos,
   names, icons or exact artwork.
-- Open question for the user: replace the retro look or add it as another selectable
-  style (Settings › Look)?
+- It becomes the main/default style of both apps (existing users switched to it once on
+  update). Retro, Dark and True black stay selectable in Settings › Look.
 
 ## Done in Kinetic 2.4.0
 Machines per gym (pin/plate, unit, every stack step, mini plates); stack visualizer; labeled
