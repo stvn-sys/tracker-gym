@@ -2,15 +2,15 @@ import { Pressable, View } from 'react-native';
 import { Text } from '../Txt';
 import { showAlert } from '../Dialog';
 import { router } from 'expo-router';
-import { WorkoutChips } from '../fitness/WorkoutChips';
+import { GroupChips, useWorkoutGroups, useWorkoutMeta } from '../fitness/WorkoutCard';
+import { Icon } from '../Icon';
 import { useSQLiteContext } from 'expo-sqlite';
 import { loadPrefs } from '../../repo/prefs';
 import { nextWorkout } from '../../repo/routines';
 import { usePrefs } from '../Prefs';
 import { getActiveWorkout, startWorkout } from '../../repo/workouts';
 import { colors } from '../../theme/colors';
-import { styles } from '../ui';
-import { useLoad, WidgetCard } from './common';
+import { useLoad } from './common';
 
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const openWorkout = (id: string) => router.push({ pathname: '/workout/[id]', params: { id } });
@@ -47,32 +47,35 @@ export function WodCard() {
     active: await getActiveWorkout(db),
   }), [db, fallback]);
   const wod = data?.next?.routine ?? null;
+  const meta = useWorkoutMeta();
+  const groups = useWorkoutGroups();
   const ahead = data?.next?.daysAhead ?? 0;
   const active = data?.active;
-  const when = ahead === 0 ? '' : ahead === 1 ? ' · tomorrow' : ` · ${DAYS[(new Date().getDay() + ahead) % 7]}`;
+  const today = new Date().getDay();
+  const label = active ? 'In progress'
+    : !wod ? 'Next workout'
+    : ahead === 0 && wod.weekdays.includes(today) ? `Today · ${DAY_NAMES[today]}`
+    : ahead === 1 ? `Tomorrow · ${DAY_NAMES[(today + 1) % 7]}`
+    : ahead > 1 ? `Next · ${DAY_NAMES[(today + ahead) % 7]}` : 'Up next';
+  const name = active ? active.name : wod ? wod.name : 'Nothing planned';
 
   return (
-    <WidgetCard title={`Next workout${when}`}>
-      <Text style={[styles.text, { fontSize: 24, fontWeight: '800' }]}>{wod ? wod.name : 'Nothing planned'}</Text>
-      {wod && <WorkoutChips w={wod} />}
-      <Text style={styles.dim} numberOfLines={3}>
-        {wod ? wod.exercises.map((e) => e.exerciseName).join(' · ') : 'Nothing scheduled. You can still start an empty workout.'}
-      </Text>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {active ? (
-          <Btn label={`Resume ${active.name}`} color={colors.success} onPress={() => openWorkout(active.id)} />
-        ) : (
-          <Btn label={wod ? 'Start workout' : 'Start empty workout'} color={colors.accent} onPress={() => startOrResume(db, wod?.id ?? null)} />
-        )}
+    <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 22, borderWidth: colors.retro ? 2 : 0, borderColor: colors.text, padding: 18, gap: 14 }}>
+      <View style={{ gap: 4 }}>
+        <Text style={{ color: colors.textDim, fontSize: 13, fontWeight: '500' }}>{label}</Text>
+        <Text style={{ color: colors.text, fontSize: 32, fontWeight: '700', letterSpacing: colors.retro ? 0 : -0.6 }} numberOfLines={2}>{name}</Text>
+        <Text style={{ color: colors.textDim, fontSize: 14 }}>
+          {active ? 'Pick up where you left off.' : wod ? meta(wod) : 'Nothing scheduled. You can still start an empty workout.'}
+        </Text>
       </View>
-    </WidgetCard>
+      {!active && wod && <GroupChips groups={groups(wod)} />}
+      <Pressable onPress={() => (active ? openWorkout(active.id) : startOrResume(db, wod?.id ?? null))}
+        style={{ height: 54, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.accent, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name="play" size={18} color={colors.onAccent} />
+        <Text style={{ color: colors.onAccent, fontWeight: '600', fontSize: 17 }}>{active ? `Resume ${active.name}` : wod ? `Start ${wod.name}` : 'Start empty workout'}</Text>
+      </Pressable>
+    </View>
   );
 }
 
-function Btn({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={{ flex: 1, backgroundColor: color, borderRadius: colors.retro ? 0 : 12, paddingVertical: 12, alignItems: 'center' }}>
-      <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 16 }}>{label}</Text>
-    </Pressable>
-  );
-}
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

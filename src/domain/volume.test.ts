@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mixHex, weeklyVolume } from './volume.ts';
+import { mixHex, weeklyVolume, topGroups } from './volume.ts';
 
 test('weekly volume counts days and half sets for secondaries', () => {
   const v = weeklyVolume([
@@ -27,4 +27,13 @@ test('breakdown lists contributing exercises', async () => {
     ] },
   ], 'triceps');
   assert.deepEqual(b.map((x) => [x.exercise, x.sets, x.secondary]), [['Pushdown', 4, false], ['Bench', 3, true]]);
+});
+
+test('topGroups orders groups by sets, secondary counts half', () => {
+  const groupOf = (m: string) => (m === 'quads' ? 'Quads' : m === 'glutes' ? 'Glutes' : 'Other');
+  const ex = [
+    { primaryMuscle: 'quads' as const, secondaryMuscles: ['glutes' as const], targetSets: 2 },
+    { primaryMuscle: 'glutes' as const, secondaryMuscles: [], targetSets: 2 },
+  ];
+  assert.deepEqual(topGroups(ex, groupOf as never), ['Glutes', 'Quads']);
 });

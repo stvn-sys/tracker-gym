@@ -105,7 +105,7 @@ export default function TabsLayout() {
           sceneStyle: { backgroundColor: colors.bg },
         }}
       >
-        <Tabs.Screen name="index" options={{ title: 'Workout', tabBarIcon: icon('dumbbell') }} />
+        <Tabs.Screen name="index" options={{ title: 'Workout', tabBarIcon: icon('dumbbell'), headerShown: false }} />
         <Tabs.Screen name="log" options={{ title: 'Log', tabBarIcon: icon('calendar') }} />
         <Tabs.Screen name="library" options={{ title: 'Library', tabBarIcon: icon('folder') }} />
         <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('gear') }} />

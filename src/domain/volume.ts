@@ -48,3 +48,20 @@ export function volumeBreakdown(
   }
   return out.sort((a, b) => b.sets - a.sets);
 }
+
+/**
+ * Muscle groups a workout trains, most sets first (secondary muscles count half),
+ * e.g. ["Glutes", "Quads", "Hamstrings"]. `groupOf` maps a muscle to its group name.
+ */
+export function topGroups(
+  exercises: { primaryMuscle: Muscle; secondaryMuscles: Muscle[]; targetSets: number }[],
+  groupOf: (m: Muscle) => string,
+): string[] {
+  const sets = new Map<string, number>();
+  const add = (m: Muscle, n: number) => { const g = groupOf(m); sets.set(g, (sets.get(g) ?? 0) + n); };
+  for (const e of exercises) {
+    add(e.primaryMuscle, e.targetSets);
+    for (const s of e.secondaryMuscles) if (s !== e.primaryMuscle) add(s, 0.5 * e.targetSets);
+  }
+  return [...sets.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([g]) => g);
+}

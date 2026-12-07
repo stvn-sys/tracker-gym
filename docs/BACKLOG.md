@@ -1,21 +1,11 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
-## Kinetic: Workout tab redesign (user finds it ugly)
-- Header: routine name as the page title (e.g. "FB x UL") with a ⋯ menu (rename, Cycle / Fixed
-  days, share, make active). Remove from the page: name input, Cycle/Fixed toggle, explanation
-  text and "● Active routine…" line.
-- Next workout hero card: big name + day, one muted line "10 exercises · 18 sets · ~60 min",
-  muscle-group chips (top 4–5) instead of the truncated exercise list, one big white Start button.
-- Workouts as compact cards, collapsed by default: name, days · exercises · ~min, muscle chips,
-  a small round ▶ start button on the right. Tap to expand the exercise list (name left,
-  "2 × 4–6" right, muted, no numbers). Share / Edit / Move up / Move down go into a ⋯ menu
-  (no ▲ ▼ Share Edit button row, no full-width Start button per card).
-- "+ Add workout" as a thin dashed row.
-- Volume per muscle: one summary row ("Weekly volume · 66.5 sets upper · 52 lower ›") that opens
-  the details, instead of the long list at the bottom.
-- One spacing scale and fewer text sizes/greys; everything black / white, no green.
-
-## Done in Kinetic 2.5.0 + Fuel 1.2.0
+## Done in Kinetic 2.5.0 + Fuel 1.2.0 (Fuel 1.2.0 not built yet)
+- Workout tab redesign (from the mockup): routine name as the title with a ⋯ menu (rename,
+  cycle / fixed days, make active, share, new / import routine, delete); hero card for the
+  next workout (muscle-group chips, one big Start button); workouts as compact cards that open
+  to their exercise list, ▶ to start, ⋯ for edit / share / move / duplicate / delete; dashed
+  "+ Add workout"; compact weekly volume with "All muscles". Menus with 3+ choices are bottom sheets.
 - New look in both apps (feel only, nothing copied): black background, white text, Inter font,
   rounded cards, pill chips and buttons, round set badges, icon tab bar with a big round "+"
   (Kinetic: start next / empty workout; Fuel: add food). No images anywhere. Look settings removed.
