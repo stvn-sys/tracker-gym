@@ -14,6 +14,8 @@
 - Swipe on every row of the gym page and its popups (bars, weights, brands, series, machines,
   smith, attachments, plates, stack steps…) to show a pencil (edit / rename) and a trash can
   (delete), the same swipe as deleting a set in a workout.
+- Workout: remove the "SUPERSET A · one set of each, then rest" line under the exercise chips
+  (the A1 / A2 badges stay).
 
 ## Done in Kinetic 2.6.0
 - Gym page as popups: one row per kind of equipment (Equipment, Barbells, Dumbbells, Kettlebells,
