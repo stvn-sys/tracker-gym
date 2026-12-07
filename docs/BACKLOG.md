@@ -5,6 +5,11 @@
   also series marked Plate) › smith, with its own bar (base) weight; in a workout the plate loader
   uses that bar weight + plates, like a barbell.
 - Rename "Smith machine" to "Smith" everywhere (gym page row, popup titles, default name, exercise form).
+- Machines / Smith: no ready-made machine list (Seated Leg Curl, Lying Leg Curl… to tick off).
+  You type the brands, series and machines yourself; a line only shows the machines you added,
+  with a clear "Add a machine" field at the top. Same for smith (no "Smith machine" presets).
+  Brands and series are typed too (they already are: no presets), with an "Add series" field
+  in each brand instead of only the small link.
 
 ## Done in Kinetic 2.6.0
 - Gym page as popups: one row per kind of equipment (Equipment, Barbells, Dumbbells, Kettlebells,
