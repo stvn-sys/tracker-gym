@@ -19,7 +19,7 @@ import { latestBodyweightKg, logBodyweight } from '../../repo/bodyweight';
 import { formatBodyweight, fromDisplay } from '../../domain/units';
 import { ACCENTS, colors, isHex, RETRO_PRESETS, type Accent } from '../../theme/colors';
 import { copyGymSetups } from '../../repo/exerciseGym';
-import { GymEditor, MachineEditor } from '../../components/GymEditor';
+import { GymEditor } from '../../components/GymEditor';
 import { useGyms } from '../../components/useGyms';
 import { DEFAULT_GROUPS, MUSCLE_LABEL, MUSCLES, type MuscleGroupDef } from '../../data/muscles';
 
@@ -34,7 +34,6 @@ export default function PrefSection() {
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { gap: 22, paddingBottom: 48 }]} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: TITLES[section] ?? 'Settings' }} />
       {section?.startsWith('gym-') && <GymSection id={section.slice(4)} />}
-      {section?.startsWith('machine-') && <MachineSection ids={section.slice(8)} />}
       {section === 'profile' && <ProfileSection />}
       {section === 'workout' && <WorkoutSection />}
       {section === 'gyms' && <GymsSection />}
@@ -159,21 +158,6 @@ function GymsSection() {
     </>
   );
   function setPrefsGymSetup() { setPrefs({ gymSetupDone: false }); }
-}
-
-/** "<gymId>-m-…": a machine of a gym. */
-function MachineSection({ ids }: { ids: string }) {
-  const gyms = useGyms();
-  const i = ids.indexOf('-m-');
-  const gym = gyms.list.find((g) => g.id === ids.slice(0, i));
-  const machine = gym?.machines.find((m) => m.id === ids.slice(i + 1));
-  if (!gym || !machine) return <Text style={styles.dim}>This machine was deleted.</Text>;
-  return (
-    <>
-      <Stack.Screen options={{ title: machine.name }} />
-      <MachineEditor gym={gym} machine={machine} />
-    </>
-  );
 }
 
 function GymSection({ id }: { id: string }) {

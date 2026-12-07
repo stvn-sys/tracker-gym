@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { BAR_TYPES, BAR_WEIGHTS_KG, DEFAULT_WEIGHT_LISTS, EQUIPMENT, type Equipment, type WeightListEq } from '../data/equipment';
 import type { Accent, ThemeName } from '../theme/colors';
-import { DEFAULT_BUMPERS, DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
+import { barWeightKg, DEFAULT_BUMPERS, DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
 import type { MuscleGroupDef } from '../data/muscles';
 import { getJSON, setJSON } from './kv';
 
@@ -39,6 +39,12 @@ export interface Machine {
   stackKg: number[];
   /** Mini/add-on plates for the stack, in kg. */
   miniPlatesKg: number[];
+  /** Normal machine or a smith machine (smith machines have a bar with a base weight). */
+  kind?: 'machine' | 'smith';
+  /** Attachments this machine has (on top of the gym's attachments for every machine). */
+  attachments?: string[];
+  /** Smith machine: weight of the empty bar (kg); null = the bar weight of the exercise. */
+  baseKg?: number | null;
 }
 
 export const SHARE_KEYS = ['brands', 'series', 'machines', 'bars', 'plates', 'weights', 'attachments'] as const;
@@ -52,9 +58,20 @@ export const SHARE_FIELDS: Record<ShareKey, (keyof GymSetup)[]> = {
 export const newMachine = (name: string, from?: Partial<Machine>): Machine => ({
   id: `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
   name, brandId: null, seriesId: null, load: 'pin', unit: 'kg',
-  stackKg: Array.from({ length: 21 }, (_, i) => 5 + i * 5), miniPlatesKg: [],
+  stackKg: Array.from({ length: 21 }, (_, i) => 5 + i * 5), miniPlatesKg: [], kind: 'machine', attachments: [], baseKg: null,
   ...from,
 });
+
+export const isSmith = (m: Machine) => m.kind === 'smith';
+
+/** Empty-bar weight of a bar / smith exercise at a gym: the smith machine's own base weight, else the bar's. */
+export function barBaseKg(ex: { equipment: Equipment; barType?: string | null; machineId?: string | null }, g: GymSetup): number {
+  if (ex.equipment === 'smith' && ex.machineId) {
+    const m = g.machines.find((x) => x.id === ex.machineId);
+    if (m?.baseKg != null) return m.baseKg;
+  }
+  return g.barWeights[ex.barType ?? ''] ?? barWeightKg(ex.barType);
+}
 
 export function newGym(name: string, from?: Partial<GymSetup>): GymSetup {
   return {
@@ -69,7 +86,7 @@ export function newGym(name: string, from?: Partial<GymSetup>): GymSetup {
     bumperInventory: (from?.bumperInventory ?? DEFAULT_BUMPERS).map((p) => ({ ...p })),
     weightLists: JSON.parse(JSON.stringify(from?.weightLists ?? DEFAULT_WEIGHT_LISTS)),
     seriesIds: from?.seriesIds ?? null,
-    machines: (from?.machines ?? []).map((m) => ({ ...m, stackKg: [...m.stackKg], miniPlatesKg: [...m.miniPlatesKg] })),
+    machines: (from?.machines ?? []).map((m) => ({ ...m, stackKg: [...m.stackKg], miniPlatesKg: [...m.miniPlatesKg], attachments: [...(m.attachments ?? [])] })),
     shared: { ...(from?.shared ?? {}) },
   };
 }
@@ -174,13 +191,24 @@ export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
   }
   // New installs have no old exercises to give a per-gym setup.
   if (!stored.onboarded && stored.exGymMigrated === undefined) p.exGymMigrated = true;
+  // Sharing between gyms was removed: every gym keeps its own copy of what it shared.
+  p.gymList = p.gymList.map((g) => {
+    let out: GymSetup = { ...g, shared: {} };
+    for (const k of SHARE_KEYS) {
+      if (!g.shared?.[k]) continue;
+      for (const f of SHARE_FIELDS[k]) if (p.sharedGym?.[f] !== undefined) out = { ...out, [f]: JSON.parse(JSON.stringify(p.sharedGym[f])) };
+    }
+    return out;
+  });
+  p.sharedGym = {};
   // Gyms saved before machines/sharing existed.
   p.gymList = p.gymList.map((g) => ({
-    ...g, seriesIds: g.seriesIds ?? null, machines: g.machines ?? [], shared: g.shared ?? {},
+    ...g, seriesIds: g.seriesIds ?? null, shared: g.shared ?? {},
     bumperInventory: g.bumperInventory ?? DEFAULT_BUMPERS.map((x) => ({ ...x })),
     weightLists: { ...DEFAULT_WEIGHT_LISTS, ...(g.weightLists ?? {}) },
     // Kettlebells and medicine balls became equipment types: gyms with dumbbells get them once.
     equipment: !stored.eqV2 && g.equipment.includes('dumbbell') ? [...new Set<Equipment>([...g.equipment, 'kettlebell', 'medicine_ball'])] : g.equipment,
+    machines: (g.machines ?? []).map((m) => ({ ...m, kind: m.kind ?? 'machine', attachments: m.attachments ?? [], baseKg: m.baseKg ?? null })),
   }));
   p.eqV2 = true;
   // Reminders were removed from Kinetic: make sure none stay scheduled.

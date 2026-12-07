@@ -163,7 +163,10 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
     || ((!gym.brandIds || gym.brandIds.includes(b.id)) && (!loadFilter || b.series.length === 0 || seriesFor(b).length > 0)));
   const eq = form.equipment;
   const eqAttachments = gym.attachmentsByEq[eq] ?? [];
-  const attachments = [...new Set([...eqAttachments, ...(form.attachment ? [form.attachment] : [])])];
+  // Machines and smith machines: the gym's general list plus that machine's own attachments.
+  const station = form.machineId ? gym.machines.find((m) => m.id === form.machineId) ?? null : null;
+  const attachments = [...new Set([...eqAttachments, ...(station?.attachments ?? []), ...(form.attachment ? [form.attachment] : [])])];
+  const stations = gym.machines.filter((m) => (eq === 'smith' ? m.kind === 'smith' : m.kind !== 'smith'));
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: 48 }]} keyboardShouldPersistTaps="handled">
@@ -243,19 +246,22 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         <AddRow value={otherAtt} onChange={setOtherAtt} placeholder="Attachment name, e.g. Rope" onAdd={() => {
           const v = otherAtt.trim();
           if (!v) return;
-          // Saved to this equipment's list in Settings so it can be picked next time.
-          if (!eqAttachments.some((x) => x.toLowerCase() === v.toLowerCase())) gyms.update(gym.id, { attachmentsByEq: { ...gym.attachmentsByEq, [eq]: [...eqAttachments, v] } });
+          // A new one is saved to that machine (or to the equipment's list) so it can be picked next time.
+          if (!attachments.some((x) => x.toLowerCase() === v.toLowerCase())) {
+            if (station) gyms.update(gym.id, { machines: gym.machines.map((m) => (m.id === station.id ? { ...m, attachments: [...(m.attachments ?? []), v] } : m)) });
+            else gyms.update(gym.id, { attachmentsByEq: { ...gym.attachmentsByEq, [eq]: [...eqAttachments, v] } });
+          }
           set('attachment', v);
           setOtherAtt(null);
         }} />
       )}
 
-      {(eq === 'machine' || eq === 'cable' || eq === 'smith' || eq === 'band') && gym.machines.length > 0 && (
+      {(eq === 'machine' || eq === 'cable' || eq === 'smith' || eq === 'band') && stations.length > 0 && (
         <>
-          <SectionTitle>Machine</SectionTitle>
+          <SectionTitle>{eq === 'smith' ? 'Smith machine' : 'Machine'}</SectionTitle>
           <ChipRow wrap>
             <Chip label="None" active={!form.machineId} onPress={() => set('machineId', null)} />
-            {gym.machines.map((m) => (
+            {stations.map((m) => (
               <Chip key={m.id} label={m.name} active={form.machineId === m.id} onPress={() => setForm((f) => (f.machineId === m.id ? { ...f, machineId: null } : {
                 // The machine's own settings: brand, series, pin/plate, unit and mini plates.
                 ...f, machineId: m.id, brandId: m.brandId, seriesId: m.seriesId,
@@ -263,7 +269,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
               }))} />
             ))}
           </ChipRow>
-          <Text style={[styles.dim, { fontSize: 12 }]}>Add machines and their weight stack in Settings › Gyms › {gym.name}.</Text>
+          <Text style={[styles.dim, { fontSize: 12 }]}>Add machines in Settings › Gyms › {gym.name} › {eq === 'smith' ? 'Smith machines' : 'Machines'}.</Text>
         </>
       )}
 

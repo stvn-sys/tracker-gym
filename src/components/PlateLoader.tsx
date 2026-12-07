@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from './Txt';
-import { barWeightKg, platesFromStock } from '../domain/plates';
+import { platesFromStock } from '../domain/plates';
+import { barBaseKg } from '../repo/prefs';
 import type { Exercise } from '../repo/exercises';
 import { colors } from '../theme/colors';
 import { mixHex } from '../domain/volume';
@@ -32,7 +33,7 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }:
   const prefs = useGyms().forName(gymName);
   const isBar = exercise.equipment === 'barbell' || exercise.equipment === 'smith';
   const unilateral = exercise.laterality === 'unilateral';
-  const barKg = isBar && !unilateral ? (prefs.barWeights[exercise.barType ?? ''] ?? barWeightKg(exercise.barType)) : 0;
+  const barKg = isBar && !unilateral ? barBaseKg(exercise, prefs) : 0;
   // Base weight = bar + additional weight (vest, chains, belt…), plates go on top.
   const [extra, setExtra] = useState(0);
   const [bumpers, setBumpers] = useState(false);
