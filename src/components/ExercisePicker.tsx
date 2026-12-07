@@ -9,6 +9,8 @@ import { useMuscleGroups } from './useMuscleGroups';
 import { listBrands, type Brand } from '../repo/brands';
 import { getExercise, listExercises, type Exercise } from '../repo/exercises';
 import { ExerciseForm } from './ExerciseForm';
+import { forGym, type GymExercise } from '../repo/exerciseGym';
+import { useGyms } from './useGyms';
 import { useKeyboardHeight } from './useKeyboardHeight';
 import { colors } from '../theme/colors';
 import { Chip, ChipRow, inputStyle, styles } from './ui';
@@ -26,8 +28,10 @@ interface Props {
 /** Search, filter by equipment, or create a new exercise on the spot. */
 export function ExercisePicker({ visible, title, preferMuscle, excludeId, onPick, onClose }: Props) {
   const { GROUPS, groupOf } = useMuscleGroups();
+  const gyms = useGyms();
+  const gymId = gyms.current.id;
   const db = useSQLiteContext();
-  const [all, setAll] = useState<Exercise[]>([]);
+  const [all, setAll] = useState<GymExercise[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [query, setQuery] = useState('');
   const [equipment, setEquipment] = useState<Equipment | null>(null);
@@ -39,9 +43,9 @@ export function ExercisePicker({ visible, title, preferMuscle, excludeId, onPick
 
   useEffect(() => {
     if (!visible) return;
-    listExercises(db).then(setAll);
+    listExercises(db).then((l) => forGym(db, l, gymId)).then(setAll);
     listBrands(db).then(setBrands);
-  }, [db, visible]);
+  }, [db, visible, gymId]);
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -135,6 +139,7 @@ export function ExercisePicker({ visible, title, preferMuscle, excludeId, onPick
                 >
                   <Text style={styles.text}>{item.name}</Text>
                   <EquipmentText exercise={item} brands={brands} prefix={MUSCLE_LABEL[item.primaryMuscle]} size={14} />
+                  {!item.atGym && <Text style={{ color: colors.textDim, fontSize: 12 }}>Not set up at {gyms.current.name}</Text>}
                 </Pressable>
               )}
             />

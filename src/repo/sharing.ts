@@ -3,7 +3,7 @@
  * other people can paste into their app.
  */
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { equipmentLines, loadMode, type Equipment } from '../data/equipment';
+import { detailLines, loadMode, type Equipment } from '../data/equipment';
 import type { Muscle } from '../data/muscles';
 import { formatWorkoutDuration } from '../domain/workout';
 import { formatWeight } from '../domain/units';
@@ -18,22 +18,8 @@ export function supersetLetters(exercises: { supersetId: string | null }[]) {
   return (sid: string | null) => (sid ? String.fromCharCode(65 + ids.indexOf(sid)) : null);
 }
 
-/** Equipment lines for sharing: "Matrix - Pin Loaded - Versa", then "Unilateral", attachment. */
-function shareEquipment(e: WorkoutDetail['exercises'][number]['exercise'], brands: Awaited<ReturnType<typeof listBrands>>): string[] {
-  const b = brands.find((x) => x.id === e.brandId);
-  const series = b?.series.find((x) => x.id === e.seriesId)?.name;
-  const load = e.equipment === 'machine' && e.machineLoad ? (e.machineLoad === 'plate' ? 'Plate Loaded' : 'Pin Loaded') : null;
-  let main: string;
-  if (b) main = [b.name, load, series].filter(Boolean).join(' - ');
-  else {
-    const l = equipmentLines({ ...e, laterality: null }, brands);
-    main = [l.equipment, l.sub].filter(Boolean).join(' - ').replace(/ · /g, ' - ');
-  }
-  return [main, e.laterality === 'unilateral' ? 'Unilateral' : null, e.attachment].filter((x): x is string => !!x);
-}
-
 /** Summary of a logged workout for the share sheet, in a Discord code block. */
-export async function workoutSummary(db: SQLiteDatabase, w: WorkoutDetail, unit: 'kg' | 'lbs') {
+export async function workoutSummary(db: SQLiteDatabase, w: WorkoutDetail, unit: 'kg' | 'lbs', machines: { id: string; name: string }[] = []) {
   const brands = await listBrands(db);
   const letter = supersetLetters(w.exercises);
   const date = new Date(w.startedAt).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -51,7 +37,7 @@ export async function workoutSummary(db: SQLiteDatabase, w: WorkoutDetail, unit:
     if (L && e.supersetId !== lastSuperset) lines.push(`== Superset ${L} ==`);
     lastSuperset = e.supersetId;
     lines.push(`${L ? `${L}${w.exercises.filter((x) => x.supersetId === e.supersetId).indexOf(e) + 1}. ` : ''}${e.exercise.name}`);
-    lines.push(...shareEquipment(e.exercise, brands));
+    lines.push(...detailLines(e.exercise, brands, machines).map((l) => `${l.label}: ${l.value}`));
     done.forEach((s, i) => {
       sets++;
       if (mode === 'weight' && s.weightKg && s.reps) volume += s.weightKg * s.reps;

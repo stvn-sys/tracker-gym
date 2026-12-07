@@ -10,6 +10,7 @@ import { ProfileProvider } from '../components/ProfileContext';
 import { ReminderSync } from '../components/Reminders';
 import { Onboarding } from '../components/Onboarding';
 import { GymWizard } from '../components/GymWizard';
+import { ExerciseGymMigration } from '../components/ExerciseGymMigration';
 import { DB_NAME, initDatabase } from '../db/client';
 import { colors, fonts } from '../theme/colors';
 import { useFonts } from 'expo-font';
@@ -41,6 +42,7 @@ function ThemedApp() {
       </View>
       <DialogHost />
       <ReminderSync />
+      <ExerciseGymMigration />
     </DataVersionProvider>
   );
 }

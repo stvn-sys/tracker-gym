@@ -295,4 +295,15 @@ export const MIGRATIONS: string[] = [
   `
   ALTER TABLE routine_groups ADD COLUMN schedule TEXT;
   `,
+  // 15: per-gym setup of an exercise (machine, brand/series, type, attachment, units…)
+  `
+  CREATE TABLE exercise_gym (
+    exercise_id TEXT NOT NULL,
+    gym_id TEXT NOT NULL,
+    setup TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (exercise_id, gym_id)
+  );
+  ALTER TABLE exercises ADD COLUMN machine_id TEXT;
+  `,
 ];

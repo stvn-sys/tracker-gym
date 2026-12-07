@@ -23,3 +23,12 @@ test('equipmentDetail describes the sub-type', async () => {
   const brands = [{ id: 'm', name: 'Matrix', series: [{ id: 'v', name: 'Versa' }] }];
   assert.equal(equipmentDetail({ equipment: 'machine', brandId: 'm', seriesId: 'v' }, brands), 'Machine · Matrix Versa');
 });
+
+test('detail lines: machine, brand, type', async () => {
+  const { detailLines } = await import('./equipment.ts');
+  const brands = [{ id: 'm', name: 'Matrix', series: [{ id: 'v', name: 'Versa' }] }];
+  assert.deepEqual(detailLines({ equipment: 'machine', machineLoad: 'pin', brandId: 'm', seriesId: 'v', machineId: 'x' }, brands, [{ id: 'x', name: 'Leg Extension' }]), [
+    { label: 'Machine', value: 'Leg Extension' }, { label: 'Brand', value: 'Matrix • Versa' }, { label: 'Type', value: 'Pin-Loaded' },
+  ]);
+  assert.deepEqual(detailLines({ equipment: 'cable', pulleys: 2, attachment: 'Cuff', laterality: 'unilateral' }).map((l) => l.label), ['Type', 'Attachment', 'Side']);
+});

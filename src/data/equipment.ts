@@ -125,3 +125,34 @@ export function equipmentLines(e: EqLike, brands: { id: string; name: string; se
   if (e.laterality === 'unilateral') sub.push('Unilateral');
   return { equipment: top.join(' · '), sub: sub.join(' · ') || null, attachment: e.attachment || null };
 }
+
+/**
+ * Exercise details as labeled lines:
+ *   Machine: Leg Extension · Brand: Matrix • Versa · Type: Pin-Loaded
+ *   (+ Attachment, Side) — only the lines that apply.
+ */
+export function detailLines(
+  e: EqLike & { machineId?: string | null },
+  brands: { id: string; name: string; series: { id: string; name: string }[] }[] = [],
+  machines: { id: string; name: string }[] = [],
+): { label: string; value: string }[] {
+  const out: { label: string; value: string }[] = [];
+  const m = e.machineId ? machines.find((x) => x.id === e.machineId) : null;
+  if (m) out.push({ label: 'Machine', value: m.name });
+  const b = e.brandId ? brands.find((x) => x.id === e.brandId) : null;
+  const s = b?.series.find((x) => x.id === e.seriesId);
+  if (b) out.push({ label: 'Brand', value: [b.name, s?.name].filter(Boolean).join(' • ') });
+  let type: string;
+  if (e.equipment === 'machine') type = e.machineLoad === 'plate' ? 'Plate-Loaded' : e.machineLoad === 'pin' ? 'Pin-Loaded' : 'Machine';
+  else {
+    const parts: string[] = [EQUIPMENT_LABEL[e.equipment]];
+    if (e.equipment === 'barbell' && e.barType) parts.push(e.barType);
+    if (e.equipment === 'cable' && e.pulleys) parts.push(`${e.pulleys} ${e.pulleys === 1 ? 'pulley' : 'pulleys'}`);
+    if ((e.equipment === 'band' || e.equipment === 'bodyweight') && e.variant && e.variant !== VARIANTS[e.equipment]?.[0]) parts.push(e.variant);
+    type = parts.join(' · ');
+  }
+  out.push({ label: 'Type', value: type });
+  if (e.attachment) out.push({ label: 'Attachment', value: e.attachment });
+  if (e.laterality === 'unilateral') out.push({ label: 'Side', value: 'Unilateral' });
+  return out;
+}

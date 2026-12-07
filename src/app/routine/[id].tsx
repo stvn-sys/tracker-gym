@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '../../components/Txt';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -15,6 +15,8 @@ import { useProfile } from '../../components/ProfileContext';
 import { Button, Card, inputStyle, SectionTitle, styles } from '../../components/ui';
 import { listBrands, type Brand } from '../../repo/brands';
 import { createExercise, listExercises, type Exercise } from '../../repo/exercises';
+import { forGym } from '../../repo/exerciseGym';
+import { useGyms } from '../../components/useGyms';
 import { createRoutine, deleteRoutine, getRoutine, updateRoutine } from '../../repo/routines';
 import { colors } from '../../theme/colors';
 
@@ -29,6 +31,9 @@ export default function WorkoutEditor() {
   const isNew = id === 'new';
   const db = useSQLiteContext();
   const { prefs } = usePrefs();
+  const gyms = useGyms();
+  const gymIdRef = useRef(gyms.current.id);
+  useEffect(() => { gymIdRef.current = gyms.current.id; });
   const { profile } = useProfile();
   const [name, setName] = useState('');
   const [weekdays, setWeekdays] = useState<number[]>([]);
@@ -56,7 +61,7 @@ export default function WorkoutEditor() {
   }, [db, id, isNew]);
 
   useFocusEffect(useCallback(() => {
-    listExercises(db).then((list) => setExercises(new Map(list.map((e) => [e.id, e]))));
+    listExercises(db).then((list) => forGym(db, list, gymIdRef.current)).then((list) => setExercises(new Map(list.map((e) => [e.id, e]))));
     listBrands(db).then(setBrands);
   }, [db]));
 

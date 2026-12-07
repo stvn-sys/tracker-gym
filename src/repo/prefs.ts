@@ -15,7 +15,42 @@ export interface GymSetup {
   brandIds: string[] | null;
   attachmentsByEq: Partial<Record<Equipment, string[]>>;
   plateInventory: PlateStock[];
+  /** Series this gym has (null = every series of its brands). */
+  seriesIds: string[] | null;
+  /** Machines (stations) at this gym, e.g. Matrix Versa Leg Extension. */
+  machines: Machine[];
+  /** Categories this gym shares with the other gyms that share them (one common pool). */
+  shared: Partial<Record<ShareKey, boolean>>;
 }
+
+/** A machine/station at a gym with its own settings (separate from exercises). */
+export interface Machine {
+  id: string;
+  name: string;
+  brandId: string | null;
+  seriesId: string | null;
+  load: 'pin' | 'plate';
+  unit: 'kg' | 'lbs';
+  /** Pin-loaded: every weight on the stack, in kg, light to heavy. */
+  stackKg: number[];
+  /** Mini/add-on plates for the stack, in kg. */
+  miniPlatesKg: number[];
+}
+
+export const SHARE_KEYS = ['brands', 'series', 'machines', 'bars', 'plates', 'attachments'] as const;
+export type ShareKey = (typeof SHARE_KEYS)[number];
+/** Which gym fields each shareable category covers. */
+export const SHARE_FIELDS: Record<ShareKey, (keyof GymSetup)[]> = {
+  brands: ['brandIds'], series: ['seriesIds'], machines: ['machines'],
+  bars: ['barTypes', 'barWeights'], plates: ['plateInventory'], attachments: ['attachmentsByEq'],
+};
+
+export const newMachine = (name: string, from?: Partial<Machine>): Machine => ({
+  id: `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+  name, brandId: null, seriesId: null, load: 'pin', unit: 'kg',
+  stackKg: Array.from({ length: 21 }, (_, i) => 5 + i * 5), miniPlatesKg: [],
+  ...from,
+});
 
 export function newGym(name: string, from?: Partial<GymSetup>): GymSetup {
   return {
@@ -27,6 +62,9 @@ export function newGym(name: string, from?: Partial<GymSetup>): GymSetup {
     brandIds: from?.brandIds ?? null,
     attachmentsByEq: JSON.parse(JSON.stringify(from?.attachmentsByEq ?? {})),
     plateInventory: (from?.plateInventory ?? DEFAULT_INVENTORY).map((p) => ({ ...p })),
+    seriesIds: from?.seriesIds ?? null,
+    machines: (from?.machines ?? []).map((m) => ({ ...m, stackKg: [...m.stackKg], miniPlatesKg: [...m.miniPlatesKg] })),
+    shared: { ...(from?.shared ?? {}) },
   };
 }
 
@@ -59,6 +97,10 @@ export interface Prefs {
   currentGymId: string | null;
   // The gym questionnaire has been done (shown once after the update that added gyms)
   gymSetupDone: boolean;
+  /** Common pool for shared gym categories (see GymSetup.shared). */
+  sharedGym: Partial<GymSetup>;
+  /** Existing exercises were given a setup at every gym (once, when the library became per gym). */
+  exGymMigrated: boolean;
   // Android Health Connect sync
   healthConnect: { enabled: boolean; lastSync: number | null };
   // Calorie/macro targets that follow the weight trend (weekly)
@@ -89,6 +131,8 @@ export const DEFAULT_PREFS: Prefs = {
   gymList: [],
   currentGymId: null,
   gymSetupDone: false,
+  sharedGym: {},
+  exGymMigrated: false,
   healthConnect: { enabled: false, lastSync: null },
   autoMacros: { on: false, rateKgWeek: 0, lastRun: null, tdee: null, slopeKgWeek: null },
   theme: 'retro', accent: 'blue', retroBg: '#000000', retroInk: '#FFFFFF', retroDefaulted: true,
@@ -115,6 +159,10 @@ export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
     p.currentGymId = p.gymList[0]?.id ?? null;
     p.gymSetupDone = false;
   }
+  // New installs have no old exercises to give a per-gym setup.
+  if (!stored.onboarded && stored.exGymMigrated === undefined) p.exGymMigrated = true;
+  // Gyms saved before machines/sharing existed.
+  p.gymList = p.gymList.map((g) => ({ ...g, seriesIds: g.seriesIds ?? null, machines: g.machines ?? [], shared: g.shared ?? {} }));
   // The retro look became the default: switch once, the old look stays selectable.
   if (!stored.retroDefaulted) { p.theme = 'retro'; p.retroDefaulted = true; }
   return p;

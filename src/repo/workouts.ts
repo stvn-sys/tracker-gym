@@ -59,15 +59,16 @@ const mapWorkout = (r: WorkoutRow): Workout => ({
 });
 
 /** Completed working sets of the most recent finished workout that included this exercise. */
-export async function lastSessionSets(db: SQLiteDatabase, exerciseId: string, excludeWorkoutId?: string) {
+export async function lastSessionSets(db: SQLiteDatabase, exerciseId: string, excludeWorkoutId?: string, gym?: string | null) {
+  // Prefer the last session at the same gym (machines differ between gyms), else any gym.
   const we = await db.getFirstAsync<{ id: string }>(
     `SELECT we.id FROM workout_exercises we JOIN workouts w ON w.id = we.workout_id
      WHERE we.exercise_id = ? AND we.deleted_at IS NULL AND w.deleted_at IS NULL AND w.ended_at IS NOT NULL
        AND w.id != ?
        AND EXISTS (SELECT 1 FROM sets s WHERE s.workout_exercise_id = we.id AND s.deleted_at IS NULL
                    AND s.completed_at IS NOT NULL AND s.is_warmup = 0)
-     ORDER BY w.started_at DESC LIMIT 1`,
-    exerciseId, excludeWorkoutId ?? '',
+     ORDER BY (CASE WHEN COALESCE(w.gym, '') = COALESCE(?, '') THEN 0 ELSE 1 END), w.started_at DESC LIMIT 1`,
+    exerciseId, excludeWorkoutId ?? '', gym ?? null,
   );
   if (!we) return [];
   const rows = await db.getAllAsync<SetRow>(
@@ -88,8 +89,8 @@ async function insertSet(db: SQLiteDatabase, weId: string, position: number, wei
 }
 
 /** Create sets for an exercise, pre-filled from its last session. */
-async function prefillSets(db: SQLiteDatabase, weId: string, exerciseId: string, targetSets: number, targetReps: number | null, usePrevious = true) {
-  const prev = usePrevious ? await lastSessionSets(db, exerciseId) : [];
+async function prefillSets(db: SQLiteDatabase, weId: string, exerciseId: string, targetSets: number, targetReps: number | null, usePrevious = true, gym: string | null = null) {
+  const prev = usePrevious ? await lastSessionSets(db, exerciseId, undefined, gym) : [];
   const count = Math.max(targetSets, 1);
   for (let i = 0; i < count; i++) {
     const p = prev[i] ?? prev[prev.length - 1];
@@ -109,7 +110,8 @@ export async function addExerciseToWorkout(
     'INSERT INTO workout_exercises (id, workout_id, exercise_id, position, updated_at) VALUES (?, ?, ?, ?, ?)',
     weId, workoutId, exerciseId, pos?.n ?? 0, now(),
   );
-  await prefillSets(db, weId, exerciseId, targetSets, targetReps, usePrevious);
+  const w = await db.getFirstAsync<{ gym: string | null }>('SELECT gym FROM workouts WHERE id = ?', workoutId);
+  await prefillSets(db, weId, exerciseId, targetSets, targetReps, usePrevious, w?.gym ?? null);
   return weId;
 }
 
@@ -174,7 +176,7 @@ export async function getWorkout(db: SQLiteDatabase, id: string): Promise<Workou
       note: r.note,
       supersetId: r.superset_id,
       sets: sets.filter((s) => s.workout_exercise_id === r.we_id).map(mapSet),
-      previous: await lastSessionSets(db, exercise.id, id),
+      previous: await lastSessionSets(db, exercise.id, id, w.gym),
     });
   }
   return { ...mapWorkout(w), exercises };

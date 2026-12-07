@@ -13,6 +13,7 @@ import { MusclePicker } from './MusclePicker';
 import { Segmented } from './SettingsUI';
 import { usePrefs } from './Prefs';
 import { useGyms } from './useGyms';
+import { pickSetup, saveSetup, setupsForGym } from '../repo/exerciseGym';
 import { fromDisplay, toDisplay } from '../domain/units';
 import { createBrand, createSeries, listBrands, type Brand } from '../repo/brands';
 import {
@@ -25,7 +26,7 @@ const blank: ExerciseInput = {
   name: '', primaryMuscle: 'chest', secondaryMuscles: [], equipment: 'dumbbell',
   incrementKg: DEFAULT_INCREMENT_KG.dumbbell, addonPlatesKg: [], laterality: 'bilateral',
   attachment: null, pulleys: null, restSeconds: null, barType: null, notes: null, variant: null, brandId: null, seriesId: null,
-  machineLoad: null, startWeightKg: null, repMin: null, repMax: null, inputUnit: null,
+  machineLoad: null, startWeightKg: null, repMin: null, repMax: null, inputUnit: null, machineId: null,
 };
 
 /** Applies an equipment choice and its defaults, keeping options that still apply. */
@@ -61,16 +62,18 @@ interface Props {
   onViewProgress?: () => void;
   /** Called with the new id after "Duplicate". */
   onDuplicated?: (id: string) => void;
+  /** Gym whose setup is edited (default: the default gym). */
+  initialGymId?: string | null;
 }
 
 /** The full create/edit exercise form, used by the library and the exercise picker. */
-export function ExerciseForm({ id, initialName = '', initialEquipment = null, onSaved, onDeleted, onViewProgress, onDuplicated }: Props) {
+export function ExerciseForm({ id, initialName = '', initialEquipment = null, onSaved, onDeleted, onViewProgress, onDuplicated, initialGymId = null }: Props) {
   const isNew = id == null;
   const db = useSQLiteContext();
   const { profile } = useProfile();
   const { prefs } = usePrefs();
   const gyms = useGyms();
-  const [gymId, setGymId] = useState<string | null>(null);
+  const [gymId, setGymId] = useState<string | null>(initialGymId);
   // Lists (equipment, bars, brands, attachments) come from this gym.
   const gym = gyms.list.find((g) => g.id === gymId) ?? gyms.current;
   const unit = profile.unit;
@@ -84,17 +87,21 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const [otherAtt, setOtherAtt] = useState<string | null>(null);
   const [otherSeries, setOtherSeries] = useState(false);
   const [customPlate, setCustomPlate] = useState<string | null>(null);
+  const [atGym, setAtGym] = useState(true);
 
   useEffect(() => {
     listBrands(db).then(setBrands);
     if (isNew) return;
-    getExercise(db, id!).then((e) => {
+    (async () => {
+      const e = await getExercise(db, id!);
       if (!e) return;
-      const { id: _id, builtinKey, ...rest } = e;
-      setForm(rest);
-
-    });
-  }, [db, id, isNew, unit]);
+      // This gym's setup if it has one; otherwise start from the shared/last-used one.
+      const setup = (await setupsForGym(db, gym.id)).get(e.id);
+      const { id: _id, builtinKey: _b, ...rest } = e;
+      setForm(setup ? { ...rest, ...setup, addonPlatesKg: setup.addonPlatesKg ?? [] } : rest);
+      setAtGym(!!setup);
+    })();
+  }, [db, id, isNew, unit, gym.id]);
 
   const set = <K extends keyof ExerciseInput>(k: K, v: ExerciseInput[K]) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -132,8 +139,10 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
       secondaryMuscles: form.secondaryMuscles.filter((m) => m !== form.primaryMuscle),
       startWeightKg: null, // starting weight was removed; plates are counted from the bar weight
     };
-    if (isNew) onSaved(await createExercise(db, data));
-    else { await updateExercise(db, id!, data); onSaved(id!); }
+    // The movement is shared by all gyms; equipment details are saved for this gym.
+    const exId = isNew ? await createExercise(db, data) : (await updateExercise(db, id!, data), id!);
+    await saveSetup(db, exId, gym.id, pickSetup(data));
+    onSaved(exId);
   };
 
   const remove = () =>
@@ -162,6 +171,11 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
       <TextInput value={form.name} onChangeText={(v) => set('name', v)} placeholder="Exercise name"
         placeholderTextColor={colors.textDim} style={[inputStyle, { fontSize: 18, fontWeight: '700' }]} />
 
+      {!isNew && !atGym && (
+        <Text style={[styles.dim, { borderWidth: 1, borderColor: colors.border, padding: 10 }]}>
+          Not set up at {gym.name} yet — filled in from another gym. Change what’s different here and save.
+        </Text>
+      )}
       {gyms.list.length > 1 && (
         <>
           <SectionTitle>Gym</SectionTitle>
@@ -236,7 +250,24 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         }} />
       )}
 
-      {eq === 'machine' && (
+      {(eq === 'machine' || eq === 'cable' || eq === 'smith' || eq === 'band') && gym.machines.length > 0 && (
+        <>
+          <SectionTitle>Machine</SectionTitle>
+          <ChipRow wrap>
+            <Chip label="None" active={!form.machineId} onPress={() => set('machineId', null)} />
+            {gym.machines.map((m) => (
+              <Chip key={m.id} label={m.name} active={form.machineId === m.id} onPress={() => setForm((f) => (f.machineId === m.id ? { ...f, machineId: null } : {
+                // The machine's own settings: brand, series, pin/plate, unit and mini plates.
+                ...f, machineId: m.id, brandId: m.brandId, seriesId: m.seriesId,
+                machineLoad: eq === 'machine' ? m.load : f.machineLoad, inputUnit: m.unit === unit ? null : m.unit, addonPlatesKg: [...m.miniPlatesKg],
+              }))} />
+            ))}
+          </ChipRow>
+          <Text style={[styles.dim, { fontSize: 12 }]}>Add machines and their weight stack in Settings › Gyms › {gym.name}.</Text>
+        </>
+      )}
+
+      {eq === 'machine' && !form.machineId && (
         <>
           <SectionTitle>Loading</SectionTitle>
           <ChipRow wrap>
@@ -249,7 +280,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         </>
       )}
 
-      {supportsBrand(eq, form.variant) && (
+      {supportsBrand(eq, form.variant) && !form.machineId && (
         <>
           <SectionTitle>Brand</SectionTitle>
           <ChipRow wrap>
@@ -290,7 +321,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         {REST_OPTIONS.map((r) => <Chip key={r} label={mmss(r)} active={form.restSeconds === r} onPress={() => set('restSeconds', r)} />)}
       </ChipRow>
 
-      {(
+      {!form.machineId && (
         <>
           <SectionTitle>Weights</SectionTitle>
           <Card style={{ gap: 10 }}>

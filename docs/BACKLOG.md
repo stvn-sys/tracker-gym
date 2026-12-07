@@ -1,42 +1,10 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
-## Kinetic: exercise details layout (labeled lines)
-- Under every exercise (library, picker, builder, live workout, share):
-    Leg Raise
-    Machine: Leg Extension        (only when a machine/station is set)
-    Brand: Matrix • Versa
-    Type: Pin-Loaded              (machines: Pin-Loaded / Plate-Loaded; else equipment type)
-  plus, when set: "Attachment: Rope", "Side: Unilateral", "Pulleys: 2", "Bar: EZ bar".
-- New field "Machine" (station name, e.g. Leg Extension, Chest Press) picked from the
-  gym's machine list (brand › series › machines) or typed.
-
-## Kinetic: exercise library per gym
-- Library tab shows the current gym's exercises (gym switcher at the top).
-- An exercise is a movement shared across gyms (name, muscles, rep range, notes), with a
-  per-gym setup (machine, brand/series, type, attachment, units, mini plates). History and
-  "previous" are per gym; progress graph can show one gym or all.
-- Live workout at a gym where an exercise isn't set up yet: show it normally with a subtle
-  marker ("Not set up at Gym B · Set up") that opens the editor prefilled from the other
-  gym; the workout itself never needs to be duplicated.
-
-## Kinetic: sync gym data between gyms
-- Settings › Gyms › [gym] › "Shared with other gyms": choose per category whether it is
-  synced with other gyms — Brands (Matrix…), Series (Aura / Ultra / Versa…), Machines
-  (Leg Extension…), plus optionally plates/attachments. Synced items added/edited at one
-  gym appear at the synced gyms. Also a one-off "Copy from gym…".
-
-## Kinetic: machine settings + weight stack visualizer (pin-loaded)
-- Machines (Settings › Gyms › [gym] › Machines, e.g. "Leg Extension" under Matrix › Versa)
-  get their own settings, separate from exercise settings: type (pin / plate), unit
-  (kg / lb), and for pin-loaded the weight stack: every step listed (e.g. 5, 10, 15 … 105 kg
-  as on the user's Matrix stack photo), editable one by one (add / remove / change a step,
-  or "generate": start 5, step 5, up to 105), plus the mini/add-on plates on the stack.
-  Mini plates and kg/lb move from the exercise editor to the machine.
-- In a workout, pin-loaded exercises show a stack visualizer (like the plate loader for
-  plate-loaded): the stack drawn as plates with their labels, the pin at the selected set's
-  weight, tap a plate to move the pin (sets the weight), mini plate toggles on top. Typed
-  weights snap to the nearest possible step (+ mini plates); show "not on this stack" when
-  it can't be made. Plate hint above the number pad: "Pin at 45 kg (+1.25)".
+## Done in Kinetic 2.4.0
+Machines per gym (pin/plate, unit, every stack step, mini plates); stack visualizer; labeled
+exercise details (Machine / Brand / Type / Attachment / Side); exercise library per gym with
+"not set up" marker and per-gym previous weights; sharing brands/series/machines/bars/plates/
+attachments between gyms + copy from gym.
 
 ## Done in Kinetic 2.3.0 + Fuel 1.1.0
 Retro look in both apps (default black background, white ink, both customizable with presets

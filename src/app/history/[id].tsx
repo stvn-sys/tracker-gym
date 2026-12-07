@@ -13,6 +13,8 @@ import { bestE1rm, formatWorkoutDuration } from '../../domain/workout';
 import { discardWorkout, getWorkout, type WorkoutDetail } from '../../repo/workouts';
 import { routineFromWorkout } from '../../repo/routines';
 import { supersetLetters, workoutSummary } from '../../repo/sharing';
+import { useGyms } from '../../components/useGyms';
+import { applySetup, setupsForGym } from '../../repo/exerciseGym';
 import { colors } from '../../theme/colors';
 
 export default function WorkoutDetailScreen() {
@@ -20,9 +22,23 @@ export default function WorkoutDetailScreen() {
   const db = useSQLiteContext();
   const { profile } = useProfile();
   const unit = profile.unit;
+  const gyms = useGyms();
   const [w, setW] = useState<WorkoutDetail | null>(null);
 
-  useEffect(() => { getWorkout(db, id).then(setW); }, [db, id]);
+  const gymList = gyms.list;
+  const fallbackGym = gyms.current;
+  useEffect(() => {
+    (async () => {
+      const d = await getWorkout(db, id);
+      if (!d) return;
+      // Show each exercise as it was set up at this workout's gym.
+      const g = gymList.find((x) => x.name === d.gym) ?? fallbackGym;
+      const setups = await setupsForGym(db, g.id);
+      setW({ ...d, exercises: d.exercises.map((we) => ({ ...we, exercise: applySetup(we.exercise, setups.get(we.exercise.id)) })) });
+    })();
+  // Gym list changes don't need a reload of the workout.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, id]);
   if (!w) return <View style={styles.screen} />;
 
   const allSets = w.exercises.flatMap((e) => e.sets);
@@ -77,7 +93,7 @@ export default function WorkoutDetailScreen() {
 
       <View style={{ marginTop: 16 }}>
         <Button label="Share workout" onPress={async () => {
-          const text = await workoutSummary(db, w, unit);
+          const text = await workoutSummary(db, w, unit, gyms.forName(w.gym).machines);
           await Share.share({ message: text, title: w.name });
         }} />
         <View style={{ height: 10 }} />

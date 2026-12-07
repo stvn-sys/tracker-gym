@@ -13,7 +13,9 @@ import { defaultRestFor } from '../../repo/prefs';
 import { setLiveRest } from '../../components/liveRest';
 import { clearRest, onRestAction, showRest } from '../../components/restNotify';
 import { useGyms } from '../../components/useGyms';
+import { applySetup, setupsForGym } from '../../repo/exerciseGym';
 import { PlateLoader, usesPlates } from '../../components/PlateLoader';
+import { StackLoader, stackHint, stackMachine } from '../../components/StackLoader';
 import { barWeightKg, platesFromStock } from '../../domain/plates';
 import { NumPad, rirColor } from '../../components/NumPad';
 import { usePrefs } from '../../components/Prefs';
@@ -21,7 +23,7 @@ import { useProfile } from '../../components/ProfileContext';
 import { SwipeRow } from '../../components/SwipeRow';
 import { useKeyboardHeight } from '../../components/useKeyboardHeight';
 import { Button, inputStyle, styles } from '../../components/ui';
-import { equipmentLines, loadMode, type LoadMode } from '../../data/equipment';
+import { detailLines, loadMode, type LoadMode } from '../../data/equipment';
 import { formatWeight, fromDisplay, toDisplay } from '../../domain/units';
 import { formatDuration } from '../../domain/workout';
 import { mixHex } from '../../domain/volume';
@@ -77,13 +79,24 @@ export default function ActiveWorkout() {
   const buzzed = useRef(false);
   const warned = useRef(false);
 
-  const reload = useCallback(async () => { setW(await getWorkout(db, id)); }, [db, id]);
+  // Exercises as set up at the workout's gym (machine, brand, type, attachment…).
+  const gymListRef = useRef(gyms.list);
+  const currentGymRef = useRef(gyms.current);
+  useEffect(() => { gymListRef.current = gyms.list; currentGymRef.current = gyms.current; });
+  const load = useCallback(async () => {
+    const d = await getWorkout(db, id);
+    if (!d) return d;
+    const g = gymListRef.current.find((x) => x.name === d.gym) ?? currentGymRef.current;
+    const setups = await setupsForGym(db, g.id);
+    return { ...d, exercises: d.exercises.map((we) => ({ ...we, exercise: applySetup(we.exercise, setups.get(we.exercise.id)) })) };
+  }, [db, id]);
+  const reload = useCallback(async () => { setW(await load()); }, [load]);
 
   // Reload when coming back (e.g. after editing an exercise from here).
   useFocusEffect(useCallback(() => {
-    getWorkout(db, id).then(setW);
+    load().then(setW);
     listBrands(db).then(setBrands);
-  }, [db, id]));
+  }, [db, load]));
 
   // One ticking clock drives both the workout duration and the rest timer.
   useEffect(() => {
@@ -253,7 +266,10 @@ export default function ActiveWorkout() {
 
   // Plates for the typed weight, shown above the number pad (the loader card is hidden behind it).
   const plateHint = (() => {
-    if (!selWe || sel?.field !== 'weight' || !usesPlates(selWe.exercise) || selectedSet?.weightKg == null) return null;
+    if (!selWe || sel?.field !== 'weight' || selectedSet?.weightKg == null) return null;
+    const sm = stackMachine(selWe.exercise, gyms.forName(w.gym).machines);
+    if (sm && !usesPlates(selWe.exercise)) return stackHint(selectedSet.weightKg, sm);
+    if (!usesPlates(selWe.exercise)) return null;
     const ex = selWe.exercise;
     const uni = ex.laterality === 'unilateral';
     const isBar = ex.equipment === 'barbell' || ex.equipment === 'smith';
@@ -352,8 +368,7 @@ export default function ActiveWorkout() {
                 we={we}
                 unit={unit}
                 meta={(() => {
-                  const l = equipmentLines(we.exercise, brands);
-                  return [l.equipment, l.sub, l.attachment].filter((x): x is string => !!x);
+                  return detailLines(we.exercise, brands, gyms.forName(w.gym).machines).map((l) => `${l.label}: ${l.value}`);
                 })()}
                 sel={sel}
                 onSelect={select}
@@ -391,6 +406,10 @@ export default function ActiveWorkout() {
                 onAddSet={async () => { await addSet(db, we.id); reload(); }}
                 onSetWeight={(setId, kg) => writeSet(setId, { weightKg: kg })}
                 gymName={w.gym}
+                onSetUp={'atGym' in we.exercise && we.exercise.atGym === false ? () => {
+                  const g = gyms.forName(w.gym);
+                  router.push({ pathname: '/exercise/[id]', params: { id: we.exercise.id, gym: g.id } });
+                } : undefined}
               />
             );
           })}
@@ -450,7 +469,7 @@ export default function ActiveWorkout() {
             const current = pages[pageIdx]?.[0]?.id;
             await reorderWorkoutExercises(db, order);
             setReorder(null);
-            const next = await getWorkout(db, id);
+            const next = await load();
             setW(next);
             // Stay on the exercise you were doing.
             if (next && current) setPage(Math.max(0, toPages(next.exercises).findIndex((p) => p.some((e) => e.id === current))));
@@ -509,7 +528,7 @@ function weightText(kg: number | null, mode: LoadMode, unit: 'kg' | 'lbs', withU
   return mode === 'assisted' ? `−${v}` : mode === 'added' ? `+${v}` : v;
 }
 
-function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, actions, onAddSet, onSetWeight, gymName }: {
+function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, actions, onAddSet, onSetWeight, gymName, onSetUp }: {
   we: WorkoutExercise; unit: 'kg' | 'lbs'; meta: string[];
   sel: { setId: string; field: Field } | null;
   onSelect: (s: WorkoutSet, f: Field) => void;
@@ -519,6 +538,8 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
   onAddSet: () => void;
   onSetWeight: (setId: string, kg: number) => void;
   gymName: string | null;
+  /** Set when the exercise isn't set up at this workout's gym yet. */
+  onSetUp?: () => void;
 }) {
   const mode = loadMode(we.exercise);
   const working = we.sets.filter((s) => !s.isWarmup);
@@ -527,7 +548,12 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
   return (
     <View>
       <Text style={{ color: colors.text, fontSize: 22, fontWeight: '800' }}>{we.exercise.name}</Text>
-      {meta.map((m, i) => <Text key={i} style={[styles.dim, i === 0 && { color: colors.text, fontWeight: '600' }]}>{m}</Text>)}
+      {meta.map((m, i) => <Text key={i} style={styles.dim}>{m}</Text>)}
+      {onSetUp && (
+        <Pressable onPress={onSetUp} hitSlop={6} style={{ marginTop: 4 }}>
+          <Text style={{ color: colors.textDim, fontSize: 12 }}>⚠ Not set up at {gymName ?? 'this gym'} · <Text style={{ color: colors.text, fontSize: 12, textDecorationLine: 'underline' }}>Set up ›</Text></Text>
+        </Pressable>
+      )}
       <Text style={[styles.dim, { marginTop: 2 }]}>Set {Math.min(doneCount + 1, working.length)} of {working.length}</Text>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 12 }}>
@@ -599,6 +625,12 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
         if (!target) return null;
         const n = target.isWarmup ? 'Warm-up' : `Set ${working.indexOf(target) + 1}`;
         return <PlateLoader exercise={we.exercise} weightKg={target.weightKg} setLabel={n} gymName={gymName} onChange={(kg) => onSetWeight(target.id, kg)} />;
+      })()}
+      {!usesPlates(we.exercise) && (() => {
+        const target = we.sets.find((s) => s.id === sel?.setId) ?? we.sets.find((s) => !s.isWarmup && !s.completedAt) ?? we.sets[we.sets.length - 1];
+        if (!target) return null;
+        const n = target.isWarmup ? 'Warm-up' : `Set ${working.indexOf(target) + 1}`;
+        return <StackLoader exercise={we.exercise} weightKg={target.weightKg} setLabel={n} gymName={gymName} onChange={(kg) => onSetWeight(target.id, kg)} />;
       })()}
     </View>
   );
