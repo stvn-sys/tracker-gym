@@ -1,5 +1,11 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
+## Open (next version)
+- Smith works like a plate-loaded machine with a barbell: Smith › brand › series (e.g. Matrix XULT,
+  also series marked Plate) › smith, with its own bar (base) weight; in a workout the plate loader
+  uses that bar weight + plates, like a barbell.
+- Rename "Smith machine" to "Smith" everywhere (gym page row, popup titles, default name, exercise form).
+
 ## Done in Kinetic 2.6.0
 - Gym page as popups: one row per kind of equipment (Equipment, Barbells, Dumbbells, Kettlebells,
   Medicine balls, Cables, Machines, Smith machines, Plates, Other); each opens a sheet with a
