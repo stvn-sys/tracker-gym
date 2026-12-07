@@ -1,5 +1,20 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
+## Open (next version)
+- Gym page more interactive: every section header opens as a popup / sheet instead of one long
+  page. Inside a popup: a checklist like "name · weights · Edit weights ✓" (no pictures).
+  - Equipment: the equipment-type chips.
+  - Barbells (was "Bars"): Barbell, EZ bar, Trap bar, Cambered bar, SSB, Swiss bar… each with a
+    checkmark and its base weight(s); "Attachments" (wrist wraps etc.) for bars lives in this popup.
+  - Dumbbells (and kettlebells / medicine balls): checklist of sizes 2 kg, 4 kg…
+  - Machines, drilled down in this order:
+    Pin loaded › brand (Aura, Ultra, Versa…) › machine (Leg extension, Chest press…) ›
+    Attachments + Set up pin stack.
+    Plate loaded › brand (Magnum…) › machine › Attachments.
+  - Smith machines: same drill-down as machines (brand › machine) plus a base weight like barbells.
+  - Attachments per equipment move into that equipment's popup (no separate attachments section).
+- Remove the "Shared with other gyms" section from the gym page.
+
 ## Done in Kinetic 2.5.0 + Fuel 1.2.0 (Fuel 1.2.0 not built yet)
 - Workout tab redesign (from the mockup): routine name as the title with a ⋯ menu (rename,
   cycle / fixed days, make active, share, new / import routine, delete); hero card for the
