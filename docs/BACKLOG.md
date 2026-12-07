@@ -23,6 +23,10 @@
 - Warm-up becomes a normal pill button like Superset / Notes (no − / + inside it); tapping it
   opens a small choice of how many warm-up sets (0, 1, 2, 3, 4), ramping up to the first working
   weight as now. The button shows the count when there are warm-ups ("Warm-up · 2").
+- Settings › Muscle groups: also edit the muscles themselves: rename a muscle (e.g. "Calves
+  (gastrocnemius)" → "Calves"), add your own muscles, delete muscles. Renamed / new muscles show
+  everywhere (muscle picker, chips in a workout, volume). Deleting a muscle used by exercises asks
+  first and moves those exercises to another muscle you pick.
 
 ## Done in Kinetic 2.6.0
 - Gym page as popups: one row per kind of equipment (Equipment, Barbells, Dumbbells, Kettlebells,
