@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../../components/Icon';
 import { BottomTabBar, Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { SubTabProvider, SubTabRow } from '../../components/SubTabs';
 import { colors, fonts } from '../../theme/colors';
+import { requestQuickAdd } from '../../components/quickAdd';
 
 function icon(name: IconName) {
   const TabIcon = ({ color }: { color: ColorValue }) => <Icon name={name} size={24} color={String(color)} />;
@@ -18,7 +19,40 @@ function TabBarWithSubTabs(props: BottomTabBarProps) {
   return (
     <View style={{ backgroundColor: colors.bg }}>
       <SubTabRow route={route} />
-      {colors.retro ? <TextTabBar {...props} /> : <BottomTabBar {...props} />}
+      {colors.retro ? <TextTabBar {...props} /> : colors.mf ? <IconTabBar {...props} /> : <BottomTabBar {...props} />}
+    </View>
+  );
+}
+
+/** Icon tab bar with labels and a big round "+" in the middle (adds food to the current meal). */
+function IconTabBar({ state, descriptors }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  const items = state.routes.map((r, i) => {
+    const on = state.index === i;
+    const o = descriptors[r.key].options;
+    const c = on ? colors.text : colors.textDim;
+    return (
+      <Pressable key={r.key} hitSlop={6} onPress={() => { if (!on) router.navigate(r.name === 'index' ? '/' : (`/${r.name}` as '/')); }}
+        style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+        {o.tabBarIcon?.({ focused: on, color: c, size: 24 })}
+        <Text style={{ color: c, fontSize: 11, fontWeight: on ? '600' : '500' }} numberOfLines={1}>{String(o.title ?? r.name)}</Text>
+      </Pressable>
+    );
+  });
+  const mid = Math.ceil(items.length / 2);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: insets.bottom + 10, borderTopWidth: 1, borderTopColor: colors.surface }}>
+      {items.slice(0, mid)}
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <Pressable accessibilityLabel="Add food" onPress={() => {
+          if (state.routes[state.index].name !== 'index') router.navigate('/');
+          // Let the Food tab come to the front before its Meals card opens search.
+          setTimeout(requestQuickAdd, 50);
+        }} style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginTop: -6 }}>
+          <Text style={{ color: colors.onAccent, fontSize: 30, lineHeight: 34, fontWeight: '500' }}>+</Text>
+        </Pressable>
+      </View>
+      {items.slice(mid)}
     </View>
   );
 }
@@ -50,7 +84,7 @@ export default function TabsLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.text,
-          headerTitleStyle: fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 },
+          headerTitleStyle: colors.mf ? { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6 } : fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 },
           headerTitleAlign: 'left',
           headerShadowVisible: false,
           tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.surface },

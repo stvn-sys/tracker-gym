@@ -37,7 +37,6 @@ export default function Settings() {
       { section: 'units', label: 'Units', icon: 'ruler', tile: TILE.cyan, value: `${profile.unit} · ${prefs.lengthUnit}`, keywords: 'kg lbs pounds cm inches' },
     ],
     [
-      { section: 'look', label: 'Look', icon: 'palette', tile: TILE.purple, value: prefs.theme === 'retro' ? 'Retro' : `${cap(prefs.theme)} · ${cap(prefs.accent)}`, keywords: 'theme color accent dark black layout' },
     ],
     [
       { section: 'data', label: 'Data & backup', icon: 'folder', tile: TILE.blue, value: '', keywords: 'export import backup restore reset delete kinetic' },

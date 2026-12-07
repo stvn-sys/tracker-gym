@@ -311,7 +311,7 @@ function Stepper({ value, min, onChange }: { value: number; min: number; onChang
       {/* Tap the number to type it. */}
       <CommitInput key={value} initial={String(value)} keyboardType="number-pad" selectTextOnFocus
         onCommit={(t) => { const v = parseInt(t, 10); onChange(Number.isFinite(v) ? Math.max(min, Math.min(999, v)) : value); }}
-        style={[styles.text, { minWidth: 38, textAlign: 'center', fontWeight: '700', paddingVertical: 6, borderRadius: colors.retro ? 0 : 8, backgroundColor: colors.surfaceAlt }]} />
+        style={[styles.text, { width: 48, minWidth: 0, textAlign: 'center', fontWeight: '700', paddingVertical: 6, borderRadius: colors.retro ? 0 : 8, backgroundColor: colors.surfaceAlt }]} />
       <IconBtn label="+" onPress={() => onChange(value + 1)} />
     </View>
   );

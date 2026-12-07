@@ -327,11 +327,11 @@ export default function ActiveWorkout() {
       <Stack.Screen
         options={{
           headerTitle: () => (
-            <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 16, maxWidth: 260 }}>{title}</Text>
+            <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700', fontSize: 16, maxWidth: 220 }}>{title}</Text>
           ),
           headerRight: () => (
-            <Pressable onPress={finish} hitSlop={10}>
-              <Text style={{ color: colors.success, fontWeight: '800', fontSize: 16 }}>Finish</Text>
+            <Pressable onPress={finish} hitSlop={10} style={colors.mf ? { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6, marginRight: 4 } : undefined}>
+              <Text style={{ color: colors.mf ? colors.onAccent : colors.success, fontWeight: colors.mf ? '600' : '800', fontSize: colors.mf ? 14 : 16 }}>Finish</Text>
             </Pressable>
           ),
         }}

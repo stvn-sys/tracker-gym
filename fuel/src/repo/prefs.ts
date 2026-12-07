@@ -39,7 +39,7 @@ export const DEFAULT_PREFS: Prefs = {
   lengthUnit: 'cm',
   diet: 'none', avoid: [],
   autoMacros: { on: false, rateKgWeek: 0, lastRun: null, tdee: null, slopeKgWeek: null },
-  theme: 'retro', accent: 'green', retroBg: '#000000', retroInk: '#FFFFFF', retroDefaulted: true,
+  theme: 'mf', accent: 'green', retroBg: '#000000', retroInk: '#FFFFFF', retroDefaulted: true,
   remindWeigh: { on: false, hour: 7, minute: 30 },
   remindWater: { on: false, everyHours: 2, from: 9, to: 21 },
   remindMeals: {
@@ -50,8 +50,8 @@ export const DEFAULT_PREFS: Prefs = {
 export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
   const stored = await getJSON<Partial<Prefs>>(db, 'prefs', {});
   const p = { ...DEFAULT_PREFS, ...stored };
-  // The retro look became the default: switch once, the old look stays selectable.
-  if (!stored.retroDefaulted) { p.theme = 'retro'; p.retroDefaulted = true; }
+  // One fixed look now (Settings › Look was removed): MacroFactor-like black & white.
+  p.theme = 'mf'; p.retroDefaulted = true;
   return p;
 }
 

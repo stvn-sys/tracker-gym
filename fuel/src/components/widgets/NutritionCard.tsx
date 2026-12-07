@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { onQuickAdd } from '../quickAdd';
 import { Pressable, View } from 'react-native';
 import { Text } from '../Txt';
 import { showAlert } from '../Dialog';
@@ -60,10 +61,12 @@ export function NutritionCard({ date }: { date: string }) {
     { text: 'Delete', style: 'destructive', onPress: async () => { await deleteFood(db, id); bump(); } },
   ]);
 
+  useEffect(() => onQuickAdd(() => setMeal(mealForTime())), []);
+
   return (
     <WidgetCard title="Meals">
       <Pressable onPress={() => setMeal(mealForTime())}
-        style={{ backgroundColor: colors.accent, borderRadius: colors.retro ? 0 : 12, paddingVertical: 12, alignItems: 'center' }}>
+        style={{ backgroundColor: colors.accent, borderRadius: colors.retro ? 0 : colors.mf ? 999 : 12, paddingVertical: 12, alignItems: 'center' }}>
         <Text style={{ color: colors.onAccent, fontWeight: '800', fontSize: 16 }}>Quick Add · {MEAL_LABEL[mealForTime()]}</Text>
       </Pressable>
       {food && food.length === 0 && (
