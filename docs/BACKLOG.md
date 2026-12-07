@@ -1,5 +1,30 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
+## Kinetic: exercise details layout (labeled lines)
+- Under every exercise (library, picker, builder, live workout, share):
+    Leg Raise
+    Machine: Leg Extension        (only when a machine/station is set)
+    Brand: Matrix • Versa
+    Type: Pin-Loaded              (machines: Pin-Loaded / Plate-Loaded; else equipment type)
+  plus, when set: "Attachment: Rope", "Side: Unilateral", "Pulleys: 2", "Bar: EZ bar".
+- New field "Machine" (station name, e.g. Leg Extension, Chest Press) picked from the
+  gym's machine list (brand › series › machines) or typed.
+
+## Kinetic: exercise library per gym
+- Library tab shows the current gym's exercises (gym switcher at the top).
+- An exercise is a movement shared across gyms (name, muscles, rep range, notes), with a
+  per-gym setup (machine, brand/series, type, attachment, units, mini plates). History and
+  "previous" are per gym; progress graph can show one gym or all.
+- Live workout at a gym where an exercise isn't set up yet: show it normally with a subtle
+  marker ("Not set up at Gym B · Set up") that opens the editor prefilled from the other
+  gym; the workout itself never needs to be duplicated.
+
+## Kinetic: sync gym data between gyms
+- Settings › Gyms › [gym] › "Shared with other gyms": choose per category whether it is
+  synced with other gyms — Brands (Matrix…), Series (Aura / Ultra / Versa…), Machines
+  (Leg Extension…), plus optionally plates/attachments. Synced items added/edited at one
+  gym appear at the synced gyms. Also a one-off "Copy from gym…".
+
 ## Done in Kinetic 2.3.0 + Fuel 1.1.0
 Retro look in both apps (default black background, white ink, both customizable with presets
 and hex; monospace + pixel fonts; outlined square boxes; text tab bar). Old looks still selectable.
