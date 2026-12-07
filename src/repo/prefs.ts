@@ -80,6 +80,8 @@ export interface Prefs {
   unilateralRest: number;   // default rest (s) for unilateral exercises
   prefill: boolean;         // pre-fill weight/reps from the last session
   keepAwake: boolean;       // not used on web
+  /** Second column of the set table: last session or the Auto suggestion. */
+  prevColumn: 'previous' | 'auto';
   // Timer alerts
   vibrate: boolean;
   sound: boolean;
@@ -125,7 +127,7 @@ export interface Prefs {
 export const DEFAULT_PREFS: Prefs = {
   name: '',
   onboarded: false, heightCm: null, activity: 'moderate',
-  autoRest: true, unilateralRest: 60, prefill: true, keepAwake: true,
+  autoRest: true, unilateralRest: 60, prefill: true, keepAwake: true, prevColumn: 'auto',
   vibrate: true, sound: false, warn10: false,
   schedule: 'weekdays', weekStart: 1,
   lengthUnit: 'cm',
@@ -138,7 +140,7 @@ export const DEFAULT_PREFS: Prefs = {
   groupsV2: true,
   healthConnect: { enabled: false, lastSync: null },
   autoMacros: { on: false, rateKgWeek: 0, lastRun: null, tdee: null, slopeKgWeek: null },
-  theme: 'retro', accent: 'blue', retroBg: '#000000', retroInk: '#FFFFFF', retroDefaulted: true,
+  theme: 'mf', accent: 'blue', retroBg: '#000000', retroInk: '#FFFFFF', retroDefaulted: true,
   remindWorkout: { on: false, hour: 17, minute: 30 },
   remindWeigh: { on: false, hour: 7, minute: 30 },
   remindWater: { on: false, everyHours: 2, from: 9, to: 21 },
@@ -170,8 +172,8 @@ export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
   p.remindWorkout = { ...p.remindWorkout, on: false };
   // The muscle group list changed: custom groups go back to the new standard list once.
   if (!stored.groupsV2) { p.muscleGroups = null; p.groupsV2 = true; }
-  // The retro look became the default: switch once, the old look stays selectable.
-  if (!stored.retroDefaulted) { p.theme = 'retro'; p.retroDefaulted = true; }
+  // The look is fixed now (Settings › Look was removed): MacroFactor-like black & white.
+  p.theme = 'mf'; p.retroDefaulted = true;
   return p;
 }
 

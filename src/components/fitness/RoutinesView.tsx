@@ -6,6 +6,7 @@ import { showAlert } from '../Dialog';
 import { useKeyboardHeight } from '../useKeyboardHeight';
 import { importRoutine } from '../../repo/sharing';
 import { WorkoutChips } from './WorkoutChips';
+import { WeekStrip } from './WeekStrip';
 import { RoutineDetail } from './RoutineDetail';
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -49,6 +50,7 @@ export function RoutinesView() {
 
   return (
     <View style={{ gap: 12 }}>
+      <WeekStrip />
       <WodCard />
       {groups.length === 1 && <RoutineDetail id={groups[0].id} embedded />}
       {groups.length > 1 && groups.map((g, i) => (

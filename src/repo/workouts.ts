@@ -1,8 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { newId, now } from '../domain/ids';
-import { volumeKg, warmupSets } from '../domain/workout';
+import { volumeKg, warmupRamp, warmupSets, type SetTarget } from '../domain/workout';
 import { mapExercise, type Exercise } from './exercises';
-import { writeItems } from './routines';
+import { parseRir, writeItems } from './routines';
 
 export interface WorkoutSet {
   id: string;
@@ -13,6 +13,10 @@ export interface WorkoutSet {
   rir: number | null;
   isWarmup: boolean;
   completedAt: number | null;
+  /** Target from the routine: rep range and RIR (-1 = to failure). */
+  targetMin: number | null;
+  targetMax: number | null;
+  targetRir: number | null;
 }
 
 export interface WorkoutExercise {
@@ -45,10 +49,12 @@ export interface WorkoutDetail extends Workout {
 interface SetRow {
   id: string; workout_exercise_id: string; position: number; weight_kg: number | null;
   reps: number | null; rir: number | null; is_warmup: number; completed_at: number | null;
+  target_min?: number | null; target_max?: number | null; target_rir?: number | null;
 }
 const mapSet = (r: SetRow): WorkoutSet => ({
   id: r.id, workoutExerciseId: r.workout_exercise_id, position: r.position, weightKg: r.weight_kg,
   reps: r.reps, rir: r.rir, isWarmup: !!r.is_warmup, completedAt: r.completed_at,
+  targetMin: r.target_min ?? null, targetMax: r.target_max ?? null, targetRir: r.target_rir ?? null,
 });
 
 interface WorkoutRow {
@@ -79,27 +85,33 @@ export async function lastSessionSets(db: SQLiteDatabase, exerciseId: string, ex
   return rows.map(mapSet);
 }
 
-async function insertSet(db: SQLiteDatabase, weId: string, position: number, weightKg: number | null, reps: number | null, isWarmup = false) {
+async function insertSet(db: SQLiteDatabase, weId: string, position: number, weightKg: number | null, reps: number | null, isWarmup = false, target?: SetTarget | null) {
   const id = newId();
   await db.runAsync(
-    'INSERT INTO sets (id, workout_exercise_id, position, weight_kg, reps, is_warmup, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    id, weId, position, weightKg, reps, isWarmup ? 1 : 0, now(),
+    'INSERT INTO sets (id, workout_exercise_id, position, weight_kg, reps, is_warmup, target_min, target_max, target_rir, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    id, weId, position, weightKg, reps, isWarmup ? 1 : 0, target?.min ?? null, target?.max ?? null, target?.rir ?? null, now(),
   );
   return id;
 }
 
 /** Create sets for an exercise, pre-filled from its last session. */
-async function prefillSets(db: SQLiteDatabase, weId: string, exerciseId: string, targetSets: number, targetReps: number | null, usePrevious = true, gym: string | null = null) {
+/** Targets for a routine exercise: the rep range on every set, plus that set's RIR. */
+export interface ExerciseTargets { min: number | null; max: number | null; rir: (number | null)[] | null }
+const targetFor = (t: ExerciseTargets | null | undefined, i: number): SetTarget | null =>
+  t ? { min: t.min, max: t.max, rir: t.rir?.[i] ?? null } : null;
+
+async function prefillSets(db: SQLiteDatabase, weId: string, exerciseId: string, targetSets: number, targetReps: number | null, usePrevious = true, gym: string | null = null, targets?: ExerciseTargets | null) {
   const prev = usePrevious ? await lastSessionSets(db, exerciseId, undefined, gym) : [];
   const count = Math.max(targetSets, 1);
   for (let i = 0; i < count; i++) {
     const p = prev[i] ?? prev[prev.length - 1];
-    await insertSet(db, weId, i, p?.weightKg ?? null, p?.reps ?? targetReps);
+    await insertSet(db, weId, i, p?.weightKg ?? null, p?.reps ?? targetReps, false, targetFor(targets, i));
   }
 }
 
 export async function addExerciseToWorkout(
   db: SQLiteDatabase, workoutId: string, exerciseId: string, targetSets = 3, targetReps: number | null = null, usePrevious = true,
+  targets: ExerciseTargets | null = null,
 ) {
   const pos = await db.getFirstAsync<{ n: number }>(
     'SELECT COALESCE(MAX(position) + 1, 0) AS n FROM workout_exercises WHERE workout_id = ? AND deleted_at IS NULL',
@@ -111,7 +123,7 @@ export async function addExerciseToWorkout(
     weId, workoutId, exerciseId, pos?.n ?? 0, now(),
   );
   const w = await db.getFirstAsync<{ gym: string | null }>('SELECT gym FROM workouts WHERE id = ?', workoutId);
-  await prefillSets(db, weId, exerciseId, targetSets, targetReps, usePrevious, w?.gym ?? null);
+  await prefillSets(db, weId, exerciseId, targetSets, targetReps, usePrevious, w?.gym ?? null, targets);
   return weId;
 }
 
@@ -127,15 +139,16 @@ export async function startWorkout(db: SQLiteDatabase, routineId: string | null,
       id, routineId, routine?.name ?? 'Workout', t, gym, t,
     );
     if (!routineId) return;
-    const items = await db.getAllAsync<{ exercise_id: string; target_sets: number; target_reps: number; superset_id: string | null }>(
-      `SELECT re.exercise_id, re.target_sets, re.target_reps, re.superset_id FROM routine_exercises re
+    const items = await db.getAllAsync<{ exercise_id: string; target_sets: number; target_reps: number; target_reps_max: number | null; superset_id: string | null; set_rir: string | null }>(
+      `SELECT re.exercise_id, re.target_sets, re.target_reps, re.target_reps_max, re.superset_id, re.set_rir FROM routine_exercises re
        JOIN exercises e ON e.id = re.exercise_id
        WHERE re.routine_id = ? AND re.deleted_at IS NULL AND e.deleted_at IS NULL ORDER BY re.position`,
       routineId,
     );
     const groupIds = new Map<string, string>(); // routine superset id -> this workout's superset id
     for (const it of items) {
-      const weId = await addExerciseToWorkout(db, id, it.exercise_id, it.target_sets, it.target_reps, usePrevious);
+      const weId = await addExerciseToWorkout(db, id, it.exercise_id, it.target_sets, it.target_reps, usePrevious,
+        { min: it.target_reps, max: it.target_reps_max ?? it.target_reps, rir: parseRir(it.set_rir) });
       if (it.superset_id) {
         if (!groupIds.has(it.superset_id)) groupIds.set(it.superset_id, newId());
         await db.runAsync('UPDATE workout_exercises SET superset_id = ? WHERE id = ?', groupIds.get(it.superset_id)!, weId);
@@ -199,7 +212,8 @@ export async function addSet(db: SQLiteDatabase, weId: string) {
     'SELECT * FROM sets WHERE workout_exercise_id = ? AND deleted_at IS NULL AND is_warmup = 0 ORDER BY position DESC LIMIT 1',
     weId,
   );
-  await insertSet(db, weId, (last?.position ?? -1) + 1, last?.weight_kg ?? null, last?.reps ?? null);
+  await insertSet(db, weId, (last?.position ?? -1) + 1, last?.weight_kg ?? null, last?.reps ?? null, false,
+    last ? { min: last.target_min ?? null, max: last.target_max ?? null, rir: last.target_rir ?? null } : null);
 }
 
 export async function deleteSet(db: SQLiteDatabase, setId: string) {
@@ -216,6 +230,20 @@ export async function addWarmups(db: SQLiteDatabase, we: WorkoutExercise): Promi
     for (const [i, w] of ramp.entries()) await insertSet(db, we.id, i, w.weightKg, w.reps, true);
   });
   return ramp.length > 0;
+}
+
+/** Set the number of warm-up sets: unfinished warm-ups are rebuilt as a ramp to the first working weight. */
+export async function setWarmupCount(db: SQLiteDatabase, we: WorkoutExercise, n: number, incrementKg: number): Promise<boolean> {
+  const firstWorking = we.sets.find((s) => !s.isWarmup && s.weightKg);
+  const done = we.sets.filter((s) => s.isWarmup && s.completedAt).length;
+  const want = Math.max(done, n);
+  if (want > done && !firstWorking?.weightKg) return false;
+  const ramp = firstWorking?.weightKg ? warmupRamp(firstWorking.weightKg, incrementKg, want) : [];
+  await db.withTransactionAsync(async () => {
+    for (const s of we.sets.filter((x) => x.isWarmup && !x.completedAt)) await deleteSet(db, s.id);
+    for (let i = done; i < want; i++) await insertSet(db, we.id, -want + i, ramp[i].weightKg, ramp[i].reps, true);
+  });
+  return true;
 }
 
 /** Swap keeps the number of sets; unfinished sets are re-filled from the new exercise's history. */
@@ -345,8 +373,8 @@ export async function unlinkSuperset(db: SQLiteDatabase, we: WorkoutExercise) {
 export async function updateRoutineFromWorkout(db: SQLiteDatabase, workoutId: string) {
   const w = await getWorkout(db, workoutId);
   if (!w?.routineId) return false;
-  const planned = await db.getAllAsync<{ exercise_id: string; target_sets: number; target_reps: number; target_reps_max: number | null }>(
-    'SELECT exercise_id, target_sets, target_reps, target_reps_max FROM routine_exercises WHERE routine_id = ? AND deleted_at IS NULL',
+  const planned = await db.getAllAsync<{ exercise_id: string; target_sets: number; target_reps: number; target_reps_max: number | null; set_rir: string | null }>(
+    'SELECT exercise_id, target_sets, target_reps, target_reps_max, set_rir FROM routine_exercises WHERE routine_id = ? AND deleted_at IS NULL',
     w.routineId,
   );
   const plan = new Map(planned.map((p) => [p.exercise_id, p]));
@@ -358,8 +386,8 @@ export async function updateRoutineFromWorkout(db: SQLiteDatabase, workoutId: st
     return done.length
       ? { exerciseId: e.exercise.id, targetSets: done.length, supersetId: e.supersetId,
           targetReps: keepRange ? before!.target_reps : done[done.length - 1].reps ?? before?.target_reps ?? 8,
-          targetRepsMax: keepRange ? before!.target_reps_max : null }
-      : { exerciseId: e.exercise.id, targetSets: before?.target_sets ?? Math.max(1, e.sets.filter((s) => !s.isWarmup).length),
+          targetRepsMax: keepRange ? before!.target_reps_max : null, setRir: parseRir(before?.set_rir ?? null) }
+      : { setRir: parseRir(before?.set_rir ?? null), exerciseId: e.exercise.id, targetSets: before?.target_sets ?? Math.max(1, e.sets.filter((s) => !s.isWarmup).length),
           targetReps: before?.target_reps ?? 8, targetRepsMax: before?.target_reps_max ?? null, supersetId: e.supersetId };
   });
   await db.withTransactionAsync(async () => { await writeItems(db, w.routineId!, items); });

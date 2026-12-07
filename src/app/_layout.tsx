@@ -16,6 +16,7 @@ import { colors, fonts } from '../theme/colors';
 import { useFonts } from 'expo-font';
 import { IBMPlexMono_400Regular, IBMPlexMono_700Bold } from '@expo-google-fonts/ibm-plex-mono';
 import { Silkscreen_400Regular } from '@expo-google-fonts/silkscreen';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 
 function ThemedApp() {
   const { prefs } = usePrefs();
@@ -55,7 +56,7 @@ const isLight = (hex: string) => {
 
 export default function RootLayout() {
   // Fonts of the retro look (bundled with the app).
-  const [fontsLoaded] = useFonts({ IBMPlexMono_400Regular, IBMPlexMono_700Bold, Silkscreen_400Regular });
+  const [fontsLoaded] = useFonts({ IBMPlexMono_400Regular, IBMPlexMono_700Bold, Silkscreen_400Regular, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
   if (!fontsLoaded) return null;
   return (
     <SQLiteProvider databaseName={DB_NAME} onInit={initDatabase}>

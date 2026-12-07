@@ -20,6 +20,8 @@ export const colors = {
   onAccent: '#06121F',
   /** Retro look: outlined boxes, square corners, one ink color. */
   retro: false,
+  /** MacroFactor-like look: black, white, pill shapes, round badges. */
+  mf: false,
   radius: 14,
 };
 
@@ -28,15 +30,17 @@ export const fonts = {
   body: undefined as string | undefined,
   bold: undefined as string | undefined,
   pixel: undefined as string | undefined,
+  medium: undefined as string | undefined,
+  semibold: undefined as string | undefined,
 };
 
 export const ACCENTS = {
   blue: '#4FA8FF', green: '#34C77B', orange: '#FF9F43', purple: '#A78BFA', pink: '#FF6B9A', teal: '#2DD4BF',
 } as const;
 export type Accent = keyof typeof ACCENTS;
-export type ThemeName = 'dark' | 'black' | 'retro';
+export type ThemeName = 'dark' | 'black' | 'retro' | 'mf';
 
-const BASES: Record<Exclude<ThemeName, 'retro'>, Pick<typeof colors, 'bg' | 'surface' | 'surfaceAlt' | 'border'>> = {
+const BASES: Record<Exclude<ThemeName, 'retro' | 'mf'>, Pick<typeof colors, 'bg' | 'surface' | 'surfaceAlt' | 'border'>> = {
   dark: { bg: '#0E0E11', surface: '#1B1B20', surfaceAlt: '#26262D', border: '#2E2E36' },
   black: { bg: '#000000', surface: '#131316', surfaceAlt: '#1E1E23', border: '#26262C' },
 };
@@ -53,6 +57,23 @@ export const RETRO_PRESETS = [
 export const isHex = (v: string) => /^#[0-9a-fA-F]{6}$/.test(v);
 
 export function applyTheme(theme: ThemeName, accent: Accent, retro?: { bg: string; ink: string }) {
+  fonts.medium = undefined;
+  fonts.semibold = undefined;
+  colors.mf = false;
+  if (theme === 'mf') {
+    // Near-monochrome: black background, white text, white primary buttons with black text.
+    Object.assign(colors, {
+      bg: '#000000', surface: '#121214', surfaceAlt: '#1E1E21', border: '#2A2A2E',
+      text: '#FFFFFF', textDim: '#8C8C93', accent: '#FFFFFF', accentDim: '#2C2C30',
+      danger: '#FF5A52', success: '#FFFFFF', onAccent: '#000000', retro: false, mf: true, radius: 18,
+    });
+    fonts.body = 'Inter_400Regular';
+    fonts.medium = 'Inter_500Medium';
+    fonts.semibold = 'Inter_600SemiBold';
+    fonts.bold = 'Inter_700Bold';
+    fonts.pixel = undefined;
+    return;
+  }
   if (theme === 'retro') {
     // Everything comes from two colors: background and ink.
     const bg = retro && isHex(retro.bg) ? retro.bg : '#000000';

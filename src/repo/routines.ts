@@ -13,6 +13,8 @@ export interface RoutineExercise {
   targetReps: number;
   /** Top of the rep range (null = a single rep target). */
   targetRepsMax: number | null;
+  /** RIR target per working set (null = none, -1 = to failure); null = no RIR targets. */
+  setRir: (number | null)[] | null;
   /** Exercises sharing this id are done as a superset. */
   supersetId: string | null;
 }
@@ -33,9 +35,9 @@ export async function listRoutines(db: SQLiteDatabase): Promise<Routine[]> {
   );
   const items = await db.getAllAsync<{
     id: string; routine_id: string; exercise_id: string; name: string; primary_muscle: string; secondary_muscles: string;
-    position: number; target_sets: number; target_reps: number; target_reps_max: number | null; superset_id: string | null;
+    position: number; target_sets: number; target_reps: number; target_reps_max: number | null; superset_id: string | null; set_rir: string | null;
   }>(
-    `SELECT re.id, re.routine_id, re.exercise_id, e.name, e.primary_muscle, e.secondary_muscles, re.position, re.target_sets, re.target_reps, re.target_reps_max, re.superset_id
+    `SELECT re.id, re.routine_id, re.exercise_id, e.name, e.primary_muscle, e.secondary_muscles, re.position, re.target_sets, re.target_reps, re.target_reps_max, re.superset_id, re.set_rir
      FROM routine_exercises re JOIN exercises e ON e.id = re.exercise_id
      WHERE re.deleted_at IS NULL AND e.deleted_at IS NULL ORDER BY re.position`,
   );
@@ -50,9 +52,14 @@ export async function listRoutines(db: SQLiteDatabase): Promise<Routine[]> {
       .map((i) => ({
         id: i.id, exerciseId: i.exercise_id, exerciseName: i.name,
         primaryMuscle: i.primary_muscle as Muscle, secondaryMuscles: JSON.parse(i.secondary_muscles),
-        position: i.position, targetSets: i.target_sets, targetReps: i.target_reps, targetRepsMax: i.target_reps_max, supersetId: i.superset_id,
+        position: i.position, targetSets: i.target_sets, targetReps: i.target_reps, targetRepsMax: i.target_reps_max, supersetId: i.superset_id, setRir: parseRir(i.set_rir),
       })),
   }));
+}
+
+export function parseRir(v: string | null): (number | null)[] | null {
+  if (!v) return null;
+  try { const a = JSON.parse(v); return Array.isArray(a) ? a.map((x) => (typeof x === 'number' ? x : null)) : null; } catch { return null; }
 }
 
 /** First routine (in list order) assigned to this weekday (0 = Sunday). */
@@ -63,7 +70,7 @@ export interface RoutineInput {
   groupId?: string | null;
   name: string;
   weekdays: number[];
-  exercises: { exerciseId: string; targetSets: number; targetReps: number; targetRepsMax?: number | null; supersetId?: string | null }[];
+  exercises: { exerciseId: string; targetSets: number; targetReps: number; targetRepsMax?: number | null; supersetId?: string | null; setRir?: (number | null)[] | null }[];
 }
 
 export async function getRoutine(db: SQLiteDatabase, id: string): Promise<Routine | null> {
@@ -78,9 +85,10 @@ export async function writeItems(db: SQLiteDatabase, routineId: string, items: R
   );
   for (const [i, it] of items.entries()) {
     await db.runAsync(
-      'INSERT INTO routine_exercises (id, routine_id, exercise_id, position, target_sets, target_reps, target_reps_max, superset_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO routine_exercises (id, routine_id, exercise_id, position, target_sets, target_reps, target_reps_max, superset_id, set_rir, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       newId(), routineId, it.exerciseId, i, it.targetSets, it.targetReps,
-      it.targetRepsMax && it.targetRepsMax > it.targetReps ? it.targetRepsMax : null, it.supersetId ?? null, t,
+      it.targetRepsMax && it.targetRepsMax > it.targetReps ? it.targetRepsMax : null, it.supersetId ?? null,
+      it.setRir && it.setRir.some((r) => r != null) ? JSON.stringify(it.setRir.slice(0, it.targetSets)) : null, t,
     );
   }
 }

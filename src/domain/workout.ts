@@ -66,3 +66,75 @@ export function formatWorkoutDuration(ms: number): string {
   const m = totalMin % 60;
   return m ? `${h}h${m}m` : `${h}h`;
 }
+
+/** RIR target meaning "to failure" (shown as F). */
+export const RIR_FAIL = -1;
+
+export interface SetTarget { min: number | null; max: number | null; rir: number | null }
+
+/** "4–6 · 1 RIR", "8 · F", "2 RIR"; empty when there's no target. */
+export function formatTarget(t: SetTarget | null | undefined): string {
+  if (!t) return '';
+  const reps = t.min != null ? (t.max != null && t.max > t.min ? `${t.min}–${t.max}` : `${t.min}`) : '';
+  const rir = t.rir == null ? '' : t.rir === RIR_FAIL ? 'F' : `${t.rir} RIR`;
+  return [reps, rir].filter(Boolean).join(' · ');
+}
+
+/**
+ * N warm-up sets ramping up to the working weight: 1 → 50%×8, 2 → 50%×8, 75%×3,
+ * 3 → 40%×10, 60%×5, 80%×3; more sets spread evenly from 40% to 85%.
+ */
+export function warmupRamp(workingKg: number, incrementKg: number, n: number): { weightKg: number; reps: number }[] {
+  const step = incrementKg > 0 ? incrementKg : 2.5;
+  const plan: [number, number][] =
+    n <= 0 ? [] : n === 1 ? [[0.5, 8]] : n === 2 ? [[0.5, 8], [0.75, 3]] : n === 3 ? [[0.4, 10], [0.6, 5], [0.8, 3]]
+      : Array.from({ length: n }, (_, i) => [0.4 + (0.45 * i) / (n - 1), Math.max(1, Math.round(10 - (8 * i) / (n - 1)))]);
+  return plan.map(([pct, reps]) => ({ weightKg: Math.round(Math.max(step, Math.floor((workingKg * pct) / step) * step) * 100) / 100, reps }));
+}
+
+/**
+ * "Auto" suggestion for a set from the same set last session and its target:
+ * beat the top of the rep range (with at least the target RIR left) → add one increment and go back
+ * to the bottom of the range; below the range → same weight, aim for the bottom; else same weight, one more rep.
+ */
+export function autoSuggest(
+  prev: { weightKg: number | null; reps: number | null; rir?: number | null } | undefined,
+  target: SetTarget | null | undefined,
+  incrementKg: number,
+): { weightKg: number | null; reps: number } | null {
+  if (!prev || prev.reps == null) return null;
+  const min = target?.min ?? prev.reps;
+  const max = target?.max != null && target.max >= min ? target.max : min;
+  const tRir = target?.rir == null ? null : Math.max(0, target.rir);
+  const effortOk = prev.rir == null || tRir == null || prev.rir >= tRir;
+  const step = incrementKg > 0 ? incrementKg : 2.5;
+  if (prev.weightKg == null) return { weightKg: null, reps: prev.reps >= max && effortOk ? prev.reps + 1 : Math.max(prev.reps, min) };
+  if (prev.reps >= max && effortOk) return { weightKg: Math.round((prev.weightKg + step) * 100) / 100, reps: min };
+  if (prev.reps < min) return { weightKg: prev.weightKg, reps: min };
+  return { weightKg: prev.weightKg, reps: Math.min(prev.reps + 1, max) };
+}
+
+const DAY_MS = 86_400_000;
+
+/** Midnight (local) of the first day of the week containing `t`; weekStart 0 = Sunday, 1 = Monday. */
+export function weekStartOf(t: number, weekStart: number): number {
+  const d = new Date(t);
+  d.setHours(0, 0, 0, 0);
+  const back = (d.getDay() - weekStart + 7) % 7;
+  d.setDate(d.getDate() - back);
+  return d.getTime();
+}
+
+/** The 7 local midnights of a week (DST-safe: built from calendar dates). */
+export function weekDays(start: number): number[] {
+  const d0 = new Date(start);
+  return Array.from({ length: 7 }, (_, i) => new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i).getTime());
+}
+
+/** "Week N" counted from the week of `first` (1-based); null without a first workout. */
+export function weekNumber(first: number | null, t: number, weekStart: number): number | null {
+  if (first == null) return null;
+  const a = weekStartOf(first, weekStart);
+  const b = weekStartOf(t, weekStart);
+  return Math.max(1, Math.round((b - a) / (7 * DAY_MS)) + 1);
+}

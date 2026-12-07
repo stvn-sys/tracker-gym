@@ -311,4 +311,11 @@ export const MIGRATIONS: string[] = [
   UPDATE exercises SET equipment = 'machine', machine_load = 'assisted', variant = NULL WHERE equipment = 'band' AND variant = 'Machine';
   UPDATE exercises SET equipment = 'other', variant = NULL WHERE equipment = 'band';
   `,
+  // 17: per-set targets (RIR per set in the routine; rep range + RIR copied onto each set)
+  `
+  ALTER TABLE routine_exercises ADD COLUMN set_rir TEXT;
+  ALTER TABLE sets ADD COLUMN target_min INTEGER;
+  ALTER TABLE sets ADD COLUMN target_max INTEGER;
+  ALTER TABLE sets ADD COLUMN target_rir INTEGER;
+  `,
 ];

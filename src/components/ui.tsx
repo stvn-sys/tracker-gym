@@ -32,8 +32,8 @@ export function Button({ label, onPress, variant = 'primary' }: { label: string;
   const bg = variant === 'primary' ? colors.accent : 'transparent';
   const fg = variant === 'primary' ? colors.onAccent : variant === 'danger' ? colors.danger : colors.text;
   return (
-    <Pressable onPress={onPress} style={{ backgroundColor: bg, borderRadius: colors.radius, paddingVertical: 14, alignItems: 'center', borderWidth: variant === 'primary' && !colors.retro ? 0 : colors.retro ? 2 : 1, borderColor: variant === 'danger' ? colors.danger : colors.retro ? colors.text : colors.border }}>
-      <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{label}</Text>
+    <Pressable onPress={onPress} style={{ backgroundColor: bg, borderRadius: colors.mf ? 999 : colors.radius, paddingVertical: colors.mf ? 15 : 14, alignItems: 'center', borderWidth: variant === 'primary' && !colors.retro ? 0 : colors.retro ? 2 : 1, borderColor: variant === 'danger' ? colors.danger : colors.retro ? colors.text : colors.border }}>
+      <Text style={{ color: fg, fontWeight: colors.mf ? '600' : '700', fontSize: 16 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -41,7 +41,7 @@ export function Button({ label, onPress, variant = 'primary' }: { label: string;
 export const inputStyle = {
   get color() { return colors.text; },
   get backgroundColor() { return colors.retro ? colors.bg : colors.surfaceAlt; },
-  get borderRadius() { return colors.retro ? 0 : 12; },
+  get borderRadius() { return colors.retro ? 0 : colors.mf ? 14 : 12; },
   get borderWidth() { return colors.retro ? 1 : 0; },
   get borderColor() { return colors.border; },
   paddingHorizontal: 14, paddingVertical: 12, fontSize: 16,
@@ -53,14 +53,14 @@ const makeStyles = () => StyleSheet.create({
   card: colors.retro
     ? { backgroundColor: colors.bg, borderRadius: colors.retro ? 0 : 0, padding: 16, borderWidth: 2, borderColor: colors.text }
     : { backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, padding: 16 },
-  section: { color: colors.text, fontSize: 22, fontWeight: '800', marginTop: 10, letterSpacing: colors.retro ? 0 : -0.3 },
+  section: { color: colors.text, fontSize: colors.mf ? 20 : 22, fontWeight: colors.mf ? '700' : '800', marginTop: 10, letterSpacing: colors.retro ? 0 : -0.3 },
   text: { color: colors.text, fontSize: 16 },
   dim: { color: colors.textDim, fontSize: 14 },
   chip: colors.retro
     ? { paddingHorizontal: 12, paddingVertical: 7, borderRadius: colors.retro ? 0 : 0, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border }
     : { paddingHorizontal: 14, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.surfaceAlt },
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
-  chipText: { color: colors.text, fontWeight: '600' },
+  chipText: { color: colors.text, fontWeight: colors.mf ? '500' : '600' },
   chipTextActive: { color: colors.onAccent },
 });
 
@@ -68,7 +68,7 @@ const makeStyles = () => StyleSheet.create({
 let cache: { key: string; value: ReturnType<typeof makeStyles> } | null = null;
 export const styles = new Proxy({} as ReturnType<typeof makeStyles>, {
   get(_, prop: string) {
-    const key = colors.bg + colors.accent;
+    const key = colors.bg + colors.accent + colors.mf;
     if (!cache || cache.key !== key) cache = { key, value: makeStyles() };
     return cache.value[prop as keyof ReturnType<typeof makeStyles>];
   },

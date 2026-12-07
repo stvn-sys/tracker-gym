@@ -6,6 +6,11 @@ import { Icon, type IconName } from '../../components/Icon';
 import { BottomTabBar, Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { MiniWorkoutBar } from '../../components/MiniWorkoutBar';
 import { colors, fonts } from '../../theme/colors';
+import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
+import { showAlert } from '../../components/Dialog';
+import { loadPrefs } from '../../repo/prefs';
+import { nextWorkout } from '../../repo/routines';
+import { startOrResume } from '../../components/widgets/WodCard';
 
 function icon(name: IconName) {
   const TabIcon = ({ color }: { color: ColorValue }) => <Icon name={name} size={24} color={String(color)} />;
@@ -31,12 +36,55 @@ function TextTabBar({ state, descriptors }: BottomTabBarProps) {
   );
 }
 
+/** Start the next workout or an empty one from the round "+" in the tab bar. */
+async function quickStart(db: SQLiteDatabase) {
+  const prefs = await loadPrefs(db);
+  const next = await nextWorkout(db, prefs.schedule === 'rotation' ? 'cycle' : 'fixed');
+  const r = next?.routine;
+  showAlert('Start a workout', r ? `Next up: ${r.name}` : 'Nothing scheduled.', [
+    ...(r ? [{ text: `Start ${r.name}`, onPress: () => { startOrResume(db, r.id); } }] : []),
+    { text: 'Empty workout', onPress: () => { startOrResume(db, null); } },
+    { text: 'Cancel', style: 'cancel' as const },
+  ]);
+}
+
+/** Icon tab bar with labels and a big round "+" in the middle. */
+function IconTabBar({ state, descriptors }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  const db = useSQLiteContext();
+  const items = state.routes.map((r, i) => {
+    const on = state.index === i;
+    const o = descriptors[r.key].options;
+    const c = on ? colors.text : colors.textDim;
+    return (
+      <Pressable key={r.key} hitSlop={6} onPress={() => { if (!on) router.navigate(r.name === 'index' ? '/' : (`/${r.name}` as '/')); }}
+        style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+        {o.tabBarIcon?.({ focused: on, color: c, size: 24 })}
+        <Text style={{ color: c, fontSize: 11, fontWeight: on ? '600' : '500' }}>{String(o.title ?? r.name)}</Text>
+      </Pressable>
+    );
+  });
+  const mid = Math.ceil(items.length / 2);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: insets.bottom + 10, borderTopWidth: 1, borderTopColor: colors.surface }}>
+      {items.slice(0, mid)}
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <Pressable accessibilityLabel="Start a workout" onPress={() => quickStart(db)}
+          style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginTop: -6 }}>
+          <Text style={{ color: colors.onAccent, fontSize: 30, lineHeight: 34, fontWeight: '500' }}>+</Text>
+        </Pressable>
+      </View>
+      {items.slice(mid)}
+    </View>
+  );
+}
+
 /** Tab bar with the minimized workout bar on top. */
 function TabBarWithMiniBar(props: BottomTabBarProps) {
   return (
     <View style={{ backgroundColor: colors.bg }}>
       <MiniWorkoutBar />
-      {colors.retro ? <TextTabBar {...props} /> : <BottomTabBar {...props} />}
+      {colors.retro ? <TextTabBar {...props} /> : colors.mf ? <IconTabBar {...props} /> : <BottomTabBar {...props} />}
     </View>
   );
 }
@@ -48,7 +96,7 @@ export default function TabsLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },
           headerTintColor: colors.text,
-          headerTitleStyle: fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 },
+          headerTitleStyle: colors.mf ? { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6 } : fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 },
           headerTitleAlign: 'left',
           headerShadowVisible: false,
           tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.surface },

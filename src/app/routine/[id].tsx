@@ -19,11 +19,14 @@ import { forGym } from '../../repo/exerciseGym';
 import { useGyms } from '../../components/useGyms';
 import { createRoutine, deleteRoutine, getRoutine, updateRoutine } from '../../repo/routines';
 import { colors } from '../../theme/colors';
+import { formatTarget, RIR_FAIL } from '../../domain/workout';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 interface Item {
   key: string; exerciseId: string; targetSets: number; targetReps: number; targetRepsMax: number; supersetId: string | null;
+  /** RIR target per set (null = none, -1 = to failure). */
+  setRir: (number | null)[];
 }
 
 export default function WorkoutEditor() {
@@ -55,7 +58,7 @@ export default function WorkoutEditor() {
       setWeekdays(r.weekdays);
       setItems(r.exercises.map((e) => ({
         key: e.id, exerciseId: e.exerciseId, targetSets: e.targetSets, targetReps: e.targetReps,
-        targetRepsMax: e.targetRepsMax ?? e.targetReps, supersetId: e.supersetId,
+        targetRepsMax: e.targetRepsMax ?? e.targetReps, supersetId: e.supersetId, setRir: e.setRir ?? [],
       })));
     });
   }, [db, id, isNew]);
@@ -97,8 +100,9 @@ export default function WorkoutEditor() {
     if (!name.trim()) { showAlert('Give the workout a name'); return; }
     const input = {
       groupId: group ?? null, name, weekdays,
-      exercises: items.map(({ exerciseId, targetSets, targetReps, targetRepsMax, supersetId }) => ({
+      exercises: items.map(({ exerciseId, targetSets, targetReps, targetRepsMax, supersetId, setRir }) => ({
         exerciseId, targetSets, targetReps, targetRepsMax: Math.max(targetReps, targetRepsMax), supersetId,
+        setRir: Array.from({ length: targetSets }, (_, i) => setRir[i] ?? null),
       })),
     };
     if (isNew) await createRoutine(db, input);
@@ -172,6 +176,32 @@ export default function WorkoutEditor() {
               <Text style={styles.dim}>to</Text>
               <Stepper value={it.targetRepsMax} min={it.targetReps} onChange={(v) => patch(it.key, { targetRepsMax: v })} />
             </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <Text style={[styles.dim, { width: 40 }]}>RIR</Text>
+              {Array.from({ length: it.targetSets }, (_, si) => {
+                const r = it.setRir[si] ?? null;
+                return (
+                  <Pressable key={si} hitSlop={4} onPress={() => {
+                    const next = [...it.setRir]; next[si] = cycleRir(r);
+                    patch(it.key, { setRir: next });
+                  }} style={{ minWidth: 40, paddingHorizontal: 8, height: 32, borderRadius: colors.retro ? 0 : 16, alignItems: 'center', justifyContent: 'center',
+                    backgroundColor: r == null ? colors.surfaceAlt : colors.accent }}>
+                    <Text style={{ color: r == null ? colors.textDim : colors.onAccent, fontWeight: '600', fontSize: 13 }}>{r == null ? '–' : r === RIR_FAIL ? 'F' : r}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingLeft: 46 }}>
+              {RIR_PRESETS.map((pr) => (
+                <Pressable key={pr.label} onPress={() => patch(it.key, { setRir: pr.make(it.targetSets) })}
+                  style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: colors.retro ? 0 : 999, borderWidth: 1, borderColor: colors.border }}>
+                  <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '500' }}>{pr.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+            <Text style={[styles.dim, { fontSize: 12 }]}>
+              {Array.from({ length: it.targetSets }, (_, si) => formatTarget({ min: it.targetReps, max: it.targetRepsMax, rir: it.setRir[si] ?? null })).map((t, si) => `${si + 1}: ${t}`).join('   ')}
+            </Text>
           </Card>
         );
       })}
@@ -231,7 +261,7 @@ export default function WorkoutEditor() {
             setItems((l) => l.map((x) => (x.key === swapKey ? { ...x, exerciseId: ex.id } : x)));
             setSwapKey(null);
           } else {
-            setItems((l) => [...l, { key: `${ex.id}-${Date.now()}`, exerciseId: ex.id, targetSets: 3, targetReps: ex.repMin ?? 8, targetRepsMax: ex.repMax ?? 12, supersetId: null }]);
+            setItems((l) => [...l, { key: `${ex.id}-${Date.now()}`, exerciseId: ex.id, targetSets: 3, targetReps: ex.repMin ?? 8, targetRepsMax: ex.repMax ?? 12, supersetId: null, setRir: [] }]);
           }
           setPicking(false);
         }}
@@ -260,6 +290,19 @@ function IconBtn({ label, onPress, disabled }: { label: string; onPress: () => v
     </Pressable>
   );
 }
+
+/** Tap cycles a set's RIR target: none → 3 → 2 → 1 → 0 → F → none. */
+const cycleRir = (r: number | null): number | null => (r == null ? 3 : r === RIR_FAIL ? null : r === 0 ? RIR_FAIL : r - 1);
+
+/** Quick RIR patterns for all sets of an exercise. */
+const RIR_PRESETS: { label: string; make: (n: number) => (number | null)[] }[] = [
+  { label: 'All 2 RIR', make: (n) => Array(n).fill(2) },
+  { label: 'All 1 RIR', make: (n) => Array(n).fill(1) },
+  { label: '3 → 1', make: (n) => Array.from({ length: n }, (_, i) => (n === 1 ? 1 : Math.round(3 - (2 * i) / (n - 1)))) },
+  { label: '1 → 3', make: (n) => Array.from({ length: n }, (_, i) => (n === 1 ? 1 : Math.round(1 + (2 * i) / (n - 1)))) },
+  { label: 'Last to failure', make: (n) => Array.from({ length: n }, (_, i) => (i === n - 1 ? RIR_FAIL : 2)) },
+  { label: 'Clear', make: () => [] },
+];
 
 function Stepper({ value, min, onChange }: { value: number; min: number; onChange: (v: number) => void }) {
   return (
