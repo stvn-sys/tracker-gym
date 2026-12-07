@@ -1,15 +1,19 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
 ## Open (next version)
-- Smith works like a plate-loaded machine with a barbell: Smith › brand › series (e.g. Matrix XULT,
-  also series marked Plate) › smith, with its own bar (base) weight; in a workout the plate loader
-  uses that bar weight + plates, like a barbell.
+- Smith works like a plate-loaded machine with a barbell: Smith › brand › series (e.g. Matrix XULT)
+  › smith, with its own bar (base) weight; in a workout the plate loader uses that bar weight +
+  plates, like a barbell. Smith has its own series: series under Plate loaded do NOT show at Smith
+  (and smith series don't show under Pin / Plate).
 - Rename "Smith machine" to "Smith" everywhere (gym page row, popup titles, default name, exercise form).
 - Machines / Smith: no ready-made machine list (Seated Leg Curl, Lying Leg Curl… to tick off).
   You type the brands, series and machines yourself; a line only shows the machines you added,
   with a clear "Add a machine" field at the top. Same for smith (no "Smith machine" presets).
   Brands and series are typed too (they already are: no presets), with an "Add series" field
   in each brand instead of only the small link.
+- Swipe on every row of the gym page and its popups (bars, weights, brands, series, machines,
+  smith, attachments, plates, stack steps…) to show a pencil (edit / rename) and a trash can
+  (delete), the same swipe as deleting a set in a workout.
 
 ## Done in Kinetic 2.6.0
 - Gym page as popups: one row per kind of equipment (Equipment, Barbells, Dumbbells, Kettlebells,
