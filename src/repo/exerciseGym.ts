@@ -51,3 +51,12 @@ export async function registerAllAtGyms(db: SQLiteDatabase, list: Exercise[], gy
     }
   });
 }
+
+/** Give a new (duplicated) gym the same exercise setups as another gym. */
+export async function copyGymSetups(db: SQLiteDatabase, fromGymId: string, toGymId: string) {
+  await db.runAsync(
+    `INSERT OR REPLACE INTO exercise_gym (exercise_id, gym_id, setup, updated_at)
+     SELECT exercise_id, ?, setup, ? FROM exercise_gym WHERE gym_id = ?`,
+    toGymId, Date.now(), fromGymId,
+  );
+}

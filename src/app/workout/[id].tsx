@@ -23,7 +23,7 @@ import { useProfile } from '../../components/ProfileContext';
 import { SwipeRow } from '../../components/SwipeRow';
 import { useKeyboardHeight } from '../../components/useKeyboardHeight';
 import { Button, inputStyle, styles } from '../../components/ui';
-import { detailLines, loadMode, type LoadMode } from '../../data/equipment';
+import { detailLines, loadMode, snapToList, stepInList, WEIGHT_LIST_EQ, type LoadMode, type WeightListEq } from '../../data/equipment';
 import { formatWeight, fromDisplay, toDisplay } from '../../domain/units';
 import { autoSuggest, formatDuration, formatTarget } from '../../domain/workout';
 import { MUSCLE_LABEL } from '../../data/muscles';
@@ -192,7 +192,18 @@ export default function ActiveWorkout() {
   /** ± key on the pad: one increment for weight, one rep for reps. */
   const onAdjust = (dir: -1 | 1) => {
     if (!sel || !selectedSet || !selWe) return;
-    if (sel.field === 'weight') { onStep(dir * (selWe.exercise.incrementKg || 2.5)); return; }
+    if (sel.field === 'weight') {
+      // Dumbbells, kettlebells and medicine balls step through the gym's own weights.
+      const eq = selWe.exercise.equipment;
+      const list = (WEIGHT_LIST_EQ as readonly string[]).includes(eq) ? gyms.forName(w?.gym ?? null).weightLists[eq as WeightListEq] ?? [] : [];
+      if (list.length) {
+        const next = stepInList(list, selectedSet.weightKg, dir);
+        if (next != null) { tick(); writeSet(sel.setId, { weightKg: next }); setDraft({ text: round(toDisplay(next, unit)), fresh: true }); }
+        return;
+      }
+      onStep(dir * (selWe.exercise.incrementKg || 2.5));
+      return;
+    }
     tick();
     const next = Math.max(0, (selectedSet.reps ?? 0) + dir);
     writeSet(sel.setId, { reps: next });
@@ -278,6 +289,12 @@ export default function ActiveWorkout() {
   // Plates for the typed weight, shown above the number pad (the loader card is hidden behind it).
   const plateHint = (() => {
     if (!selWe || sel?.field !== 'weight' || selectedSet?.weightKg == null) return null;
+    const eq = selWe.exercise.equipment;
+    if ((WEIGHT_LIST_EQ as readonly string[]).includes(eq)) {
+      const list = gyms.forName(w.gym).weightLists[eq as WeightListEq] ?? [];
+      if (!list.length || list.some((x) => Math.abs(x - selectedSet.weightKg!) < 1e-6)) return null;
+      return `Not at ${w.gym ?? 'this gym'} · nearest ${round(toDisplay(snapToList(list, selectedSet.weightKg), unit))} ${unit === 'lbs' ? 'lb' : 'kg'} (use − / +)`;
+    }
     const sm = stackMachine(selWe.exercise, gyms.forName(w.gym).machines);
     if (sm && !usesPlates(selWe.exercise)) return stackHint(selectedSet.weightKg, sm);
     if (!usesPlates(selWe.exercise)) return null;

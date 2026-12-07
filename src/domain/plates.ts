@@ -27,6 +27,11 @@ export function platesPerSide(total: number, bar: number, plates: number[]): { p
 export interface PlateStock { kg: number; pairs: number }
 
 /** Common gym plate set (pairs). */
+/** Common bumper set (pairs). */
+export const DEFAULT_BUMPERS: PlateStock[] = [
+  { kg: 25, pairs: 1 }, { kg: 20, pairs: 2 }, { kg: 15, pairs: 2 }, { kg: 10, pairs: 2 }, { kg: 5, pairs: 2 },
+];
+
 export const DEFAULT_INVENTORY: PlateStock[] = [
   { kg: 25, pairs: 4 }, { kg: 20, pairs: 4 }, { kg: 15, pairs: 2 }, { kg: 10, pairs: 4 },
   { kg: 5, pairs: 4 }, { kg: 2.5, pairs: 4 }, { kg: 1.25, pairs: 2 },

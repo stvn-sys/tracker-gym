@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stepWeight, supportsAttachment, supportsBrand, supportsLaterality } from './equipment.ts';
+import { snapToList, stepInList, WEIGHT_CATALOG, stepWeight, supportsAttachment, supportsBrand, supportsLaterality } from './equipment.ts';
 
 test('stepWeight adds/subtracts and never goes below 0', () => {
   assert.equal(stepWeight(20, 2), 22);
@@ -31,4 +31,17 @@ test('detail lines: machine, brand, type', async () => {
     { label: 'Machine', value: 'Leg Extension' }, { label: 'Brand', value: 'Matrix • Versa' }, { label: 'Type', value: 'Pin-Loaded' },
   ]);
   assert.deepEqual(detailLines({ equipment: 'cable', pulleys: 2, attachment: 'Cuff', laterality: 'unilateral' }).map((l) => l.label), ['Type', 'Attachment', 'Side']);
+});
+
+test('weight lists: step and snap', () => {
+  const l = [10, 12, 14, 16, 20];
+  assert.equal(stepInList(l, 12, 1), 14);
+  assert.equal(stepInList(l, 13, 1), 14);
+  assert.equal(stepInList(l, 13, -1), 12);
+  assert.equal(stepInList(l, 20, 1), 20);
+  assert.equal(stepInList(l, null, 1), 10);
+  assert.equal(stepInList([], 10, 1), null);
+  assert.equal(snapToList(l, 17), 16);
+  assert.equal(snapToList(l, 18), 20);
+  assert.ok(WEIGHT_CATALOG.dumbbell.includes(22.5));
 });

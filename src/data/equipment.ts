@@ -3,20 +3,20 @@
  * Everything is in kg; the lbs setting only changes what is displayed.
  */
 export const EQUIPMENT = [
-  'barbell', 'dumbbell', 'cable', 'machine', 'smith',
+  'barbell', 'dumbbell', 'kettlebell', 'medicine_ball', 'cable', 'machine', 'smith',
   'plate', 'bodyweight', 'band', 'other',
 ] as const;
 export type Equipment = (typeof EQUIPMENT)[number];
 
 export const EQUIPMENT_LABEL: Record<Equipment, string> = {
-  barbell: 'Bar', dumbbell: 'Dumbbell', cable: 'Cable',
+  barbell: 'Bar', dumbbell: 'Dumbbell', kettlebell: 'Kettlebell', medicine_ball: 'Medicine ball', cable: 'Cable',
   machine: 'Machine', smith: 'Smith', plate: 'Weight plate',
   bodyweight: 'Bodyweight', band: 'Assisted', other: 'Other',
 };
 
 /** Default "+" step in kg for a new exercise of this equipment type. */
 export const DEFAULT_INCREMENT_KG: Record<Equipment, number> = {
-  barbell: 2.5, dumbbell: 2, cable: 2.5, machine: 5, smith: 2.5,
+  barbell: 2.5, dumbbell: 2, kettlebell: 4, medicine_ball: 1, cable: 2.5, machine: 5, smith: 2.5,
   plate: 2.5, bodyweight: 2.5, band: 5, other: 2.5,
 };
 
@@ -47,6 +47,40 @@ export const MACHINE_LOADS = [{ value: 'pin', label: 'Pin' }, { value: 'plate', 
 export const EQUIPMENT_SHOWN = EQUIPMENT.filter((e) => e !== 'band');
 
 export type Laterality = 'bilateral' | 'unilateral';
+
+/** Equipment that comes in fixed weights; each gym keeps a list of the ones it has. */
+export const WEIGHT_LIST_EQ = ['dumbbell', 'kettlebell', 'medicine_ball'] as const;
+export type WeightListEq = (typeof WEIGHT_LIST_EQ)[number];
+const range = (from: number, to: number, step: number) =>
+  Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => Math.round((from + i * step) * 100) / 100);
+const uniq = (a: number[]) => [...new Set(a)].sort((x, y) => x - y);
+/** Every common size (kg) to pick from per type ("All"). */
+export const WEIGHT_CATALOG: Record<WeightListEq, number[]> = {
+  dumbbell: uniq([...range(1, 10, 1), ...range(2.5, 60, 2.5), ...range(12, 60, 2)]),
+  kettlebell: uniq([...range(2, 16, 2), ...range(20, 48, 4), 6, 10, 14, 18, 22, 26, 30]),
+  medicine_ball: uniq([...range(1, 10, 1), 12, 15, 20]),
+};
+/** What a new gym starts with ("Selected"). */
+export const DEFAULT_WEIGHT_LISTS: Record<WeightListEq, number[]> = {
+  dumbbell: uniq([...range(1, 10, 1), ...range(12, 40, 2), 42.5, 45, 47.5, 50]),
+  kettlebell: [4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32],
+  medicine_ball: [2, 3, 4, 5, 6, 8, 10],
+};
+
+/** Next/previous weight in a gym's list from `kg` (dir 1 = up); the end of the list stays put. */
+export function stepInList(list: number[], kg: number | null, dir: -1 | 1): number | null {
+  const l = [...list].sort((a, b) => a - b);
+  if (!l.length) return null;
+  if (kg == null) return dir > 0 ? l[0] : l[l.length - 1];
+  if (dir > 0) return l.find((w) => w > kg + 1e-9) ?? l[l.length - 1];
+  return [...l].reverse().find((w) => w < kg - 1e-9) ?? l[0];
+}
+
+/** The weight in the list closest to `kg` (ties go up). */
+export function snapToList(list: number[], kg: number): number {
+  if (!list.length) return kg;
+  return list.reduce((best, w) => (Math.abs(w - kg) < Math.abs(best - kg) - 1e-9 || (Math.abs(Math.abs(w - kg) - Math.abs(best - kg)) < 1e-9 && w > best) ? w : best), list[0]);
+}
 
 /** Kinds of bar for the "Bar" equipment type. */
 export const BAR_TYPES = [

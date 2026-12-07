@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { BAR_TYPES, BAR_WEIGHTS_KG, EQUIPMENT, type Equipment } from '../data/equipment';
+import { BAR_TYPES, BAR_WEIGHTS_KG, DEFAULT_WEIGHT_LISTS, EQUIPMENT, type Equipment, type WeightListEq } from '../data/equipment';
 import type { Accent, ThemeName } from '../theme/colors';
-import { DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
+import { DEFAULT_BUMPERS, DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
 import type { MuscleGroupDef } from '../data/muscles';
 import { getJSON, setJSON } from './kv';
 
@@ -15,6 +15,10 @@ export interface GymSetup {
   brandIds: string[] | null;
   attachmentsByEq: Partial<Record<Equipment, string[]>>;
   plateInventory: PlateStock[];
+  /** Bumper plates (pairs), kept apart from the normal plates. */
+  bumperInventory: PlateStock[];
+  /** Dumbbell / kettlebell / medicine ball weights this gym has (kg). */
+  weightLists: Record<WeightListEq, number[]>;
   /** Series this gym has (null = every series of its brands). */
   seriesIds: string[] | null;
   /** Machines (stations) at this gym, e.g. Matrix Versa Leg Extension. */
@@ -37,12 +41,12 @@ export interface Machine {
   miniPlatesKg: number[];
 }
 
-export const SHARE_KEYS = ['brands', 'series', 'machines', 'bars', 'plates', 'attachments'] as const;
+export const SHARE_KEYS = ['brands', 'series', 'machines', 'bars', 'plates', 'weights', 'attachments'] as const;
 export type ShareKey = (typeof SHARE_KEYS)[number];
 /** Which gym fields each shareable category covers. */
 export const SHARE_FIELDS: Record<ShareKey, (keyof GymSetup)[]> = {
   brands: ['brandIds'], series: ['seriesIds'], machines: ['machines'],
-  bars: ['barTypes', 'barWeights'], plates: ['plateInventory'], attachments: ['attachmentsByEq'],
+  bars: ['barTypes', 'barWeights'], plates: ['plateInventory', 'bumperInventory'], weights: ['weightLists'], attachments: ['attachmentsByEq'],
 };
 
 export const newMachine = (name: string, from?: Partial<Machine>): Machine => ({
@@ -62,6 +66,8 @@ export function newGym(name: string, from?: Partial<GymSetup>): GymSetup {
     brandIds: from?.brandIds ?? null,
     attachmentsByEq: JSON.parse(JSON.stringify(from?.attachmentsByEq ?? {})),
     plateInventory: (from?.plateInventory ?? DEFAULT_INVENTORY).map((p) => ({ ...p })),
+    bumperInventory: (from?.bumperInventory ?? DEFAULT_BUMPERS).map((p) => ({ ...p })),
+    weightLists: JSON.parse(JSON.stringify(from?.weightLists ?? DEFAULT_WEIGHT_LISTS)),
     seriesIds: from?.seriesIds ?? null,
     machines: (from?.machines ?? []).map((m) => ({ ...m, stackKg: [...m.stackKg], miniPlatesKg: [...m.miniPlatesKg] })),
     shared: { ...(from?.shared ?? {}) },
@@ -82,6 +88,8 @@ export interface Prefs {
   keepAwake: boolean;       // not used on web
   /** Second column of the set table: last session or the Auto suggestion. */
   prevColumn: 'previous' | 'auto';
+  /** Kettlebell / medicine ball added to existing gyms. */
+  eqV2: boolean;
   // Timer alerts
   vibrate: boolean;
   sound: boolean;
@@ -127,7 +135,7 @@ export interface Prefs {
 export const DEFAULT_PREFS: Prefs = {
   name: '',
   onboarded: false, heightCm: null, activity: 'moderate',
-  autoRest: true, unilateralRest: 60, prefill: true, keepAwake: true, prevColumn: 'auto',
+  autoRest: true, unilateralRest: 60, prefill: true, keepAwake: true, prevColumn: 'auto', eqV2: true,
   vibrate: true, sound: false, warn10: false,
   schedule: 'weekdays', weekStart: 1,
   lengthUnit: 'cm',
@@ -167,7 +175,14 @@ export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
   // New installs have no old exercises to give a per-gym setup.
   if (!stored.onboarded && stored.exGymMigrated === undefined) p.exGymMigrated = true;
   // Gyms saved before machines/sharing existed.
-  p.gymList = p.gymList.map((g) => ({ ...g, seriesIds: g.seriesIds ?? null, machines: g.machines ?? [], shared: g.shared ?? {} }));
+  p.gymList = p.gymList.map((g) => ({
+    ...g, seriesIds: g.seriesIds ?? null, machines: g.machines ?? [], shared: g.shared ?? {},
+    bumperInventory: g.bumperInventory ?? DEFAULT_BUMPERS.map((x) => ({ ...x })),
+    weightLists: { ...DEFAULT_WEIGHT_LISTS, ...(g.weightLists ?? {}) },
+    // Kettlebells and medicine balls became equipment types: gyms with dumbbells get them once.
+    equipment: !stored.eqV2 && g.equipment.includes('dumbbell') ? [...new Set<Equipment>([...g.equipment, 'kettlebell', 'medicine_ball'])] : g.equipment,
+  }));
+  p.eqV2 = true;
   // Reminders were removed from Kinetic: make sure none stay scheduled.
   p.remindWorkout = { ...p.remindWorkout, on: false };
   // The muscle group list changed: custom groups go back to the new standard list once.

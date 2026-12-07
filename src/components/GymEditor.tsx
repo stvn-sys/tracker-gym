@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text, TextInput } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
-import { CABLE_ATTACHMENTS, EQUIPMENT_SHOWN, EQUIPMENT_LABEL, supportsBrand, type Equipment } from '../data/equipment';
-import { DEFAULT_INVENTORY } from '../domain/plates';
+import { CABLE_ATTACHMENTS, EQUIPMENT_SHOWN, EQUIPMENT_LABEL, supportsBrand, WEIGHT_CATALOG, WEIGHT_LIST_EQ, type Equipment, type WeightListEq } from '../data/equipment';
+import { DEFAULT_BUMPERS, DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
 import { listBrands, type Brand } from '../repo/brands';
 import { newMachine, SHARE_KEYS, type GymSetup, type Machine, type ShareKey } from '../repo/prefs';
 import { router } from 'expo-router';
@@ -27,9 +27,80 @@ export function GymEquipment({ gym }: { gym: GymSetup }) {
     update(gym.id, { equipment: on ? gym.equipment.filter((x) => x !== e) : [...gym.equipment, e], attachmentsByEq: att });
   };
   return (
-    <ChipRow wrap>
-      {EQUIPMENT_SHOWN.map((e) => <Chip key={e} label={EQUIPMENT_LABEL[e]} active={gym.equipment.includes(e)} onPress={() => toggle(e)} />)}
-    </ChipRow>
+    <View style={{ gap: 8 }}>
+      <SelectAll all={EQUIPMENT_SHOWN.every((e) => gym.equipment.includes(e))} none={!gym.equipment.some((e) => e !== 'band')}
+        onAll={() => update(gym.id, { equipment: [...new Set([...gym.equipment, ...EQUIPMENT_SHOWN])] })}
+        onNone={() => update(gym.id, { equipment: [] })} />
+      <ChipRow wrap>
+        {EQUIPMENT_SHOWN.map((e) => <Chip key={e} label={EQUIPMENT_LABEL[e]} active={gym.equipment.includes(e)} onPress={() => toggle(e)} />)}
+      </ChipRow>
+    </View>
+  );
+}
+
+/** "Select all · Deselect all" links above a list of toggles. */
+export function SelectAll({ all, none, onAll, onNone }: { all: boolean; none: boolean; onAll: () => void; onNone: () => void }) {
+  const link = (label: string, off: boolean, onPress: () => void) => (
+    <Pressable hitSlop={6} disabled={off} onPress={onPress}>
+      <Text style={{ color: off ? colors.textDim : colors.text, fontWeight: '600', fontSize: 13, textDecorationLine: off ? 'none' : 'underline' }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: 'row', gap: 16 }}>
+      {link('Select all', all, onAll)}
+      {link('Deselect all', none, onNone)}
+    </View>
+  );
+}
+
+const WEIGHT_LABEL: Record<WeightListEq, string> = { dumbbell: 'Dumbbells', kettlebell: 'Kettlebells', medicine_ball: 'Medicine balls' };
+
+/**
+ * Dumbbell / kettlebell / medicine ball weights at this gym. "Selected" shows what the gym has,
+ * "All" every common size to turn on; custom sizes can be added. Exercises snap to these.
+ */
+export function GymWeights({ gym }: { gym: GymSetup }) {
+  const { update } = useGyms();
+  const [show, setShow] = useState<'selected' | 'all'>('selected');
+  const [adding, setAdding] = useState<Partial<Record<WeightListEq, string>>>({});
+  const types = WEIGHT_LIST_EQ.filter((e) => gym.equipment.includes(e));
+  if (!types.length) return <Text style={styles.dim}>Turn on dumbbells, kettlebells or medicine balls under Equipment first.</Text>;
+  const put = (e: WeightListEq, list: number[]) =>
+    update(gym.id, { weightLists: { ...gym.weightLists, [e]: [...new Set(list)].sort((a, b) => a - b) } });
+  return (
+    <View style={{ gap: 16 }}>
+      <Segmented options={[{ label: 'Selected', value: 'selected' }, { label: 'All', value: 'all' }]} value={show} onChange={setShow} />
+      {types.map((e) => {
+        const have = gym.weightLists[e] ?? [];
+        const all = [...new Set([...WEIGHT_CATALOG[e], ...have])].sort((a, b) => a - b);
+        const shown = show === 'all' ? all : have;
+        const add = () => {
+          const v = parseFloat((adding[e] ?? '').replace(',', '.'));
+          setAdding((a) => ({ ...a, [e]: '' }));
+          if (Number.isFinite(v) && v > 0) put(e, [...have, Math.round(v * 100) / 100]);
+        };
+        return (
+          <View key={e} style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+              <Text style={[styles.text, { fontWeight: '700', flex: 1 }]}>{WEIGHT_LABEL[e]}</Text>
+              <Text style={styles.dim}>{have.length} selected</Text>
+            </View>
+            <SelectAll all={all.every((w) => have.includes(w))} none={!have.length} onAll={() => put(e, all)} onNone={() => put(e, [])} />
+            <ChipRow wrap>
+              {shown.map((w) => <Chip key={w} label={`${w} kg`} active={have.includes(w)} onPress={() => put(e, have.includes(w) ? have.filter((x) => x !== w) : [...have, w])} />)}
+            </ChipRow>
+            {!shown.length && <Text style={styles.dim}>None selected — switch to All to pick weights.</Text>}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <TextInput value={adding[e] ?? ''} onChangeText={(t) => setAdding((a) => ({ ...a, [e]: t }))} onSubmitEditing={add} keyboardType="decimal-pad"
+                placeholder="Add a weight (kg)" placeholderTextColor={colors.textDim} style={[inputStyle, { flex: 1, minWidth: 0, paddingVertical: 8 }]} />
+              <Pressable onPress={add} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.accent }}>
+                <Text style={{ color: colors.onAccent, fontWeight: '700' }}>Add</Text>
+              </Pressable>
+            </View>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -48,6 +119,8 @@ export function GymBrands({ gym }: { gym: GymSetup }) {
   return (
     <View style={{ gap: 10 }}>
       <Text style={styles.dim}>Brands at {gym.name} (tap to turn off). Only these show when you pick a machine brand.</Text>
+      {brands.length > 1 && <SelectAll all={!gym.brandIds || brands.every((b) => gym.brandIds!.includes(b.id))} none={!!gym.brandIds && !gym.brandIds.length}
+        onAll={() => update(gym.id, { brandIds: null })} onNone={() => update(gym.id, { brandIds: [] })} />}
       <ChipRow wrap>{brands.map((b) => <Chip key={b.id} label={b.name} active={has(b.id)} onPress={() => toggle(b.id)} />)}</ChipRow>
       {!brands.length && <Text style={styles.dim}>No brands yet — add them below.</Text>}
       {brands.filter((b) => has(b.id) && b.series.length > 0).map((b) => (
@@ -87,42 +160,52 @@ export function GymAttachments({ gym }: { gym: GymSetup }) {
   );
 }
 
-/** Plates at this gym (pairs). */
+/** Plates at this gym (pairs): normal plates and bumper plates, as separate lists. */
 export function GymPlates({ gym }: { gym: GymSetup }) {
   const { update } = useGyms();
+  return (
+    <>
+      <PlateStockEditor list={gym.plateInventory} onChange={(plateInventory) => update(gym.id, { plateInventory })}
+        footer="Pairs of plates (one for each side). The plate loader only uses these." />
+      <Button label="Reset plates to a standard set" variant="ghost" onPress={() => update(gym.id, { plateInventory: DEFAULT_INVENTORY.map((p) => ({ ...p })) })} />
+      <Text style={[styles.text, { fontWeight: '700', marginTop: 8 }]}>Bumper plates</Text>
+      <PlateStockEditor list={gym.bumperInventory} onChange={(bumperInventory) => update(gym.id, { bumperInventory })}
+        footer="Rubber bumpers (pairs). Turn on Bumpers in the plate loader to load these first." />
+      <Button label="Reset bumpers to a standard set" variant="ghost" onPress={() => update(gym.id, { bumperInventory: DEFAULT_BUMPERS.map((p) => ({ ...p })) })} />
+    </>
+  );
+}
+
+function PlateStockEditor({ list, onChange, footer }: { list: PlateStock[]; onChange: (l: PlateStock[]) => void; footer: string }) {
   const [adding, setAdding] = useState('');
-  const list = [...gym.plateInventory].sort((a, b) => b.kg - a.kg);
-  const put = (kg: number, pairs: number) =>
-    update(gym.id, { plateInventory: gym.plateInventory.map((p) => (p.kg === kg ? { ...p, pairs: Math.max(0, pairs) } : p)) });
+  const sorted = [...list].sort((a, b) => b.kg - a.kg);
+  const put = (kg: number, pairs: number) => onChange(list.map((p) => (p.kg === kg ? { ...p, pairs: Math.max(0, pairs) } : p)));
   const add = () => {
     const v = parseFloat(adding.replace(',', '.'));
     setAdding('');
-    if (!Number.isFinite(v) || v <= 0 || gym.plateInventory.some((p) => p.kg === v)) return;
-    update(gym.id, { plateInventory: [...gym.plateInventory, { kg: Math.round(v * 100) / 100, pairs: 1 }] });
+    if (!Number.isFinite(v) || v <= 0 || list.some((p) => p.kg === v)) return;
+    onChange([...list, { kg: Math.round(v * 100) / 100, pairs: 1 }]);
   };
   return (
-    <>
-      <Group footer="Pairs of plates (one for each side). The plate loader only uses these.">
-        {list.map((p) => (
-          <FieldRow key={p.kg} label={`${p.kg} kg`}>
-            <Step label="−" onPress={() => put(p.kg, p.pairs - 1)} />
-            <Text style={{ color: p.pairs ? colors.text : colors.textDim, fontSize: 17, fontWeight: '700', width: 64, textAlign: 'center' }}>{p.pairs} {p.pairs === 1 ? 'pair' : 'pairs'}</Text>
-            <Step label="+" onPress={() => put(p.kg, p.pairs + 1)} />
-            <Pressable onPress={() => update(gym.id, { plateInventory: gym.plateInventory.filter((x) => x.kg !== p.kg) })} hitSlop={8} style={{ paddingLeft: 6 }}>
-              <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
-            </Pressable>
-          </FieldRow>
-        ))}
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
-          <TextInput value={adding} onChangeText={setAdding} onSubmitEditing={add} keyboardType="decimal-pad" placeholder="Add a plate size (kg), e.g. 0.5"
-            placeholderTextColor={colors.textDim} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
-          <Pressable onPress={add} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.accent }}>
-            <Text style={{ color: colors.onAccent, fontWeight: '800' }}>Add</Text>
+    <Group footer={footer}>
+      {sorted.map((p) => (
+        <FieldRow key={p.kg} label={`${p.kg} kg`}>
+          <Step label="−" onPress={() => put(p.kg, p.pairs - 1)} />
+          <Text style={{ color: p.pairs ? colors.text : colors.textDim, fontSize: 17, fontWeight: '700', width: 64, textAlign: 'center' }}>{p.pairs} {p.pairs === 1 ? 'pair' : 'pairs'}</Text>
+          <Step label="+" onPress={() => put(p.kg, p.pairs + 1)} />
+          <Pressable onPress={() => onChange(list.filter((x) => x.kg !== p.kg))} hitSlop={8} style={{ paddingLeft: 6 }}>
+            <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
           </Pressable>
-        </View>
-      </Group>
-      <Button label="Reset plates to a standard set" variant="ghost" onPress={() => update(gym.id, { plateInventory: DEFAULT_INVENTORY.map((p) => ({ ...p })) })} />
-    </>
+        </FieldRow>
+      ))}
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
+        <TextInput value={adding} onChangeText={setAdding} onSubmitEditing={add} keyboardType="decimal-pad" placeholder="Add a plate size (kg), e.g. 0.5"
+          placeholderTextColor={colors.textDim} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
+        <Pressable onPress={add} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.accent }}>
+          <Text style={{ color: colors.onAccent, fontWeight: '800' }}>Add</Text>
+        </Pressable>
+      </View>
+    </Group>
   );
 }
 
@@ -260,7 +343,7 @@ export function GymSharing({ gym }: { gym: GymSetup }) {
   const others = gyms.list.filter((g) => g.id !== gym.id);
   const LABEL: Record<ShareKey, string> = {
     brands: 'Brands (Matrix…)', series: 'Series (Aura, Ultra, Versa…)', machines: 'Machines (Leg Extension…)',
-    bars: 'Bars', plates: 'Plates', attachments: 'Attachments',
+    bars: 'Bars', plates: 'Plates & bumpers', weights: 'Dumbbells, kettlebells & balls', attachments: 'Attachments',
   };
   if (!others.length) return <Text style={styles.dim}>Add another gym to share brands, series, machines and more between gyms.</Text>;
   return (
@@ -294,6 +377,7 @@ export function GymEditor({ gym }: { gym: GymSetup }) {
       {hasBars && (<><Text style={styles.section}>Bars and their weight</Text><BarTypesEditor gymId={gym.id} /></>)}
       {gym.equipment.some((e) => supportsBrand(e, 'Machine')) && (<><Text style={styles.section}>Machine brands</Text><GymBrands gym={gym} /></>)}
       {gym.equipment.some((e) => supportsBrand(e, 'Machine')) && (<><Text style={styles.section}>Machines</Text><GymMachines gym={gym} /></>)}
+      {gym.equipment.some((e) => (WEIGHT_LIST_EQ as readonly string[]).includes(e)) && (<><Text style={styles.section}>Weights</Text><GymWeights gym={gym} /></>)}
       <Text style={styles.section}>Attachments</Text>
       <GymAttachments gym={gym} />
       {hasPlates && (<><Text style={styles.section}>Plates</Text><GymPlates gym={gym} /></>)}

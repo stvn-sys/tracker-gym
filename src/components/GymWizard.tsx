@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from './Txt';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { supportsBrand } from '../data/equipment';
+import { supportsBrand, WEIGHT_LIST_EQ } from '../data/equipment';
 import { colors } from '../theme/colors';
 import { BarTypesEditor } from './EquipmentEditors';
-import { GymAttachments, GymBrands, GymEquipment, GymMachines, GymPlates, MachineEditor } from './GymEditor';
+import { GymAttachments, GymBrands, GymEquipment, GymMachines, GymPlates, GymWeights, MachineEditor } from './GymEditor';
 import { usePrefs } from './Prefs';
 import { inputStyle, styles } from './ui';
 import { useGyms } from './useGyms';
 
-type Step = 'name' | 'equipment' | 'bars' | 'brands' | 'machines' | 'attachments' | 'plates' | 'more';
+type Step = 'name' | 'equipment' | 'weights' | 'bars' | 'brands' | 'machines' | 'attachments' | 'plates' | 'more';
 
 /**
  * Gym questionnaire: for each gym, its name, equipment, bars, machine brands,
@@ -30,7 +30,8 @@ export function GymWizard() {
   const hasBars = !!gym && (gym.equipment.includes('barbell') || gym.equipment.includes('smith'));
   const hasBrands = !!gym && gym.equipment.some((e) => supportsBrand(e, 'Machine'));
   const hasPlates = !!gym && (hasBars || gym.equipment.includes('machine'));
-  const order: Step[] = ['name', 'equipment', ...(hasBars ? ['bars' as const] : []), ...(hasBrands ? ['brands' as const, 'machines' as const] : []), 'attachments', ...(hasPlates ? ['plates' as const] : []), 'more'];
+  const hasWeights = !!gym && gym.equipment.some((e) => (WEIGHT_LIST_EQ as readonly string[]).includes(e));
+  const order: Step[] = ['name', 'equipment', ...(hasWeights ? ['weights' as const] : []), ...(hasBars ? ['bars' as const] : []), ...(hasBrands ? ['brands' as const, 'machines' as const] : []), 'attachments', ...(hasPlates ? ['plates' as const] : []), 'more'];
 
   const next = () => {
     if (step === 'name') {
@@ -45,7 +46,7 @@ export function GymWizard() {
   const finish = () => setPrefs({ gymSetupDone: true });
 
   const title: Record<Step, string> = {
-    name: index === 0 ? 'Your gym' : 'Another gym', equipment: 'Equipment', bars: 'Bars', brands: 'Machine brands', machines: 'Machines',
+    name: index === 0 ? 'Your gym' : 'Another gym', equipment: 'Equipment', weights: 'Weights', bars: 'Bars', brands: 'Machine brands', machines: 'Machines',
     attachments: 'Attachments', plates: 'Plates', more: 'All set',
   };
 
@@ -63,6 +64,7 @@ export function GymWizard() {
           </>
         )}
         {gym && step === 'equipment' && (<><Text style={styles.dim}>What does {gym.name} have?</Text><GymEquipment gym={gym} /></>)}
+        {gym && step === 'weights' && <GymWeights gym={gym} />}
         {gym && step === 'bars' && <BarTypesEditor gymId={gym.id} />}
         {gym && step === 'brands' && <GymBrands gym={gym} />}
         {gym && step === 'machines' && !machineId && (<><Text style={styles.dim}>Add the machines you use (e.g. Leg Extension). Tap one to set pin/plate, unit and every step of its weight stack — you can also do this later.</Text><GymMachines gym={gym} onOpen={setMachineId} /></>)}

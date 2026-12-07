@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from './Txt';
 import { barWeightKg, platesFromStock } from '../domain/plates';
@@ -31,9 +32,20 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }:
   const prefs = useGyms().forName(gymName);
   const isBar = exercise.equipment === 'barbell' || exercise.equipment === 'smith';
   const unilateral = exercise.laterality === 'unilateral';
-  const base = isBar && !unilateral ? (prefs.barWeights[exercise.barType ?? ''] ?? barWeightKg(exercise.barType)) : 0;
+  const barKg = isBar && !unilateral ? (prefs.barWeights[exercise.barType ?? ''] ?? barWeightKg(exercise.barType)) : 0;
+  // Base weight = bar + additional weight (vest, chains, belt…), plates go on top.
+  const [extra, setExtra] = useState(0);
+  const [bumpers, setBumpers] = useState(false);
+  const base = r2(barKg + extra);
   const sides = unilateral ? 1 : 2;
-  const stock = prefs.plateInventory.map((p) => ({ kg: p.kg, max: p.pairs * (unilateral ? 2 : 1) }));
+  const mult = unilateral ? 2 : 1;
+  const bumperKg = new Set(prefs.bumperInventory.filter((p) => p.pairs > 0).map((p) => p.kg));
+  // With bumpers on: bumpers first, normal plates only for the small sizes bumpers don't come in.
+  const stock = bumpers
+    ? [...prefs.bumperInventory.filter((p) => p.pairs > 0).map((p) => ({ kg: p.kg, max: p.pairs * mult })),
+      ...prefs.plateInventory.filter((p) => p.kg < 10 && !bumperKg.has(p.kg)).map((p) => ({ kg: p.kg, max: p.pairs * mult }))]
+    : prefs.plateInventory.map((p) => ({ kg: p.kg, max: p.pairs * mult }));
+  const isBumper = (kg: number) => bumpers && bumperKg.has(kg);
   const target = Math.max(0, ((weightKg ?? base) - base) / sides);
   const fit = platesFromStock(target, stock);
   const perSide = fit.plates;
@@ -58,20 +70,33 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }:
       <View style={{ height: 104, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 14, height: 30, borderRadius: colors.retro ? 0 : 3, backgroundColor: '#6B7280' }} />
         {perSide.map((p, i) => (
-          <View key={i} style={{ width: p >= 10 ? 16 : 12, height: plateH(p), marginLeft: 2, borderRadius: colors.retro ? 0 : 3, backgroundColor: plateColor(p), alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: colors.retro ? colors.bg : p === 5 ? '#111' : '#fff', fontSize: 9, fontWeight: '800', transform: [{ rotate: '-90deg' }], width: 40, textAlign: 'center' }}>{p}</Text>
+          <View key={i} style={{ width: isBumper(p) ? 18 : p >= 10 ? 16 : 12, height: isBumper(p) ? 96 : plateH(p), marginLeft: 2, borderRadius: colors.retro ? 0 : 3,
+            backgroundColor: isBumper(p) ? '#1A1A1C' : plateColor(p), borderWidth: isBumper(p) ? 2 : 0, borderColor: plateColor(p), alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: isBumper(p) ? '#fff' : colors.retro ? colors.bg : p === 5 ? '#111' : '#fff', fontSize: 9, fontWeight: '800', transform: [{ rotate: '-90deg' }], width: 40, textAlign: 'center' }}>{p}</Text>
           </View>
         ))}
         <View style={{ flex: 1, height: 12, marginLeft: 2, borderTopRightRadius: colors.retro ? 0 : 4, borderBottomRightRadius: colors.retro ? 0 : 4, backgroundColor: '#9CA3AF' }} />
       </View>
       <Text style={[styles.dim, { fontSize: 12 }]}>
-        {isBar && !unilateral ? `Bar ${base} kg + ` : ''}{sides === 2 ? '2 × ' : ''}{r2(perSide.reduce((a, b) => a + b, 0))} kg{sides === 2 ? ' per side' : ' on this side'}
+        {isBar && !unilateral ? `Bar ${barKg} kg + ` : ''}{extra ? `${extra} kg extra + ` : ''}{sides === 2 ? '2 × ' : ''}{r2(perSide.reduce((a, b) => a + b, 0))} kg{sides === 2 ? ' per side' : ' on this side'}
       </Text>
       {weightKg != null && !fit.exact && (
         <Text style={{ color: colors.danger, fontSize: 12 }}>
           {r2(weightKg)} kg can’t be made with your plates — closest is {total(perSide)} kg. Edit this gym’s plates in Settings › Gyms.
         </Text>
       )}
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={[styles.dim, { fontSize: 12, flex: 1 }]}>Additional</Text>
+        <Pressable hitSlop={6} disabled={!extra} onPress={() => setExtra((x) => Math.max(0, r2(x - 2.5)))} style={smallBtn(!extra)}><Text style={{ color: colors.text, fontWeight: '700' }}>−</Text></Pressable>
+        <Text style={{ color: extra ? colors.text : colors.textDim, fontWeight: '700', minWidth: 52, textAlign: 'center' }}>{extra} kg</Text>
+        <Pressable hitSlop={6} onPress={() => setExtra((x) => r2(x + 2.5))} style={smallBtn(false)}><Text style={{ color: colors.text, fontWeight: '700' }}>+</Text></Pressable>
+        {bumperKg.size > 0 && (
+          <Pressable onPress={() => setBumpers((b) => !b)} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: colors.retro ? 0 : 999, backgroundColor: bumpers ? colors.accent : colors.surfaceAlt }}>
+            <Text style={{ color: bumpers ? colors.onAccent : colors.text, fontWeight: '600', fontSize: 13 }}>Bumpers</Text>
+          </Pressable>
+        )}
+      </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {sizes.map(({ kg: p, max }) => {
@@ -95,3 +120,8 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }:
     </View>
   );
 }
+
+const smallBtn = (off: boolean) => ({
+  width: 28, height: 28, borderRadius: colors.retro ? 0 : 14, alignItems: 'center' as const, justifyContent: 'center' as const,
+  backgroundColor: colors.surfaceAlt, opacity: off ? 0.35 : 1,
+});

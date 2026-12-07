@@ -18,6 +18,7 @@ import { exportAll, exportForFuel, importAll, resetAll } from '../../repo/backup
 import { latestBodyweightKg, logBodyweight } from '../../repo/bodyweight';
 import { formatBodyweight, fromDisplay } from '../../domain/units';
 import { ACCENTS, colors, isHex, RETRO_PRESETS, type Accent } from '../../theme/colors';
+import { copyGymSetups } from '../../repo/exerciseGym';
 import { GymEditor, MachineEditor } from '../../components/GymEditor';
 import { useGyms } from '../../components/useGyms';
 import { DEFAULT_GROUPS, MUSCLE_LABEL, MUSCLES, type MuscleGroupDef } from '../../data/muscles';
@@ -177,6 +178,7 @@ function MachineSection({ ids }: { ids: string }) {
 
 function GymSection({ id }: { id: string }) {
   const gyms = useGyms();
+  const db = useSQLiteContext();
   const gym = gyms.list.find((g) => g.id === id);
   if (!gym) return <Text style={styles.dim}>This gym was deleted.</Text>;
   return (
@@ -190,6 +192,13 @@ function GymSection({ id }: { id: string }) {
         <ToggleRow label="Default gym" sub="Used for new exercises and when a workout has no gym." value={gyms.current.id === gym.id} onChange={(on) => on && gyms.setCurrent(gym.id)} />
       </Group>
       <GymEditor gym={gym} />
+      <Button label="Duplicate gym" variant="ghost" onPress={async () => {
+        let name = `${gym.name} (copy)`;
+        for (let n = 2; gyms.list.some((g) => g.name === name); n++) name = `${gym.name} (copy ${n})`;
+        const copy = gyms.add(name, gym);
+        await copyGymSetups(db, gym.id, copy.id);
+        router.replace({ pathname: '/pref/[section]', params: { section: `gym-${copy.id}` } });
+      }} />
       <Button label={`Delete ${gym.name}`} variant="danger" onPress={() => showAlert(`Delete ${gym.name}?`, 'Past workouts keep the gym name.', [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => { gyms.remove(gym.id); router.back(); } },
