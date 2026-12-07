@@ -16,6 +16,10 @@
   (delete), the same swipe as deleting a set in a workout.
 - Workout: remove the "SUPERSET A · one set of each, then rest" line under the exercise chips
   (the A1 / A2 badges stay).
+- Workout exercise ⋯ menu (bottom sheet): a divider line between the exercise name and the
+  options; add "Duplicate exercise" (adds the same exercise again to the workout, with its sets);
+  remove "Notes" from this menu and make Notes a pill button next to Superset (Warm-up · Superset ·
+  Notes · ⋯).
 
 ## Done in Kinetic 2.6.0
 - Gym page as popups: one row per kind of equipment (Equipment, Barbells, Dumbbells, Kettlebells,
