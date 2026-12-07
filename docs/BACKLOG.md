@@ -1,5 +1,13 @@
 # Backlog — for the next version (do when the user asks for a new version)
 
+## Design: MacroFactor / MacroFactor Workouts style (Kinetic + Fuel)
+- When building: research MacroFactor and MacroFactor Workouts screenshots / design (layout,
+  typography, spacing, cards, charts, colours, navigation, how they show workouts and food)
+  and apply that style to both apps. Take the feel and layout ideas only — no logos,
+  names, icons or exact artwork.
+- Open question for the user: replace the retro look or add it as another selectable
+  style (Settings › Look)?
+
 ## Done in Kinetic 2.4.0
 Machines per gym (pin/plate, unit, every stack step, mini plates); stack visualizer; labeled
 exercise details (Machine / Brand / Type / Attachment / Side); exercise library per gym with
