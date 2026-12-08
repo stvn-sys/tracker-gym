@@ -2,6 +2,7 @@
 
 ## Open (next version)
 
+- BUG: renaming a machine on its page doesn't save (Android). CommitInput only saves on blur/submit; leaving with back/Done closes the page first. Fix: also save on unmount (or on every change) in CommitInput, so all name fields are fixed.
 - Gym > Machines > series page: remove the "Pencil: attachments." hint text under the machine list.
 - Gym > Barbells: remove all pre-existing bars. Drop the "Standard bars" chip list and don't seed default bars in new gyms; the user types every bar themselves.
 
