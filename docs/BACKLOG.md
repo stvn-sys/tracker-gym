@@ -2,6 +2,8 @@
 
 ## Open (next version)
 
+- Exercise form (machine / Smith / cable): cleaner machine choice. Replace the long chip wall with one row "Machine: None ›" that opens a popup with a search field and the gym's machines grouped like the gym page (Weight stack / Plate > brand > series > machines; cables by brand > station). Picking one fills brand, series, loading and unit.
+  Order of the form: Equipment > Brand > Loading > Machine. Loading chips: Weight stack / Plate (drop "Assisted (−kg)" chip; assisted comes from the machine switch, or an Assisted toggle when no machine is picked).
 - Muscle picker (new exercise / muscle groups): fewer, bigger groups with the current groups as subgroups inside:
   Chest; Back (Lats, Upper back, Erectors); Shoulders; Arms (Biceps, Triceps, Forearms); Neck;
   Legs (Quads, Hamstrings, Thighs, Glutes, Calves); Core (Abs, Obliques). Open a group > subgroup > muscle chips.
