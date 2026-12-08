@@ -2,6 +2,11 @@
 
 ## Open (next version)
 
+- Muscle picker (new exercise / muscle groups): fewer, bigger groups with the current groups as subgroups inside:
+  Chest; Back (Lats, Upper back, Erectors); Shoulders; Arms (Biceps, Triceps, Forearms); Neck;
+  Legs (Quads, Hamstrings, Thighs, Glutes, Calves); Core (Abs, Obliques). Open a group > subgroup > muscle chips.
+  Custom groups/muscles keep working. Stats and volume can still show per subgroup.
+- BUG: on the muscle picker screen the title ("New exercise") and "Back" overlap the status bar / another title (header drawn twice). Fix the header.
 - Exercises with equipment Dumbbell, Bar (barbell), Weight plate and Bodyweight are shared between all gyms: they show in every gym's library, and their settings and history/progress are the same at every gym (no per-gym copy). Machine, Smith, Cable and the other types stay per gym. Merge existing per-gym copies of these types once.
 - Full caps for the important text: screen titles, popup titles, section headers, and row/card titles (exercise, machine, brand, series, station and routine names), shown with textTransform uppercase (stored names stay as typed). Buttons (Done, Add, Finish…) and the bottom tab bar labels in full caps too. Body text, sub lines and numbers stay normal case.
 - Rename "Pin loaded" to "Weight stack" everywhere (gym Machines popup, machine Type switch "Pin", machine summaries, exercise form Loading chips).
