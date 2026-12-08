@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type TextInputProps } from 'react-native';
 import { TextInput } from './Txt';
 
@@ -17,5 +17,9 @@ export function CommitInput({ initial, onCommit, ...rest }: Omit<TextInputProps,
     setLast(text);
     onCommit(text);
   };
+  // Leaving the page (back / Done) before the field blurs still saves what you typed.
+  const pending = useRef<() => void>(() => {});
+  useEffect(() => { pending.current = text === last ? () => {} : () => onCommit(text); });
+  useEffect(() => () => pending.current(), []);
   return <TextInput {...rest} value={text} onChangeText={setText} onBlur={commit} onSubmitEditing={commit} returnKeyType="done" />;
 }

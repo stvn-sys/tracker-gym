@@ -318,4 +318,8 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE sets ADD COLUMN target_max INTEGER;
   ALTER TABLE sets ADD COLUMN target_rir INTEGER;
   `,
+  // 18: assisted series become pin series (assisted is a switch on a machine now)
+  `
+  UPDATE machine_series SET load_type = 'pin' WHERE load_type = 'assisted';
+  `,
 ];

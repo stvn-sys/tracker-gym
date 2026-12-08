@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { BAR_TYPES, BAR_WEIGHTS_KG, DEFAULT_WEIGHT_LISTS, EQUIPMENT, type Equipment, type WeightListEq } from '../data/equipment';
+import { DEFAULT_WEIGHT_LISTS, EQUIPMENT, type Equipment, type WeightListEq } from '../data/equipment';
 import type { Accent, ThemeName } from '../theme/colors';
 import { barWeightKg, DEFAULT_BUMPERS, DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
 import { NO_MUSCLE_EDITS, type MuscleEdits, type MuscleGroupDef } from '../data/muscles';
@@ -23,6 +23,8 @@ export interface GymSetup {
   seriesIds: string[] | null;
   /** Machines (stations) at this gym, e.g. Matrix Versa Leg Extension. */
   machines: Machine[];
+  /** Brands shown under Cables at this gym (their stations are machines of kind 'cable'). */
+  cableBrandIds?: string[];
   /** Categories this gym shares with the other gyms that share them (one common pool). */
   shared: Partial<Record<ShareKey, boolean>>;
 }
@@ -33,14 +35,18 @@ export interface Machine {
   name: string;
   brandId: string | null;
   seriesId: string | null;
-  load: 'pin' | 'plate' | 'assisted';
+  load: 'pin' | 'plate';
+  /** Assisted machine (dip/chin, Nordic…): the weight is help, logged as −kg. */
+  assisted?: boolean;
+  /** Cable station: number of pulleys (1–4). */
+  pulleys?: number;
   unit: 'kg' | 'lbs';
   /** Pin-loaded: every weight on the stack, in kg, light to heavy. */
   stackKg: number[];
   /** Mini/add-on plates for the stack, in kg. */
   miniPlatesKg: number[];
   /** Normal machine or a smith machine (smith machines have a bar with a base weight). */
-  kind?: 'machine' | 'smith';
+  kind?: 'machine' | 'smith' | 'cable';
   /** Attachments this machine has (on top of the gym's attachments for every machine). */
   attachments?: string[];
   /** Smith machine: weight of the empty bar (kg); null = the bar weight of the exercise. */
@@ -78,8 +84,8 @@ export function newGym(name: string, from?: Partial<GymSetup>): GymSetup {
     id: `gym-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
     name,
     equipment: from?.equipment ? [...from.equipment] : [...EQUIPMENT],
-    barTypes: from?.barTypes ? [...from.barTypes] : [...BAR_TYPES],
-    barWeights: { ...(from?.barWeights ?? BAR_WEIGHTS_KG) },
+    barTypes: from?.barTypes ? [...from.barTypes] : [],
+    barWeights: { ...(from?.barWeights ?? {}) },
     brandIds: from?.brandIds ?? null,
     attachmentsByEq: JSON.parse(JSON.stringify(from?.attachmentsByEq ?? {})),
     plateInventory: (from?.plateInventory ?? DEFAULT_INVENTORY).map((p) => ({ ...p })),
@@ -211,7 +217,11 @@ export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
     weightLists: { ...DEFAULT_WEIGHT_LISTS, ...(g.weightLists ?? {}) },
     // Kettlebells and medicine balls became equipment types: gyms with dumbbells get them once.
     equipment: !stored.eqV2 && g.equipment.includes('dumbbell') ? [...new Set<Equipment>([...g.equipment, 'kettlebell', 'medicine_ball'])] : g.equipment,
-    machines: (g.machines ?? []).map((m) => ({ ...m, kind: m.kind ?? 'machine', attachments: m.attachments ?? [], baseKg: m.baseKg ?? null })),
+    machines: (g.machines ?? []).map((m) => {
+      // "Assisted" stopped being a load type: it is a switch on a pin / plate machine now.
+      const old = (m.load as string) === 'assisted';
+      return { ...m, kind: m.kind ?? 'machine', attachments: m.attachments ?? [], baseKg: m.baseKg ?? null, load: old ? 'pin' : m.load, assisted: old || !!m.assisted };
+    }),
   }));
   p.eqV2 = true;
   // Reminders were removed from Kinetic: make sure none stay scheduled.

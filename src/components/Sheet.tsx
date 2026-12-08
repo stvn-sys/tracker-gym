@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Modal, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Keyboard, Modal, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Txt';
 import { Icon } from './Icon';
@@ -30,7 +30,11 @@ export function Sheet({ visible, title, crumb, onBack, onClose, onClosed, childr
     else Animated.timing(v, { toValue: 0, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: native }).start(({ finished }) => { if (finished) { setShown(false); onClosed?.(); } });
   }, [visible, v, onClosed]);
   return (
-    <Modal visible={shown} transparent animationType="none" onRequestClose={onBack ?? onClose}>
+    <Modal visible={shown} transparent animationType="none" onRequestClose={() => {
+      // Android back while typing only closes the keyboard (and saves the field), not the popup.
+      if (Keyboard.isVisible()) { Keyboard.dismiss(); return; }
+      (onBack ?? onClose)();
+    }}>
       <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000b', opacity: v }}>
         <Pressable style={{ flex: 1 }} onPress={onClose} />
       </Animated.View>

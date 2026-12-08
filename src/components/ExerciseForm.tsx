@@ -168,7 +168,10 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   // Machines and smith machines: the gym's general list plus that machine's own attachments.
   const station = form.machineId ? gym.machines.find((m) => m.id === form.machineId) ?? null : null;
   const attachments = [...new Set([...eqAttachments, ...(station?.attachments ?? []), ...(form.attachment ? [form.attachment] : [])])];
-  const stations = gym.machines.filter((m) => (eq === 'smith' ? m.kind === 'smith' : m.kind !== 'smith'));
+  const stationKind = eq === 'smith' ? 'smith' : eq === 'cable' ? 'cable' : 'machine';
+  const stations = gym.machines.filter((m) => (m.kind ?? 'machine') === stationKind);
+  // A cable station only has its own number of pulleys.
+  const pulleyOptions = station?.kind === 'cable' ? PULLEY_OPTIONS.filter((n) => n <= (station.pulleys ?? 1)) : PULLEY_OPTIONS;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: 48 }]} keyboardShouldPersistTaps="handled">
@@ -230,7 +233,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         <>
           <SectionTitle>Pulleys</SectionTitle>
           <ChipRow wrap>
-            {PULLEY_OPTIONS.map((n) => (
+            {pulleyOptions.map((n) => (
               <Chip key={n} label={String(n)} active={form.pulleys === n} onPress={() => set('pulleys', n)} />
             ))}
           </ChipRow>
@@ -260,18 +263,19 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
 
       {(eq === 'machine' || eq === 'cable' || eq === 'smith' || eq === 'band') && stations.length > 0 && (
         <>
-          <SectionTitle>{eq === 'smith' ? 'Smith' : 'Machine'}</SectionTitle>
+          <SectionTitle>{eq === 'smith' ? 'Smith' : eq === 'cable' ? 'Station' : 'Machine'}</SectionTitle>
           <ChipRow wrap>
             <Chip label="None" active={!form.machineId} onPress={() => set('machineId', null)} />
             {stations.map((m) => (
               <Chip key={m.id} label={m.name} active={form.machineId === m.id} onPress={() => setForm((f) => (f.machineId === m.id ? { ...f, machineId: null } : {
                 // The machine's own settings: brand, series, pin/plate, unit and mini plates.
                 ...f, machineId: m.id, brandId: m.brandId, seriesId: m.seriesId,
-                machineLoad: eq === 'machine' ? m.load : f.machineLoad, inputUnit: m.unit === unit ? null : m.unit, addonPlatesKg: [...m.miniPlatesKg],
+                machineLoad: eq === 'machine' ? (m.assisted ? 'assisted' : m.load) : f.machineLoad,
+                pulleys: m.kind === 'cable' && f.pulleys != null && f.pulleys > (m.pulleys ?? 1) ? (m.pulleys ?? 1) : f.pulleys, inputUnit: m.unit === unit ? null : m.unit, addonPlatesKg: [...m.miniPlatesKg],
               }))} />
             ))}
           </ChipRow>
-          <Text style={[styles.dim, { fontSize: 12 }]}>Add machines in Settings › Gyms › {gym.name} › {eq === 'smith' ? 'Smith' : 'Machines'}.</Text>
+          <Text style={[styles.dim, { fontSize: 12 }]}>Add machines in Settings › Gyms › {gym.name} › {eq === 'smith' ? 'Smith' : eq === 'cable' ? 'Cables' : 'Machines'}.</Text>
         </>
       )}
 
