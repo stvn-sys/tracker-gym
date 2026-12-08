@@ -2,6 +2,8 @@
 
 ## Open (next version)
 
+- Exercise editor: swap Loading and Series. Order becomes Gym > Equipment > Brand > Loading > Series > Machine > Laterality > Attachment (series list filtered by the chosen loading).
+
 - BUG: series show twice (e.g. Matrix Aura, Versa) because the old Assisted series became Weight stack series next to the existing ones. Merge series with the same brand + name + type once: keep one, move everything that points to the other (gym machines, gym series list, exercises, per-gym exercise setups) to it, and remove the copy. Also stop creating a new series when one with that name already exists for the brand.
 
 - Remove Kettlebell and Medicine ball as equipment types everywhere (gym page, equipment list, exercise form). Existing exercises with them move to Other (keep name/history).
