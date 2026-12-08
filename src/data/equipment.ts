@@ -42,7 +42,7 @@ export const supportsAddonPlates = (e: Equipment, machineLoad?: MachineLoad | nu
 /** Equipment with a weight before anything is added (empty bar, sled, stack start). */
 export const supportsStartWeight = (e: Equipment) => e === 'barbell' || e === 'smith' || e === 'cable' || e === 'machine';
 export type MachineLoad = 'pin' | 'plate' | 'assisted';
-export const MACHINE_LOADS = [{ value: 'pin', label: 'Pin' }, { value: 'plate', label: 'Plate' }, { value: 'assisted', label: 'Assisted (−kg)' }] as const;
+export const MACHINE_LOADS = [{ value: 'pin', label: 'Weight stack' }, { value: 'plate', label: 'Plate' }, { value: 'assisted', label: 'Assisted (−kg)' }] as const;
 /** Equipment offered in pickers ("band"/Assisted was folded into Machine and Other). */
 export const EQUIPMENT_SHOWN = EQUIPMENT.filter((e) => e !== 'band');
 
@@ -166,7 +166,7 @@ export function equipmentLines(e: EqLike, brands: { id: string; name: string; se
 
 /**
  * Exercise details as labeled lines:
- *   Machine: Leg Extension · Brand: Matrix • Versa · Type: Pin-Loaded
+ *   Machine: Leg Extension · Brand: Matrix • Versa · Type: Weight stack
  *   (+ Attachment, Side) — only the lines that apply.
  */
 export function detailLines(
@@ -181,7 +181,7 @@ export function detailLines(
   const s = b?.series.find((x) => x.id === e.seriesId);
   if (b) out.push({ label: 'Brand', value: [b.name, s?.name].filter(Boolean).join(' • ') });
   let type: string;
-  if (e.equipment === 'machine') type = e.machineLoad === 'plate' ? 'Plate-Loaded' : e.machineLoad === 'pin' ? 'Pin-Loaded' : e.machineLoad === 'assisted' ? 'Assisted' : 'Machine';
+  if (e.equipment === 'machine') type = e.machineLoad === 'plate' ? 'Plate-Loaded' : e.machineLoad === 'pin' ? 'Weight stack' : e.machineLoad === 'assisted' ? 'Assisted' : 'Machine';
   else {
     const parts: string[] = [EQUIPMENT_LABEL[e.equipment]];
     if (e.equipment === 'barbell' && e.barType) parts.push(e.barType);

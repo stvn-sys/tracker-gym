@@ -40,7 +40,7 @@ export function NavRow({ icon, tile, label, value, onPress }: { icon?: IconName;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' })}>
       {icon && <IconTile name={icon} color={colors.accent} />}
-      <Text style={{ color: colors.text, fontSize: 17, flexShrink: 0 }} numberOfLines={1}>{label}</Text>
+      <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 17, flexShrink: 0 }} numberOfLines={1}>{label}</Text>
       <Text style={{ color: colors.textDim, fontSize: 15, flex: 1, textAlign: 'right' }} numberOfLines={1}>{value ?? ''}</Text>
       <Icon name="chevron" size={18} color={colors.textDim} />
     </Pressable>

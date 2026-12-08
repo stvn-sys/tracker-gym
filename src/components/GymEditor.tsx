@@ -48,7 +48,7 @@ function ItemRow({ title, sub, onPress, onEdit, onDelete, children }: {
     <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Pressable style={{ flex: 1, minWidth: 0, gap: 2 }} onPress={tap} disabled={!tap}>
-          <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>{title}</Text>
+          <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>{title}</Text>
           {!!sub && <Text style={{ color: colors.textDim, fontSize: 14 }} numberOfLines={2}>{sub}</Text>}
         </Pressable>
         {onEdit && <IconBtn name="pencil" label={`Edit ${title}`} onPress={onEdit} />}
@@ -80,7 +80,7 @@ function AddRow({ placeholder, onAdd, numeric, unit }: { placeholder: string; on
         keyboardType={numeric ? 'decimal-pad' : 'default'} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
       {!!unit && <Text style={styles.dim}>{unit}</Text>}
       <Pressable onPress={add} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.text }}>
-        <Text style={{ color: colors.bg, fontWeight: '700' }}>Add</Text>
+        <Text style={{ textTransform: 'uppercase', color: colors.bg, fontWeight: '700' }}>Add</Text>
       </Pressable>
     </View>
   );
@@ -118,7 +118,7 @@ type Route =
   | { k: 'plates' };
 
 const WEIGHT_LABEL: Record<WeightListEq, string> = { dumbbell: 'Dumbbells', kettlebell: 'Kettlebells', medicine_ball: 'Medicine balls' };
-const LOAD_LABEL: Record<GymLoad, string> = { pin: 'Pin loaded', plate: 'Plate loaded' };
+const LOAD_LABEL: Record<GymLoad, string> = { pin: 'Weight stack', plate: 'Plate loaded' };
 const ATT_TITLE: Partial<Record<Equipment, string>> = { cable: 'Cables', other: 'Other equipment', machine: 'Attachments (all machines)', smith: 'Attachments (every Smith)' };
 
 /** The popup that sets up one kind of equipment (none for bodyweight). */
@@ -141,7 +141,7 @@ const stackSummary = (m: Machine) => {
   const s = [...m.stackKg].sort((a, b) => a - b);
   return s.length ? `${s.length} steps · ${r2(toDisplay(s[0], m.unit))}–${r2(toDisplay(s[s.length - 1], m.unit))} ${u}` : 'No stack yet';
 };
-function machineSummary(m: Machine) {
+export function machineSummary(m: Machine) {
   const u = m.unit === 'lbs' ? 'lb' : 'kg';
   const parts = kindOf(m) === 'smith'
     ? [m.baseKg != null ? `Bar ${r2(toDisplay(m.baseKg, m.unit))} ${u} + plates` : 'Bar weight not set']
@@ -159,7 +159,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
  * Everything about one gym, for Settings › Gyms › [gym]: one row per kind of
  * equipment; each opens a popup (sheet) listing what the gym has, with a pencil
  * and a trash can per row, and drill-down for machines
- * (Pin loaded › Matrix Aura › Leg Extension › Attachments / Pin stack).
+ * (Weight stack › Matrix Aura › Leg Extension › Attachments / Pin stack).
  */
 export function GymEditor({ gym }: { gym: GymSetup }) {
   const db = useSQLiteContext();
@@ -199,7 +199,7 @@ export function GymEditor({ gym }: { gym: GymSetup }) {
         return b?.series.find((x) => x.id === r.seriesId)?.name ?? b?.name ?? 'No brand';
       }
       case 'machine': return gym.machines.find((m) => m.id === r.id)?.name ?? 'Machine';
-      case 'stack': return 'Pin stack';
+      case 'stack': return 'Weight stack';
       case 'machineAtt': return 'Attachments';
       case 'brands': return 'Brands & series';
       case 'plates': return 'Plates';
@@ -218,7 +218,7 @@ export function GymEditor({ gym }: { gym: GymSetup }) {
           return <OpenRow key={e} title={WEIGHT_LABEL[e]} sub={l.length ? `${plural(l.length, 'weight')} · ${l[0]}–${l[l.length - 1]} kg` : 'No weights yet'} onPress={() => push({ k: 'weights', eq: e })} />;
         })}
         {has('cable') && <OpenRow title="Cables" sub={`${cables.length ? plural(cables.length, 'station') : 'No stations yet'} · ${plural(att('cable'), 'attachment')}`} onPress={() => push({ k: 'cables' })} />}
-        {has('machine') && <OpenRow title="Machines" sub={machines.length ? `${plural(machines.length, 'machine')} · ${machines.filter((m) => m.load === 'pin').length} pin, ${machines.filter((m) => m.load === 'plate').length} plate` : 'No machines yet'} onPress={() => push({ k: 'machines' })} />}
+        {has('machine') && <OpenRow title="Machines" sub={machines.length ? `${plural(machines.length, 'machine')} · ${machines.filter((m) => m.load === 'pin').length} stack, ${machines.filter((m) => m.load === 'plate').length} plate` : 'No machines yet'} onPress={() => push({ k: 'machines' })} />}
         {has('smith') && <OpenRow title="Smith" sub={smiths.length ? smiths.map((m) => m.name).join(', ') : 'None yet'} onPress={() => push({ k: 'smith' })} />}
         {(has('barbell') || has('smith') || has('machine') || has('plate')) && <OpenRow title="Plates" sub={platesSub} onPress={() => push({ k: 'plates' })} />}
         {has('other') && <OpenRow title="Other equipment" sub={plural(att('other'), 'attachment')} onPress={() => push({ k: 'attachments', eq: 'other' })} />}
@@ -334,7 +334,7 @@ function BarsList({ gym, push }: { gym: GymSetup; push: (r: Route) => void }) {
           <TextInput value={adding.kg} onChangeText={(kg) => setAdding((a) => ({ ...a, kg }))} onSubmitEditing={add} keyboardType="decimal-pad" placeholder={u}
             placeholderTextColor={colors.textDim} style={[inp, { width: 56, textAlign: 'right' }]} />
           <Pressable onPress={add} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.text }}>
-            <Text style={{ color: colors.bg, fontWeight: '700' }}>Add</Text>
+            <Text style={{ textTransform: 'uppercase', color: colors.bg, fontWeight: '700' }}>Add</Text>
           </Pressable>
         </View>
       </Group>
@@ -429,7 +429,7 @@ function Cables({ gym, brands, reloadBrands, push }: { gym: GymSetup; brands: Br
       {shown.map((b) => (
         <View key={b.id} style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16 }}>
-            <Text style={{ flex: 1, color: colors.text, fontSize: 18, fontWeight: '700' }}>{b.name}</Text>
+            <Text style={{ textTransform: 'uppercase', flex: 1, color: colors.text, fontSize: 18, fontWeight: '700' }}>{b.name}</Text>
             <IconBtn name="pencil" label={`Rename ${b.name}`} onPress={() => ask({ title: 'Rename brand', initial: b.name, placeholder: 'Brand name',
               onSubmit: async (v) => { await renameBrand(db, b.id, v); reloadBrands(); } })} />
             <IconBtn name="trash" label={`Remove ${b.name}`} danger onPress={() => removeBrand(b)} />
@@ -561,7 +561,7 @@ function Lines({ gym, kind, load, brands, reloadBrands, push }: {
         return (
           <View key={b.id} style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16 }}>
-              <Text style={{ flex: 1, color: colors.text, fontSize: 18, fontWeight: '700' }}>{b.name}</Text>
+              <Text style={{ textTransform: 'uppercase', flex: 1, color: colors.text, fontSize: 18, fontWeight: '700' }}>{b.name}</Text>
               <IconBtn name="pencil" label={`Rename ${b.name}`} onPress={() => ask({ title: 'Rename brand', initial: b.name, placeholder: 'Brand name',
                 onSubmit: async (v) => { await renameBrand(db, b.id, v); reloadBrands(); } })} />
               <IconBtn name="trash" label={`Remove ${b.name}`} danger onPress={() => removeBrand(b)} />
@@ -650,7 +650,7 @@ function MachinePage({ gym, id, brands, push, back }: { gym: GymSetup; id: strin
       {smith && <Text style={[styles.dim, { marginTop: -8 }]}>Base weight of the empty bar; the plate loader counts it plus the plates.</Text>}
       <Group>
         <OpenRow title="Attachments" sub={[...(gym.attachmentsByEq[attEq] ?? []), ...(m.attachments ?? [])].join(', ') || 'None yet'} onPress={() => push({ k: 'machineAtt', id: m.id })} />
-        {!smith && m.load !== 'plate' && <OpenRow title="Set up pin stack" sub={`${stackSummary(m)}${m.miniPlatesKg.length ? ` · ${plural(m.miniPlatesKg.length, 'mini plate')}` : ''}`} onPress={() => push({ k: 'stack', id: m.id })} />}
+        {!smith && m.load !== 'plate' && <OpenRow title="Set up weight stack" sub={`${stackSummary(m)}${m.miniPlatesKg.length ? ` · ${plural(m.miniPlatesKg.length, 'mini plate')}` : ''}`} onPress={() => push({ k: 'stack', id: m.id })} />}
       </Group>
       {cable && (
         <>
@@ -661,7 +661,7 @@ function MachinePage({ gym, id, brands, push, back }: { gym: GymSetup; id: strin
       {!smith && !cable && (
         <>
           <Text style={styles.section}>Type</Text>
-          <Segmented options={[{ label: 'Pin', value: 'pin' }, { label: 'Plate', value: 'plate' }]} value={m.load} onChange={(load) => put({ load })} />
+          <Segmented options={[{ label: 'Weight stack', value: 'pin' }, { label: 'Plate', value: 'plate' }]} value={m.load} onChange={(load) => put({ load })} />
           <Group>
             <ToggleRow label="Assisted" sub="The weight helps you (e.g. assisted dip, Nordic): logged as −kg, less help = progress." value={!!m.assisted} onChange={(assisted) => put({ assisted })} />
           </Group>
@@ -707,7 +707,7 @@ function MachineAttachments({ gym, id }: { gym: GymSetup; id: string }) {
 }
 
 /** Pin stack of a machine: every step, a generator and mini plates. */
-function MachineStack({ gym, id }: { gym: GymSetup; id: string }) {
+export function MachineStack({ gym, id }: { gym: GymSetup; id: string }) {
   const { update } = useGyms();
   const [gen, setGen] = useState({ start: '5', step: '5', end: '105' });
   const machine = gym.machines.find((x) => x.id === id);
@@ -733,7 +733,7 @@ function MachineStack({ gym, id }: { gym: GymSetup; id: string }) {
           for (let w = a; w <= e + 1e-6 && out.length < 200; w = r2(w + st)) out.push(r2(w));
           put({ stackKg: out });
         }} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.text }}>
-          <Text style={{ color: colors.bg, fontWeight: '700' }}>Go</Text>
+          <Text style={{ textTransform: 'uppercase', color: colors.bg, fontWeight: '700' }}>Go</Text>
         </Pressable>
       </View>
       <Text style={[styles.dim, { fontSize: 12, marginTop: -8 }]}>First weight, step and last weight ({ul}); replaces the list below.</Text>

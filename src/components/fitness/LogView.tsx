@@ -39,7 +39,7 @@ export function LogView() {
         <Pressable key={item.id} onPress={() => router.push({ pathname: '/history/[id]', params: { id: item.id } })}>
           <Card style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={[styles.text, { fontWeight: '700' }]}>{item.name}</Text>
+              <Text style={[styles.text, { textTransform: 'uppercase', fontWeight: '700' }]}>{item.name}</Text>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={styles.dim}>{dateLabel(item.startedAt)}</Text>
                 {item.gym ? <Text style={[styles.dim, { fontSize: 13 }]}>{item.gym}</Text> : null}

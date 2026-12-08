@@ -322,4 +322,17 @@ export const MIGRATIONS: string[] = [
   `
   UPDATE machine_series SET load_type = 'pin' WHERE load_type = 'assisted';
   `,
+  // 19: dumbbell / bar / plate / bodyweight exercises are shared by every gym:
+  //     same-named copies (made per gym) are merged into the oldest one.
+  `
+  CREATE TEMP TABLE ex_keep AS
+    SELECT e.id AS id, (SELECT k.id FROM exercises k WHERE k.deleted_at IS NULL AND k.equipment = e.equipment
+      AND lower(trim(k.name)) = lower(trim(e.name)) ORDER BY k.rowid LIMIT 1) AS keep
+    FROM exercises e WHERE e.deleted_at IS NULL AND e.equipment IN ('dumbbell', 'barbell', 'plate', 'bodyweight');
+  DELETE FROM ex_keep WHERE id = keep;
+  UPDATE workout_exercises SET exercise_id = (SELECT keep FROM ex_keep WHERE ex_keep.id = workout_exercises.exercise_id) WHERE exercise_id IN (SELECT id FROM ex_keep);
+  UPDATE routine_exercises SET exercise_id = (SELECT keep FROM ex_keep WHERE ex_keep.id = routine_exercises.exercise_id) WHERE exercise_id IN (SELECT id FROM ex_keep);
+  UPDATE exercises SET deleted_at = updated_at WHERE id IN (SELECT id FROM ex_keep);
+  DROP TABLE ex_keep;
+  `,
 ];

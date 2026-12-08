@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Keyboard, Modal, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Txt';
@@ -10,7 +10,7 @@ const native = Platform.OS !== 'web';
 
 /**
  * Tall bottom sheet ("popup") with a title, an optional back arrow for drilling
- * down (Machines › Pin loaded › Aura › Leg Extension) and a Done button.
+ * down (Machines › Weight stack › Aura › Leg Extension) and a Done button.
  */
 export function Sheet({ visible, title, crumb, onBack, onClose, onClosed, children }: {
   visible: boolean; title: string; crumb?: string; onBack?: () => void; onClose: () => void;
@@ -25,10 +25,15 @@ export function Sheet({ visible, title, crumb, onBack, onClose, onClosed, childr
   const [shown, setShown] = useState(visible);
   const [prev, setPrev] = useState(visible);
   if (prev !== visible) { setPrev(visible); if (visible) setShown(true); }
+  // Latest onClosed without restarting the animation when the parent re-renders.
+  const closedRef = useRef(onClosed);
+  useEffect(() => { closedRef.current = onClosed; });
+  const visRef = useRef(visible);
   useEffect(() => {
+    visRef.current = visible;
     if (visible) Animated.timing(v, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
-    else Animated.timing(v, { toValue: 0, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: native }).start(({ finished }) => { if (finished) { setShown(false); onClosed?.(); } });
-  }, [visible, v, onClosed]);
+    else Animated.timing(v, { toValue: 0, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: native }).start(({ finished }) => { if (finished && !visRef.current) { setShown(false); closedRef.current?.(); } });
+  }, [visible, v]);
   return (
     <Modal visible={shown} transparent animationType="none" onRequestClose={() => {
       // Android back while typing only closes the keyboard (and saves the field), not the popup.
@@ -55,10 +60,10 @@ export function Sheet({ visible, title, crumb, onBack, onClose, onClosed, childr
           ) : <View style={{ width: 4 }} />}
           <View style={{ flex: 1, minWidth: 0 }}>
             {!!crumb && <Text style={{ color: colors.textDim, fontSize: 12 }} numberOfLines={1}>{crumb}</Text>}
-            <Text style={{ color: colors.text, fontSize: 22, fontWeight: '700' }} numberOfLines={1}>{title}</Text>
+            <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 22, fontWeight: '700' }} numberOfLines={1}>{title}</Text>
           </View>
           <Pressable onPress={onClose} hitSlop={8} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.text }}>
-            <Text style={{ color: colors.bg, fontWeight: '700' }}>Done</Text>
+            <Text style={{ textTransform: 'uppercase', color: colors.bg, fontWeight: '700' }}>Done</Text>
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 16, paddingBottom: insets.bottom + 32 }} keyboardShouldPersistTaps="handled">
@@ -74,7 +79,7 @@ export function OpenRow({ title, sub, onPress }: { title: string; sub?: string; 
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' })}>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>{title}</Text>
+        <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>{title}</Text>
         {!!sub && <Text style={{ color: colors.textDim, fontSize: 14 }} numberOfLines={2}>{sub}</Text>}
       </View>
       <Icon name="chevron" size={18} color={colors.textDim} />

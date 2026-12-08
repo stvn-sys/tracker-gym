@@ -33,7 +33,7 @@ export function Button({ label, onPress, variant = 'primary' }: { label: string;
   const fg = variant === 'primary' ? colors.onAccent : variant === 'danger' ? colors.danger : colors.text;
   return (
     <Pressable onPress={onPress} style={{ backgroundColor: bg, borderRadius: colors.mf ? 999 : colors.radius, paddingVertical: colors.mf ? 15 : 14, alignItems: 'center', borderWidth: variant === 'primary' && !colors.retro ? 0 : colors.retro ? 2 : 1, borderColor: variant === 'danger' ? colors.danger : colors.retro ? colors.text : colors.border }}>
-      <Text style={{ color: fg, fontWeight: colors.mf ? '600' : '700', fontSize: 16 }}>{label}</Text>
+      <Text style={{ textTransform: 'uppercase', color: fg, fontWeight: colors.mf ? '600' : '700', fontSize: 16 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -53,7 +53,7 @@ const makeStyles = () => StyleSheet.create({
   card: colors.retro
     ? { backgroundColor: colors.bg, borderRadius: colors.retro ? 0 : 0, padding: 16, borderWidth: 2, borderColor: colors.text }
     : { backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, padding: 16 },
-  section: { color: colors.text, fontSize: colors.mf ? 20 : 22, fontWeight: colors.mf ? '700' : '800', marginTop: 10, letterSpacing: colors.retro ? 0 : -0.3 },
+  section: { textTransform: 'uppercase', color: colors.text, fontSize: colors.mf ? 20 : 22, fontWeight: colors.mf ? '700' : '800', marginTop: 10, letterSpacing: colors.retro ? 0 : -0.3 },
   text: { color: colors.text, fontSize: 16 },
   dim: { color: colors.textDim, fontSize: 14 },
   chip: colors.retro

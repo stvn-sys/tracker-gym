@@ -77,7 +77,7 @@ export function WorkoutCard({ w, showDays, onStart, onMenu }: {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Pressable onPress={() => setOpen((o) => !o)} style={{ flex: 1, minWidth: 0, gap: 2 }} accessibilityRole="button" accessibilityLabel={`${w.name}, ${open ? 'close' : 'open'}`}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text style={{ color: colors.text, fontSize: 17, fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>{w.name}</Text>
+            <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 17, fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>{w.name}</Text>
             {days ? <Text style={{ color: colors.textDim, fontSize: 13 }}>{days}</Text> : null}
           </View>
           <Text style={{ color: colors.textDim, fontSize: 13 }}>{meta}</Text>
@@ -102,7 +102,7 @@ export function WorkoutCard({ w, showDays, onStart, onMenu }: {
           <Pressable onPress={() => setOpen(false)}>
             {w.exercises.map((e) => (
               <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 34, gap: 8 }}>
-                <Text style={{ color: colors.text, fontSize: 15, flex: 1 }} numberOfLines={1}>{e.exerciseName}</Text>
+                <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 15, flex: 1 }} numberOfLines={1}>{e.exerciseName}</Text>
                 <Text style={{ color: colors.textDim, fontSize: 13 }}>{e.targetSets} × {repsLabel(e.targetReps, e.targetRepsMax)}</Text>
               </View>
             ))}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
 import { EQUIPMENT_SHOWN, EQUIPMENT_LABEL, type Equipment } from '../data/equipment';
@@ -40,6 +41,7 @@ export function ExercisePicker({ visible, title, preferMuscle, excludeId, onPick
   const [sort, setSort] = useState<'name' | 'muscle' | 'equipment'>('name');
   const [creating, setCreating] = useState(false);
   const keyboard = useKeyboardHeight();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (!visible) return;
@@ -65,8 +67,8 @@ export function ExercisePicker({ visible, title, preferMuscle, excludeId, onPick
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={close} presentationStyle="pageSheet">
-      <View style={[styles.screen, { paddingTop: 16, paddingBottom: keyboard }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
+      <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: keyboard, overflow: 'hidden' }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, gap: 12, backgroundColor: colors.bg, zIndex: 1 }}>
           <Text style={[styles.section, { flex: 1, marginTop: 0 }]}>{creating ? 'New exercise' : title}</Text>
           <Pressable onPress={creating ? () => setCreating(false) : close} hitSlop={12}>
             <Text style={{ color: colors.accent, fontSize: 16 }}>{creating ? 'Back' : 'Close'}</Text>
@@ -137,7 +139,7 @@ export function ExercisePicker({ visible, title, preferMuscle, excludeId, onPick
                   onPress={() => { setQuery(''); onPick(item); }}
                   style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}
                 >
-                  <Text style={styles.text}>{item.name}</Text>
+                  <Text style={[styles.text, { textTransform: 'uppercase' }]}>{item.name}</Text>
                   <EquipmentText exercise={item} brands={brands} prefix={MUSCLE_LABEL[item.primaryMuscle]} size={14} />
                   {!item.atGym && <Text style={{ color: colors.textDim, fontSize: 12 }}>Not set up at {gyms.current.name}</Text>}
                 </Pressable>

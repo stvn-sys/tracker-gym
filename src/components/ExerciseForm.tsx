@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from './Txt';
 import { showAlert } from './Dialog';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -7,13 +7,17 @@ import { useProfile } from './ProfileContext';
 import { Button, Card, Chip, ChipRow, inputStyle, SectionTitle, styles } from './ui';
 import {
   DEFAULT_ADDON_PLATES_KG, VARIANTS, supportsVariant, PULLEY_OPTIONS, supportsBarType, DEFAULT_INCREMENT_KG, EQUIPMENT_SHOWN, EQUIPMENT_LABEL,
-  supportsAddonPlates, supportsPulleys, supportsBrand, supportsStartWeight, MACHINE_LOADS, supportsLaterality, type Equipment,
+  supportsAddonPlates, supportsPulleys, supportsBrand, supportsStartWeight, supportsLaterality, type Equipment,
 } from '../data/equipment';
 import { MusclePicker } from './MusclePicker';
-import { Segmented } from './SettingsUI';
+import { Segmented, ToggleRow } from './SettingsUI';
+import { MachineStack, machineSummary } from './GymEditor';
+import { MachineChooser } from './MachineChooser';
+import { Icon } from './Icon';
+import { newMachine, type Machine } from '../repo/prefs';
 import { usePrefs } from './Prefs';
 import { useGyms } from './useGyms';
-import { pickSetup, saveSetup, setupsForGym } from '../repo/exerciseGym';
+import { isSharedExercise, pickSetup, saveSetup, setupsForGym } from '../repo/exerciseGym';
 import { fromDisplay, toDisplay } from '../domain/units';
 import { createBrand, createSeries, listBrands, type Brand } from '../repo/brands';
 import {
@@ -88,6 +92,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const [otherSeries, setOtherSeries] = useState(false);
   const [customPlate, setCustomPlate] = useState<string | null>(null);
   const [atGym, setAtGym] = useState(true);
+  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
     listBrands(db).then(setBrands);
@@ -96,10 +101,11 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
       const e = await getExercise(db, id!);
       if (!e) return;
       // This gym's setup if it has one; otherwise start from the shared/last-used one.
-      const setup = (await setupsForGym(db, gym.id)).get(e.id);
+      // Free weights / bodyweight are the same at every gym: no per-gym setup.
+      const setup = isSharedExercise(e) ? undefined : (await setupsForGym(db, gym.id)).get(e.id);
       const { id: _id, builtinKey: _b, ...rest } = e;
       setForm(setup ? { ...rest, ...setup, addonPlatesKg: setup.addonPlatesKg ?? [] } : rest);
-      setAtGym(!!setup);
+      setAtGym(!!setup || isSharedExercise(e));
     })();
   }, [db, id, isNew, unit, gym.id]);
 
@@ -172,6 +178,19 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const stations = gym.machines.filter((m) => (m.kind ?? 'machine') === stationKind);
   // A cable station only has its own number of pulleys.
   const pulleyOptions = station?.kind === 'cable' ? PULLEY_OPTIONS.filter((n) => n <= (station.pulleys ?? 1)) : PULLEY_OPTIONS;
+  const loading = form.machineLoad === 'plate' ? 'plate' : 'pin';
+  const stationWord = eq === 'smith' ? 'Smith' : eq === 'cable' ? 'Station' : 'Machine';
+  // Machines you can pick: this kind, of the chosen brand and loading.
+  const pickable = stations.filter((m) => (!form.brandId || m.brandId === form.brandId) && (eq !== 'machine' || m.load === loading));
+  // Weight-stack machines and cable stations: the pins are set up on the machine.
+  const usesStack = eq === 'cable' || (eq === 'machine' && loading === 'pin');
+  const pickMachine = (m: Machine | null) => setForm((f) => (!m ? { ...f, machineId: null } : {
+    // The machine's own settings: brand, series, loading, unit and mini plates.
+    ...f, machineId: m.id, brandId: m.brandId, seriesId: m.seriesId,
+    machineLoad: eq === 'machine' ? (m.assisted ? 'assisted' : m.load) : f.machineLoad,
+    pulleys: m.kind === 'cable' && f.pulleys != null && f.pulleys > (m.pulleys ?? 1) ? (m.pulleys ?? 1) : f.pulleys,
+    inputUnit: m.unit === unit ? null : m.unit, addonPlatesKg: [...m.miniPlatesKg],
+  }));
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: 48 }]} keyboardShouldPersistTaps="handled">
@@ -184,7 +203,8 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
           Not set up at {gym.name} yet — filled in from another gym. Change what’s different here and save.
         </Text>
       )}
-      {gyms.list.length > 1 && (
+      {gyms.list.length > 1 && isSharedExercise(form) && <Text style={styles.dim}>Same at every gym (free weights and bodyweight are shared).</Text>}
+      {gyms.list.length > 1 && !isSharedExercise(form) && (
         <>
           <SectionTitle>Gym</SectionTitle>
           <ChipRow wrap>
@@ -196,16 +216,6 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
       <ChipRow wrap>
         {EQUIPMENT_SHOWN.filter((e) => gym.equipment.includes(e) || e === eq).map((e) => <Chip key={e} label={EQUIPMENT_LABEL[e]} active={eq === e} onPress={() => changeEquipment(e)} />)}
       </ChipRow>
-
-      {supportsLaterality(eq) && (
-        <>
-          <SectionTitle>Laterality</SectionTitle>
-          <ChipRow wrap>
-            <Chip label="Bilateral" active={form.laterality === 'bilateral'} onPress={() => set('laterality', 'bilateral')} />
-            <Chip label="Unilateral" active={form.laterality === 'unilateral'} onPress={() => set('laterality', 'unilateral')} />
-          </ChipRow>
-        </>
-      )}
 
       {supportsVariant(eq) && (
         <>
@@ -229,13 +239,76 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         </>
       )}
 
-      {supportsPulleys(eq) && (
+      {supportsBrand(eq, form.variant) && (
         <>
-          <SectionTitle>Pulleys</SectionTitle>
+          <SectionTitle>Brand</SectionTitle>
           <ChipRow wrap>
-            {pulleyOptions.map((n) => (
-              <Chip key={n} label={String(n)} active={form.pulleys === n} onPress={() => set('pulleys', n)} />
+            {shownBrands.map((b) => (
+              <Chip key={b.id} label={b.name} active={form.brandId === b.id}
+                onPress={() => { setOtherBrand(false); setForm((f) => {
+                  const bid = f.brandId === b.id ? null : b.id;
+                  const keepMachine = station && (!bid || station.brandId === bid);
+                  return { ...f, brandId: bid, seriesId: null, machineId: keepMachine ? f.machineId : null };
+                }); }} />
             ))}
+            <Chip label="Other" active={otherBrand} onPress={() => setOtherBrand((o) => !o)} />
+          </ChipRow>
+          {otherBrand && <AddRow value={newBrand} onChange={setNewBrand} onAdd={addBrand} placeholder="Brand name" />}
+          {brand && eq !== 'cable' && (
+            <>
+              <SectionTitle>Series</SectionTitle>
+              <ChipRow wrap>
+                {seriesFor(brand).map((x) => (
+                  <Chip key={x.id} label={x.name} active={form.seriesId === x.id}
+                    onPress={() => { setOtherSeries(false); set('seriesId', form.seriesId === x.id ? null : x.id); }} />
+                ))}
+                <Chip label="Other" active={otherSeries} onPress={() => setOtherSeries((o) => !o)} />
+              </ChipRow>
+              {otherSeries && <AddRow value={newSeries} onChange={setNewSeries} onAdd={addSeries} placeholder={`${brand.name} series name`} />}
+            </>
+          )}
+        </>
+      )}
+
+      {eq === 'machine' && (
+        <>
+          <SectionTitle>Loading</SectionTitle>
+          <ChipRow wrap>
+            {(['pin', 'plate'] as const).map((l) => <Chip key={l} label={l === 'pin' ? 'Weight stack' : 'Plate'} active={loading === l} onPress={() => setForm((f) => {
+              const ser = brands.flatMap((b) => b.series).find((x) => x.id === f.seriesId);
+              const keep = !ser || !ser.loadType || ser.loadType === l;
+              const keepMachine = station && station.load === l;
+              return { ...f, machineLoad: l, addonPlatesKg: l !== 'pin' ? [] : f.addonPlatesKg, seriesId: keep ? f.seriesId : null, machineId: keepMachine ? f.machineId : null };
+            })} />)}
+          </ChipRow>
+          <ToggleRow label="Assisted" sub="The weight helps you: logged as −kg, less help = progress." value={form.machineLoad === 'assisted'}
+            onChange={(on) => set('machineLoad', on ? 'assisted' : 'pin')} />
+        </>
+      )}
+
+      {(eq === 'machine' || eq === 'cable' || eq === 'smith') && (
+        <>
+          <SectionTitle>{stationWord}</SectionTitle>
+          <Pressable onPress={() => setPicking(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 14, paddingHorizontal: 16, paddingVertical: 14 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>{station ? station.name : 'None'}</Text>
+              <Text style={{ color: colors.textDim, fontSize: 13 }} numberOfLines={1}>
+                {station ? machineSummary(station) : `${plural(pickable.length, stationWord.toLowerCase())} at ${gym.name}`}
+              </Text>
+            </View>
+            <Icon name="chevron" size={18} color={colors.textDim} />
+          </Pressable>
+          <MachineChooser visible={picking} onClose={() => setPicking(false)} title={`Choose a ${stationWord.toLowerCase()}`}
+            machines={pickable} brands={brands} selected={form.machineId} onPick={(m) => { pickMachine(m); setPicking(false); }} />
+        </>
+      )}
+
+      {supportsLaterality(eq) && (
+        <>
+          <SectionTitle>Laterality</SectionTitle>
+          <ChipRow wrap>
+            <Chip label="Bilateral" active={form.laterality === 'bilateral'} onPress={() => set('laterality', 'bilateral')} />
+            <Chip label="Unilateral" active={form.laterality === 'unilateral'} onPress={() => set('laterality', 'unilateral')} />
           </ChipRow>
         </>
       )}
@@ -261,62 +334,14 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         }} />
       )}
 
-      {(eq === 'machine' || eq === 'cable' || eq === 'smith' || eq === 'band') && stations.length > 0 && (
+      {supportsPulleys(eq) && (
         <>
-          <SectionTitle>{eq === 'smith' ? 'Smith' : eq === 'cable' ? 'Station' : 'Machine'}</SectionTitle>
+          <SectionTitle>Pulleys</SectionTitle>
           <ChipRow wrap>
-            <Chip label="None" active={!form.machineId} onPress={() => set('machineId', null)} />
-            {stations.map((m) => (
-              <Chip key={m.id} label={m.name} active={form.machineId === m.id} onPress={() => setForm((f) => (f.machineId === m.id ? { ...f, machineId: null } : {
-                // The machine's own settings: brand, series, pin/plate, unit and mini plates.
-                ...f, machineId: m.id, brandId: m.brandId, seriesId: m.seriesId,
-                machineLoad: eq === 'machine' ? (m.assisted ? 'assisted' : m.load) : f.machineLoad,
-                pulleys: m.kind === 'cable' && f.pulleys != null && f.pulleys > (m.pulleys ?? 1) ? (m.pulleys ?? 1) : f.pulleys, inputUnit: m.unit === unit ? null : m.unit, addonPlatesKg: [...m.miniPlatesKg],
-              }))} />
+            {pulleyOptions.map((n) => (
+              <Chip key={n} label={String(n)} active={form.pulleys === n} onPress={() => set('pulleys', n)} />
             ))}
           </ChipRow>
-          <Text style={[styles.dim, { fontSize: 12 }]}>Add machines in Settings › Gyms › {gym.name} › {eq === 'smith' ? 'Smith' : eq === 'cable' ? 'Cables' : 'Machines'}.</Text>
-        </>
-      )}
-
-      {eq === 'machine' && !form.machineId && (
-        <>
-          <SectionTitle>Loading</SectionTitle>
-          <ChipRow wrap>
-            {MACHINE_LOADS.map((l) => <Chip key={l.value} label={l.label} active={form.machineLoad === l.value} onPress={() => setForm((f) => {
-              const ser = brands.flatMap((b) => b.series).find((x) => x.id === f.seriesId);
-              const keep = !ser || !ser.loadType || ser.loadType === l.value;
-              return { ...f, machineLoad: l.value, addonPlatesKg: l.value !== 'pin' ? [] : f.addonPlatesKg, seriesId: keep ? f.seriesId : null };
-            })} />)}
-          </ChipRow>
-          {form.machineLoad === 'assisted' && <Text style={{ color: colors.textDim, fontSize: 12, marginTop: 6 }}>You log the assistance as −kg; less assistance means more progress.</Text>}
-        </>
-      )}
-
-      {supportsBrand(eq, form.variant) && !form.machineId && (
-        <>
-          <SectionTitle>Brand</SectionTitle>
-          <ChipRow wrap>
-            {shownBrands.map((b) => (
-              <Chip key={b.id} label={b.name} active={form.brandId === b.id}
-                onPress={() => { setOtherBrand(false); setForm((f) => ({ ...f, brandId: f.brandId === b.id ? null : b.id, seriesId: null })); }} />
-            ))}
-            <Chip label="Other" active={otherBrand} onPress={() => setOtherBrand((o) => !o)} />
-          </ChipRow>
-          {otherBrand && <AddRow value={newBrand} onChange={setNewBrand} onAdd={addBrand} placeholder="Brand name" />}
-          {brand && (
-            <>
-              <SectionTitle>Series</SectionTitle>
-              <ChipRow wrap>
-                {seriesFor(brand).map((x) => (
-                  <Chip key={x.id} label={x.name} active={form.seriesId === x.id}
-                    onPress={() => { setOtherSeries(false); set('seriesId', form.seriesId === x.id ? null : x.id); }} />
-                ))}
-                <Chip label="Other" active={otherSeries} onPress={() => setOtherSeries((o) => !o)} />
-              </ChipRow>
-              {otherSeries && <AddRow value={newSeries} onChange={setNewSeries} onAdd={addSeries} placeholder={`${brand.name} series name`} />}
-            </>
-          )}
         </>
       )}
 
@@ -334,36 +359,48 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         {REST_OPTIONS.map((r) => <Chip key={r} label={mmss(r)} active={form.restSeconds === r} onPress={() => set('restSeconds', r)} />)}
       </ChipRow>
 
-      {!form.machineId && (
-        <>
-          <SectionTitle>Weights</SectionTitle>
-          <Card style={{ gap: 10 }}>
-            <Text style={styles.dim}>Unit on the {eq === 'machine' || eq === 'cable' ? 'machine' : 'equipment'} (converted to {unit} for you)</Text>
-            <Segmented options={[{ label: 'kg', value: 'kg' }, { label: 'lb', value: 'lbs' }]} value={mu} onChange={switchUnit} />
-            {supportsAddonPlates(eq, form.machineLoad) && (
-              <>
-                <Text style={styles.dim}>Mini plates you can add to the stack (shown as extra buttons)</Text>
-                <ChipRow wrap>
-                  {[...new Set([...(mu === 'lbs' ? [2.5, 5].map((lb) => Math.round(fromDisplay(lb, 'lbs') * 1000) / 1000) : [1.25, 2.5]), ...form.addonPlatesKg])].sort((x, y) => x - y).map((kg) => (
-                    <Chip key={kg} label={`+${fmt(toDisplay(kg, mu))} ${mu === 'lbs' ? 'lb' : 'kg'}`} active={form.addonPlatesKg.includes(kg)} onPress={() => toggleAddon(kg)} />
-                  ))}
-                  <Chip label="Custom" active={customPlate != null} onPress={() => setCustomPlate((c) => (c == null ? '' : null))} />
-                </ChipRow>
-                {customPlate != null && (
-                  <AddRow value={customPlate} onChange={setCustomPlate} placeholder={`Plate weight (${mu === 'lbs' ? 'lb' : 'kg'})`} onAdd={() => {
-                    const v = parseFloat(customPlate.replace(',', '.'));
-                    if (Number.isFinite(v) && v > 0) {
-                      const kg = Math.round(fromDisplay(v, mu) * 1000) / 1000;
-                      if (!form.addonPlatesKg.includes(kg)) toggleAddon(kg);
-                    }
-                    setCustomPlate(null);
-                  }} />
-                )}
-              </>
+      <SectionTitle>Weights</SectionTitle>
+      <Card style={{ gap: 10 }}>
+        <Text style={styles.dim}>Unit on the {station ? station.name : eq === 'machine' || eq === 'cable' ? 'machine' : 'equipment'} (converted to {unit} for you)</Text>
+        <Segmented options={[{ label: 'kg', value: 'kg' }, { label: 'lb', value: 'lbs' }]} value={station ? station.unit : mu}
+          onChange={(u) => { if (station) gyms.update(gym.id, { machines: gym.machines.map((m) => (m.id === station.id ? { ...m, unit: u } : m)) }); switchUnit(u); }} />
+        {usesStack && !station && (
+          <>
+            <Text style={styles.dim}>The weight stack (every pin) belongs to a {stationWord.toLowerCase()} at {gym.name}. Pick one above, or add this one:</Text>
+            <Button label={`Add “${form.name.trim() || stationWord}” to ${gym.name}`} variant="ghost" onPress={() => {
+              const m = newMachine(form.name.trim() || stationWord, {
+                kind: eq === 'cable' ? 'cable' : 'machine', load: 'pin', brandId: form.brandId, seriesId: eq === 'cable' ? null : form.seriesId,
+                assisted: form.machineLoad === 'assisted', pulleys: eq === 'cable' ? Math.max(1, form.pulleys ?? 1) : undefined,
+                unit: mu, miniPlatesKg: [...form.addonPlatesKg],
+              });
+              gyms.update(gym.id, { machines: [...gym.machines, m] });
+              setForm((f) => ({ ...f, machineId: m.id }));
+            }} />
+          </>
+        )}
+        {!usesStack && !station && supportsAddonPlates(eq, form.machineLoad) && (
+          <>
+            <Text style={styles.dim}>Mini plates you can add (shown as extra buttons)</Text>
+            <ChipRow wrap>
+              {[...new Set([...(mu === 'lbs' ? [2.5, 5].map((lb) => Math.round(fromDisplay(lb, 'lbs') * 1000) / 1000) : [1.25, 2.5]), ...form.addonPlatesKg])].sort((x, y) => x - y).map((kg) => (
+                <Chip key={kg} label={`+${fmt(toDisplay(kg, mu))} ${mu === 'lbs' ? 'lb' : 'kg'}`} active={form.addonPlatesKg.includes(kg)} onPress={() => toggleAddon(kg)} />
+              ))}
+              <Chip label="Custom" active={customPlate != null} onPress={() => setCustomPlate((c) => (c == null ? '' : null))} />
+            </ChipRow>
+            {customPlate != null && (
+              <AddRow value={customPlate} onChange={setCustomPlate} placeholder={`Plate weight (${mu === 'lbs' ? 'lb' : 'kg'})`} onAdd={() => {
+                const v = parseFloat(customPlate.replace(',', '.'));
+                if (Number.isFinite(v) && v > 0) {
+                  const kg = Math.round(fromDisplay(v, mu) * 1000) / 1000;
+                  if (!form.addonPlatesKg.includes(kg)) toggleAddon(kg);
+                }
+                setCustomPlate(null);
+              }} />
             )}
-          </Card>
-        </>
-      )}
+          </>
+        )}
+      </Card>
+      {usesStack && station && <MachineStack gym={gym} id={station.id} />}
 
       <SectionTitle>Muscles</SectionTitle>
       <MusclePicker primary={form.primaryMuscle} secondary={form.secondaryMuscles}
@@ -407,4 +444,5 @@ function AddRow({ value, onChange, onAdd, placeholder }: { value: string; onChan
   );
 }
 
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const fmt = (n: number) => String(Math.round(n * 100) / 100);

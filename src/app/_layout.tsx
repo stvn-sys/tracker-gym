@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { DialogHost } from '../components/Dialog';
 import { DataVersionProvider } from '../components/DataVersion';
 import { PrefsProvider, usePrefs } from '../components/Prefs';
+import { Text } from '../components/Txt';
 import { ProfileProvider } from '../components/ProfileContext';
 import { ReminderSync } from '../components/Reminders';
 import { Onboarding } from '../components/Onboarding';
@@ -34,6 +35,8 @@ function ThemedApp() {
           headerTintColor: colors.text,
           headerShadowVisible: false,
           headerTitleStyle: fonts.bold ? { fontFamily: fonts.bold } : { fontWeight: '700' },
+          // Titles in full caps (headerTitleStyle can't transform text).
+          headerTitle: ({ children }) => <Text numberOfLines={1} style={[{ textTransform: 'uppercase', color: colors.text, fontSize: 18 }, fonts.bold ? { fontFamily: fonts.bold } : { fontWeight: '700' }]}>{children}</Text>,
           contentStyle: { backgroundColor: colors.bg },
         }}
       >

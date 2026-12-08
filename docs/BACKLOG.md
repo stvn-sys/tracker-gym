@@ -2,6 +2,8 @@
 
 ## Open (next version)
 
+## Done in Kinetic 2.9.0
+
 - Exercise editor/builder order: Gym > Equipment > (machine only) Brand > Loading > Machine > Laterality > Attachment > the rest (rep range, rest timer, weights…).
 - Exercise editor: revamp the Weights section. For a weight-stack machine you can fill in the pin stack right there (every step, generate start/step/end, mini plates), saved to the picked machine at this gym (or to the exercise when no machine is picked). Plate / bar exercises keep their increment settings, cleaned up.
 - Exercise editor: remove the search bar in the muscle picker.
@@ -15,6 +17,7 @@
 - Exercises with equipment Dumbbell, Bar (barbell), Weight plate and Bodyweight are shared between all gyms: they show in every gym's library, and their settings and history/progress are the same at every gym (no per-gym copy). Machine, Smith, Cable and the other types stay per gym. Merge existing per-gym copies of these types once.
 - Full caps for the important text: screen titles, popup titles, section headers, and row/card titles (exercise, machine, brand, series, station and routine names), shown with textTransform uppercase (stored names stay as typed). Buttons (Done, Add, Finish…) and the bottom tab bar labels in full caps too. Body text, sub lines and numbers stay normal case.
 - Rename "Pin loaded" to "Weight stack" everywhere (gym Machines popup, machine Type switch "Pin", machine summaries, exercise form Loading chips).
+- Also fixed: popups (sheets) sometimes didn't open or closed again when the screen re-rendered.
 
 ## Done in Kinetic 2.8.0
 

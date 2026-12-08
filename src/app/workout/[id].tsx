@@ -339,9 +339,9 @@ export default function ActiveWorkout() {
         <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Minimize workout" style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="back" size={24} color={colors.text} />
         </Pressable>
-        <Text numberOfLines={1} style={{ flex: 1, color: colors.text, fontWeight: '700', fontSize: 16 }}>{title}</Text>
+        <Text numberOfLines={1} style={{ textTransform: 'uppercase', flex: 1, color: colors.text, fontWeight: '700', fontSize: 16 }}>{title}</Text>
         <Pressable onPress={finish} hitSlop={10} style={colors.mf ? { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 } : undefined}>
-          <Text style={{ color: colors.mf ? colors.onAccent : colors.success, fontWeight: colors.mf ? '600' : '800', fontSize: colors.mf ? 14 : 16 }}>Finish</Text>
+          <Text style={{ textTransform: 'uppercase', color: colors.mf ? colors.onAccent : colors.success, fontWeight: colors.mf ? '600' : '800', fontSize: colors.mf ? 14 : 16 }}>Finish</Text>
         </Pressable>
       </View>
 
@@ -369,7 +369,7 @@ export default function ActiveWorkout() {
               style={{ width: 92, height: 64, borderRadius: colors.retro ? 0 : 12, padding: 8, justifyContent: 'space-between',
                 backgroundColor: on ? colors.accentDim : colors.surface,
                 borderWidth: 1, borderColor: on ? colors.accent : done ? colors.success : colors.border }}>
-              <Text numberOfLines={2} style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>{e.exercise.name}</Text>
+              <Text numberOfLines={2} style={{ textTransform: 'uppercase', color: colors.text, fontSize: 12, fontWeight: '600' }}>{e.exercise.name}</Text>
               {e.supersetId && (
                 <View style={{ position: 'absolute', top: -6, right: -4, paddingHorizontal: 5, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.accent }}>
                   <Text style={{ color: colors.onAccent, fontSize: 10, fontWeight: '900' }}>{letterOf(e.supersetId)}{(pages[pageOf(e)] ?? []).indexOf(e) + 1}</Text>
@@ -587,7 +587,7 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
   const weightHead = mode === 'assisted' ? `−${unit}` : mode === 'added' ? `+${unit}` : unit;
   return (
     <View>
-      <Text style={{ color: colors.text, fontSize: 22, fontWeight: colors.mf ? '700' : '800' }}>{we.exercise.name}</Text>
+      <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 22, fontWeight: colors.mf ? '700' : '800' }}>{we.exercise.name}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6, marginBottom: 4 }}>
         {[we.exercise.primaryMuscle, ...we.exercise.secondaryMuscles].map((m, i) => (
           <View key={m} style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: colors.retro ? 0 : 999, backgroundColor: i === 0 ? colors.surfaceAlt : 'transparent', borderWidth: 1, borderColor: i === 0 ? colors.surfaceAlt : colors.border }}>

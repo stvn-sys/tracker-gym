@@ -132,7 +132,7 @@ export function LibraryView() {
             style={{ paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10 }}
           >
             <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.text}>
+            <Text style={[styles.text, { textTransform: 'uppercase' }]}>
               {item.name}
               
             </Text>

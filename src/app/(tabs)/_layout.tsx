@@ -60,7 +60,7 @@ function IconTabBar({ state, descriptors }: BottomTabBarProps) {
       <Pressable key={r.key} hitSlop={6} onPress={() => { if (!on) router.navigate(r.name === 'index' ? '/' : (`/${r.name}` as '/')); }}
         style={{ flex: 1, alignItems: 'center', gap: 4 }}>
         {o.tabBarIcon?.({ focused: on, color: c, size: 24 })}
-        <Text style={{ color: c, fontSize: 11, fontWeight: on ? '600' : '500' }}>{String(o.title ?? r.name)}</Text>
+        <Text style={{ textTransform: 'uppercase', color: c, fontSize: 11, fontWeight: on ? '600' : '500' }}>{String(o.title ?? r.name)}</Text>
       </Pressable>
     );
   });
@@ -98,6 +98,7 @@ export default function TabsLayout() {
           headerTintColor: colors.text,
           headerTitleStyle: colors.mf ? { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6 } : fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 },
           headerTitleAlign: 'left',
+          headerTitle: ({ children }) => <Text numberOfLines={1} style={[{ textTransform: 'uppercase', color: colors.text }, colors.mf ? { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6 } : fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 }]}>{children}</Text>,
           headerShadowVisible: false,
           tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.surface },
           tabBarActiveTintColor: colors.accent,

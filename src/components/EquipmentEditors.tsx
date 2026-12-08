@@ -79,7 +79,7 @@ export function BrandsEditor() {
                     <CommitInput initial={s.name} style={inp} onCommit={async (t) => { if (t.trim()) { await renameSeries(db, s.id, t); reload(); } }} />
                     <Pressable hitSlop={6} onPress={async () => { await setSeriesLoad(db, s.id, s.loadType === 'pin' ? 'plate' : s.loadType === 'plate' ? 'assisted' : s.loadType === 'assisted' ? 'smith' : s.loadType === 'smith' ? null : 'pin'); reload(); }}
                       style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: colors.retro ? 0 : 8, backgroundColor: s.loadType ? colors.accentDim : colors.surfaceAlt }}>
-                      <Text style={{ color: s.loadType ? colors.accent : colors.textDim, fontWeight: '800', fontSize: 12 }}>{s.loadType === 'pin' ? 'Pin' : s.loadType === 'plate' ? 'Plate' : s.loadType === 'assisted' ? 'Assisted' : s.loadType === 'smith' ? 'Smith' : 'Type?'}</Text>
+                      <Text style={{ color: s.loadType ? colors.accent : colors.textDim, fontWeight: '800', fontSize: 12 }}>{s.loadType === 'pin' ? 'Stack' : s.loadType === 'plate' ? 'Plate' : s.loadType === 'assisted' ? 'Assisted' : s.loadType === 'smith' ? 'Smith' : 'Type?'}</Text>
                     </Pressable>
                     {x(() => confirmDelete(s.name, () => deleteSeries(db, s.id)))}
                   </View>

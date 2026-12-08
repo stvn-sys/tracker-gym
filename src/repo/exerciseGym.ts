@@ -25,7 +25,12 @@ export async function setupsForGym(db: SQLiteDatabase, gymId: string): Promise<M
 
 /** The exercise as set up at a gym; `atGym` false when that gym has no setup yet. */
 export type GymExercise = Exercise & { atGym: boolean };
+/** Free weights and bodyweight are the same at every gym: one exercise, one setup, one history. */
+export const SHARED_EQUIPMENT = ['dumbbell', 'barbell', 'plate', 'bodyweight'] as const;
+export const isSharedExercise = (e: { equipment: string }) => (SHARED_EQUIPMENT as readonly string[]).includes(e.equipment);
+
 export function applySetup(e: Exercise, setup: GymSetupFields | undefined): GymExercise {
+  if (isSharedExercise(e)) return { ...e, atGym: true };
   return setup ? { ...e, ...setup, addonPlatesKg: setup.addonPlatesKg ?? [], atGym: true } : { ...e, atGym: false };
 }
 

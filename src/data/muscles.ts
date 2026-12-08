@@ -69,6 +69,25 @@ export const MUSCLE_GROUPS: Record<string, Muscle[]> = {
   Core: ['abs', 'obliques'],
 };
 
+/** Big groups in pickers: each holds smaller groups (Back › Lats, Upper back, Erectors). Groups not listed stand alone. */
+export const PARENT_GROUPS: { name: string; groups: string[] }[] = [
+  { name: 'Chest', groups: ['Chest'] },
+  { name: 'Back', groups: ['Lats', 'Upper back', 'Erectors'] },
+  { name: 'Shoulders', groups: ['Shoulders'] },
+  { name: 'Arms', groups: ['Biceps', 'Triceps', 'Forearms'] },
+  { name: 'Neck', groups: ['Neck'] },
+  { name: 'Legs', groups: ['Quads', 'Hamstrings', 'Thighs', 'Glutes', 'Calves'] },
+  { name: 'Core', groups: ['Core'] },
+];
+
+/** The big groups for a list of (possibly custom) group names, in picker order. */
+export function parentGroups(names: string[]): { name: string; groups: string[] }[] {
+  const out = PARENT_GROUPS.map((p) => ({ name: p.name, groups: p.groups.filter((g) => names.includes(g)) })).filter((p) => p.groups.length);
+  const used = new Set(out.flatMap((p) => p.groups));
+  for (const g of names) if (!used.has(g)) out.push({ name: g, groups: [g] });
+  return out;
+}
+
 export const groupOf = (m: Muscle) => Object.entries(MUSCLE_GROUPS).find(([, l]) => l.includes(m))?.[0] ?? 'Other';
 
 /** Two big regions for pickers. Abs and obliques count as lower body. */
