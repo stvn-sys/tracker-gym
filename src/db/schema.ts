@@ -335,4 +335,8 @@ export const MIGRATIONS: string[] = [
   UPDATE exercises SET deleted_at = updated_at WHERE id IN (SELECT id FROM ex_keep);
   DROP TABLE ex_keep;
   `,
+  // 20: kettlebell and medicine ball were removed as equipment types
+  `
+  UPDATE exercises SET equipment = 'other', variant = NULL WHERE equipment IN ('kettlebell', 'medicine_ball');
+  `,
 ];

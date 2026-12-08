@@ -95,7 +95,7 @@ export default function ActiveWorkout() {
     if (!d) return d;
     const g = gymListRef.current.find((x) => x.name === d.gym) ?? currentGymRef.current;
     const setups = await setupsForGym(db, g.id);
-    return { ...d, exercises: d.exercises.map((we) => ({ ...we, exercise: applySetup(we.exercise, setups.get(we.exercise.id)) })) };
+    return { ...d, exercises: d.exercises.map((we) => ({ ...we, exercise: applySetup(we.exercise, setups.get(we.exercise.id), g.id) })) };
   }, [db, id]);
   const reload = useCallback(async () => { setW(await load()); }, [load]);
 

@@ -3,12 +3,14 @@ import { Pressable, View } from 'react-native';
 import { Text, TextInput } from './Txt';
 import { useSQLiteContext } from 'expo-sqlite';
 import {
-  BAR_WEIGHTS_KG, CABLE_ATTACHMENTS, PULLEY_OPTIONS, EQUIPMENT_LABEL, EQUIPMENT_SHOWN, WEIGHT_CATALOG, WEIGHT_LIST_EQ,
-  type Equipment, type WeightListEq,
+  BAR_WEIGHTS_KG, CABLE_ATTACHMENTS, PULLEY_OPTIONS, WEIGHT_LIST_SHOWN, EQUIPMENT_LABEL, EQUIPMENT_SHOWN, WEIGHT_CATALOG,
+  type CustomEquipment, type Equipment, type WeightListEq,
 } from '../data/equipment';
 import { DEFAULT_BUMPERS, DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
 import { createBrand, createSeries, listBrands, renameBrand, renameSeries, setSeriesLoad, type Brand, type Series, type SeriesLoad } from '../repo/brands';
 import { newMachine, type GymSetup, type Machine } from '../repo/prefs';
+import { usePrefs } from './Prefs';
+import { newId } from '../domain/ids';
 import { CommitInput } from './CommitInput';
 import { showAlert } from './Dialog';
 import { fromDisplay, toDisplay } from '../domain/units';
@@ -213,7 +215,7 @@ export function GymEditor({ gym }: { gym: GymSetup }) {
       <Group footer="Tap a row to see and change what this gym has.">
         <OpenRow title="Equipment" sub={EQUIPMENT_SHOWN.filter(has).map((e) => EQUIPMENT_LABEL[e]).join(', ') || 'Nothing yet'} onPress={() => push({ k: 'equipment' })} />
         {has('barbell') && <OpenRow title="Barbells" sub={barNames.length ? `${plural(barNames.length, 'bar')} · ${barNames.slice(0, 3).join(', ')}${barNames.length > 3 ? '…' : ''}` : 'No bars yet'} onPress={() => push({ k: 'bars' })} />}
-        {WEIGHT_LIST_EQ.filter(has).map((e) => {
+        {WEIGHT_LIST_SHOWN.filter(has).map((e) => {
           const l = [...(gym.weightLists[e] ?? [])].sort((a, b) => a - b);
           return <OpenRow key={e} title={WEIGHT_LABEL[e]} sub={l.length ? `${plural(l.length, 'weight')} · ${l[0]}–${l[l.length - 1]} kg` : 'No weights yet'} onPress={() => push({ k: 'weights', eq: e })} />;
         })}
@@ -274,6 +276,56 @@ export function EquipmentList({ gym, onOpen }: { gym: GymSetup; onOpen?: (r: Rou
         {!shown.length && <Text style={[styles.dim, { padding: 16 }]}>No equipment yet. Add it below.</Text>}
       </Group>
       <AddChips title="Add equipment" items={EQUIPMENT_SHOWN.filter((e) => !gym.equipment.includes(e)).map((e) => ({ key: e, label: EQUIPMENT_LABEL[e] }))} onAdd={(k) => add(k as Equipment)} />
+      <CustomEquipmentList />
+    </>
+  );
+}
+
+/** Your own equipment types (Sled, Landmine…): rename, delete and with which gyms their exercises are shared. */
+function CustomEquipmentList() {
+  const { prefs, setPrefs } = usePrefs();
+  const gyms = useGyms();
+  const { ask, node } = usePrompt();
+  const [editing, setEditing] = useState<string | null>(null);
+  const list = prefs.customEquipment;
+  const put = (id: string, p: Partial<CustomEquipment>) => setPrefs({ customEquipment: list.map((c) => (c.id === id ? { ...c, ...p } : c)) });
+  const syncLabel = (c: CustomEquipment) => (c.sync === 'none' ? 'Not synced (each gym its own)' : c.sync === 'all' ? 'Synced with all gyms'
+    : `Synced with ${gyms.list.filter((g) => (c.sync as string[]).includes(g.id)).map((g) => g.name).join(', ') || 'no gyms yet'}`);
+  return (
+    <>
+      <Text style={styles.section}>Your equipment</Text>
+      <Group footer="Synced: an exercise with this equipment is the same (setup and history) at those gyms.">
+        {list.map((c) => (
+          <ItemRow key={c.id} title={c.name} sub={syncLabel(c)} onEdit={() => setEditing(editing === c.id ? null : c.id)}
+            onDelete={() => showAlert(`Remove ${c.name}?`, 'Exercises with it become "Other" and keep their history.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Remove', style: 'destructive', onPress: () => setPrefs({ customEquipment: list.filter((x) => x.id !== c.id) }) },
+            ])}>
+            {editing === c.id && (
+              <View style={{ gap: 10 }}>
+                <Button label="Rename" variant="ghost" onPress={() => ask({ title: 'Rename equipment', initial: c.name, placeholder: 'Name', onSubmit: (v) => { if (v.trim()) put(c.id, { name: v.trim() }); } })} />
+                <Segmented options={[{ label: 'Not synced', value: 'none' }, { label: 'All gyms', value: 'all' }, { label: 'Selected', value: 'some' }]}
+                  value={c.sync === 'none' || c.sync === 'all' ? c.sync : 'some'}
+                  onChange={(v) => put(c.id, { sync: v === 'some' ? (Array.isArray(c.sync) ? c.sync : []) : v })} />
+                {Array.isArray(c.sync) && (
+                  <ChipRow wrap>
+                    {gyms.list.map((g) => {
+                      const on = (c.sync as string[]).includes(g.id);
+                      return <Chip key={g.id} label={g.name} active={on} onPress={() => put(c.id, { sync: on ? (c.sync as string[]).filter((x) => x !== g.id) : [...(c.sync as string[]), g.id] })} />;
+                    })}
+                  </ChipRow>
+                )}
+              </View>
+            )}
+          </ItemRow>
+        ))}
+        {!list.length && <Text style={[styles.dim, { padding: 16 }]}>Nothing yet. Add your own, e.g. Sled or Landmine.</Text>}
+        <AddRow placeholder="Add equipment, e.g. Sled" onAdd={(t) => {
+          if (list.some((c) => c.name.toLowerCase() === t.toLowerCase())) return;
+          setPrefs({ customEquipment: [...list, { id: `ceq-${newId()}`, name: t, sync: 'none' }] });
+        }} />
+      </Group>
+      {node}
     </>
   );
 }

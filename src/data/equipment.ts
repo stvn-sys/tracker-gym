@@ -44,12 +44,29 @@ export const supportsStartWeight = (e: Equipment) => e === 'barbell' || e === 's
 export type MachineLoad = 'pin' | 'plate' | 'assisted';
 export const MACHINE_LOADS = [{ value: 'pin', label: 'Weight stack' }, { value: 'plate', label: 'Plate' }, { value: 'assisted', label: 'Assisted (−kg)' }] as const;
 /** Equipment offered in pickers ("band"/Assisted was folded into Machine and Other). */
-export const EQUIPMENT_SHOWN = EQUIPMENT.filter((e) => e !== 'band');
+export const EQUIPMENT_SHOWN = EQUIPMENT.filter((e) => e !== 'band' && e !== 'kettlebell' && e !== 'medicine_ball');
+
+/**
+ * Your own equipment type (Sled, Landmine…). Its exercises use equipment "other" with the
+ * type's id as variant. sync: 'none' = per gym, 'all' = shared by every gym, or the gym ids.
+ */
+export interface CustomEquipment { id: string; name: string; sync: 'none' | 'all' | string[] }
+/** The custom types in use (set from Settings, like the muscle list). */
+export const CUSTOM_EQUIPMENT: CustomEquipment[] = [];
+export function applyCustomEquipment(list: CustomEquipment[] | null | undefined) {
+  CUSTOM_EQUIPMENT.splice(0, CUSTOM_EQUIPMENT.length, ...(list ?? []));
+}
+export const customOf = (e: { equipment: string; variant?: string | null }) =>
+  (e.equipment === 'other' && e.variant ? CUSTOM_EQUIPMENT.find((c) => c.id === e.variant) : undefined);
+/** "Sled" for a custom type, else the built-in label. */
+export const equipmentLabel = (e: { equipment: Equipment; variant?: string | null }) => customOf(e)?.name ?? EQUIPMENT_LABEL[e.equipment];
 
 export type Laterality = 'bilateral' | 'unilateral';
 
 /** Equipment that comes in fixed weights; each gym keeps a list of the ones it has. */
 export const WEIGHT_LIST_EQ = ['dumbbell', 'kettlebell', 'medicine_ball'] as const;
+/** The ones a gym still lists (kettlebell and medicine ball were removed). */
+export const WEIGHT_LIST_SHOWN = ['dumbbell'] as const;
 export type WeightListEq = (typeof WEIGHT_LIST_EQ)[number];
 const range = (from: number, to: number, step: number) =>
   Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => Math.round((from + i * step) * 100) / 100);
@@ -148,7 +165,7 @@ type EqLike = { equipment: Equipment; laterality?: Laterality | null; machineLoa
 
 /** Equipment split in three lines: type, sub-type ("2 pulleys", "Olympic barbell", "Matrix Versa"), attachment. */
 export function equipmentLines(e: EqLike, brands: { id: string; name: string; series: { id: string; name: string }[] }[] = []) {
-  const top: string[] = [EQUIPMENT_LABEL[e.equipment]];
+  const top: string[] = [equipmentLabel(e)];
   if (e.equipment === 'machine' && e.machineLoad) top.push(e.machineLoad === 'plate' ? 'Plate-loaded' : 'Pin-loaded');
   if (e.equipment === 'band' && e.variant) top.push(e.variant);
   const sub: string[] = [];
@@ -183,7 +200,7 @@ export function detailLines(
   let type: string;
   if (e.equipment === 'machine') type = e.machineLoad === 'plate' ? 'Plate-Loaded' : e.machineLoad === 'pin' ? 'Weight stack' : e.machineLoad === 'assisted' ? 'Assisted' : 'Machine';
   else {
-    const parts: string[] = [EQUIPMENT_LABEL[e.equipment]];
+    const parts: string[] = [equipmentLabel(e)];
     if (e.equipment === 'barbell' && e.barType) parts.push(e.barType);
     if (e.equipment === 'cable' && e.pulleys) parts.push(`${e.pulleys} ${e.pulleys === 1 ? 'pulley' : 'pulleys'}`);
     if ((e.equipment === 'band' || e.equipment === 'bodyweight') && e.variant && e.variant !== VARIANTS[e.equipment]?.[0]) parts.push(e.variant);

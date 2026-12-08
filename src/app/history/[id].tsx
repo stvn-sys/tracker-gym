@@ -34,7 +34,7 @@ export default function WorkoutDetailScreen() {
       // Show each exercise as it was set up at this workout's gym.
       const g = gymList.find((x) => x.name === d.gym) ?? fallbackGym;
       const setups = await setupsForGym(db, g.id);
-      setW({ ...d, exercises: d.exercises.map((we) => ({ ...we, exercise: applySetup(we.exercise, setups.get(we.exercise.id)) })) });
+      setW({ ...d, exercises: d.exercises.map((we) => ({ ...we, exercise: applySetup(we.exercise, setups.get(we.exercise.id), g.id) })) });
     })();
   // Gym list changes don't need a reload of the workout.
   // eslint-disable-next-line react-hooks/exhaustive-deps

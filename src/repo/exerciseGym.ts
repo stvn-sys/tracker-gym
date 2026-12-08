@@ -6,6 +6,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { now } from '../domain/ids';
 import type { Exercise, ExerciseInput } from './exercises';
+import { customOf } from '../data/equipment';
 
 export const GYM_FIELDS = [
   'machineId', 'brandId', 'seriesId', 'machineLoad', 'attachment', 'barType', 'pulleys', 'inputUnit', 'addonPlatesKg',
@@ -27,16 +28,22 @@ export async function setupsForGym(db: SQLiteDatabase, gymId: string): Promise<M
 export type GymExercise = Exercise & { atGym: boolean };
 /** Free weights and bodyweight are the same at every gym: one exercise, one setup, one history. */
 export const SHARED_EQUIPMENT = ['dumbbell', 'barbell', 'plate', 'bodyweight'] as const;
-export const isSharedExercise = (e: { equipment: string }) => (SHARED_EQUIPMENT as readonly string[]).includes(e.equipment);
+/** Shared between gyms: free weights / bodyweight, or a custom type synced with this gym (or with all). */
+export function isSharedExercise(e: { equipment: string; variant?: string | null }, gymId?: string | null) {
+  if ((SHARED_EQUIPMENT as readonly string[]).includes(e.equipment)) return true;
+  const c = customOf(e);
+  if (!c || c.sync === 'none') return false;
+  return c.sync === 'all' || (!!gymId && c.sync.includes(gymId));
+}
 
-export function applySetup(e: Exercise, setup: GymSetupFields | undefined): GymExercise {
-  if (isSharedExercise(e)) return { ...e, atGym: true };
+export function applySetup(e: Exercise, setup: GymSetupFields | undefined, gymId?: string): GymExercise {
+  if (isSharedExercise(e, gymId)) return { ...e, atGym: true };
   return setup ? { ...e, ...setup, addonPlatesKg: setup.addonPlatesKg ?? [], atGym: true } : { ...e, atGym: false };
 }
 
 export async function forGym(db: SQLiteDatabase, list: Exercise[], gymId: string): Promise<GymExercise[]> {
   const map = await setupsForGym(db, gymId);
-  return list.map((e) => applySetup(e, map.get(e.id)));
+  return list.map((e) => applySetup(e, map.get(e.id), gymId));
 }
 
 export async function saveSetup(db: SQLiteDatabase, exerciseId: string, gymId: string, setup: GymSetupFields) {

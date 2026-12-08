@@ -7,7 +7,7 @@ import { useProfile } from './ProfileContext';
 import { Button, Card, Chip, ChipRow, inputStyle, SectionTitle, styles } from './ui';
 import {
   DEFAULT_ADDON_PLATES_KG, VARIANTS, supportsVariant, PULLEY_OPTIONS, supportsBarType, DEFAULT_INCREMENT_KG, EQUIPMENT_SHOWN, EQUIPMENT_LABEL,
-  supportsAddonPlates, supportsPulleys, supportsBrand, supportsStartWeight, supportsLaterality, type Equipment,
+  supportsAddonPlates, supportsPulleys, customOf, supportsBrand, supportsStartWeight, supportsLaterality, type Equipment,
 } from '../data/equipment';
 import { MusclePicker } from './MusclePicker';
 import { Segmented, ToggleRow } from './SettingsUI';
@@ -15,6 +15,7 @@ import { MachineStack, machineSummary } from './GymEditor';
 import { MachineChooser } from './MachineChooser';
 import { Icon } from './Icon';
 import { newMachine, type Machine } from '../repo/prefs';
+import { newId } from '../domain/ids';
 import { usePrefs } from './Prefs';
 import { useGyms } from './useGyms';
 import { isSharedExercise, pickSetup, saveSetup, setupsForGym } from '../repo/exerciseGym';
@@ -75,7 +76,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const isNew = id == null;
   const db = useSQLiteContext();
   const { profile } = useProfile();
-  const { prefs } = usePrefs();
+  const { prefs, setPrefs } = usePrefs();
   const gyms = useGyms();
   const [gymId, setGymId] = useState<string | null>(initialGymId);
   // Lists (equipment, bars, brands, attachments) come from this gym.
@@ -93,6 +94,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const [customPlate, setCustomPlate] = useState<string | null>(null);
   const [atGym, setAtGym] = useState(true);
   const [picking, setPicking] = useState(false);
+  const [newEq, setNewEq] = useState<string | null>(null);
 
   useEffect(() => {
     listBrands(db).then(setBrands);
@@ -102,10 +104,10 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
       if (!e) return;
       // This gym's setup if it has one; otherwise start from the shared/last-used one.
       // Free weights / bodyweight are the same at every gym: no per-gym setup.
-      const setup = isSharedExercise(e) ? undefined : (await setupsForGym(db, gym.id)).get(e.id);
+      const setup = isSharedExercise(e, gym.id) ? undefined : (await setupsForGym(db, gym.id)).get(e.id);
       const { id: _id, builtinKey: _b, ...rest } = e;
       setForm(setup ? { ...rest, ...setup, addonPlatesKg: setup.addonPlatesKg ?? [] } : rest);
-      setAtGym(!!setup || isSharedExercise(e));
+      setAtGym(!!setup || isSharedExercise(e, gym.id));
     })();
   }, [db, id, isNew, unit, gym.id]);
 
@@ -179,9 +181,11 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   // A cable station only has its own number of pulleys.
   const pulleyOptions = station?.kind === 'cable' ? PULLEY_OPTIONS.filter((n) => n <= (station.pulleys ?? 1)) : PULLEY_OPTIONS;
   const loading = form.machineLoad === 'plate' ? 'plate' : 'pin';
+  const custom = customOf(form);
   const stationWord = eq === 'smith' ? 'Smith' : eq === 'cable' ? 'Station' : 'Machine';
   // Machines you can pick: this kind, of the chosen brand and loading.
-  const pickable = stations.filter((m) => (!form.brandId || m.brandId === form.brandId) && (eq !== 'machine' || m.load === loading));
+  const pickable = stations.filter((m) => (!form.brandId || m.brandId === form.brandId) && (eq !== 'machine' || m.load === loading)
+    && (!form.seriesId || eq === 'cable' || m.seriesId === form.seriesId));
   // Weight-stack machines and cable stations: the pins are set up on the machine.
   const usesStack = eq === 'cable' || (eq === 'machine' && loading === 'pin');
   const pickMachine = (m: Machine | null) => setForm((f) => (!m ? { ...f, machineId: null } : {
@@ -203,8 +207,8 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
           Not set up at {gym.name} yet — filled in from another gym. Change what’s different here and save.
         </Text>
       )}
-      {gyms.list.length > 1 && isSharedExercise(form) && <Text style={styles.dim}>Same at every gym (free weights and bodyweight are shared).</Text>}
-      {gyms.list.length > 1 && !isSharedExercise(form) && (
+      {gyms.list.length > 1 && isSharedExercise(form, gym.id) && <Text style={styles.dim}>Shared between gyms: same setup and history.</Text>}
+      {gyms.list.length > 1 && !isSharedExercise(form, gym.id) && (
         <>
           <SectionTitle>Gym</SectionTitle>
           <ChipRow wrap>
@@ -214,8 +218,19 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
       )}
       <SectionTitle>Equipment</SectionTitle>
       <ChipRow wrap>
-        {EQUIPMENT_SHOWN.filter((e) => gym.equipment.includes(e) || e === eq).map((e) => <Chip key={e} label={EQUIPMENT_LABEL[e]} active={eq === e} onPress={() => changeEquipment(e)} />)}
+        {EQUIPMENT_SHOWN.filter((e) => gym.equipment.includes(e) || e === eq).map((e) => <Chip key={e} label={EQUIPMENT_LABEL[e]} active={eq === e && !custom} onPress={() => changeEquipment(e)} />)}
+        {prefs.customEquipment.map((c) => <Chip key={c.id} label={c.name} active={custom?.id === c.id} onPress={() => setForm((f) => ({ ...withEquipment(f, 'other'), variant: c.id }))} />)}
+        <Chip label="+ Add equipment" active={newEq != null} onPress={() => setNewEq((v) => (v == null ? '' : null))} />
       </ChipRow>
+      {newEq != null && <AddRow value={newEq} onChange={setNewEq} placeholder="Equipment name, e.g. Sled" onAdd={() => {
+        const name = newEq.trim(); setNewEq(null);
+        if (!name) return;
+        const hit = prefs.customEquipment.find((c) => c.name.toLowerCase() === name.toLowerCase());
+        const c = hit ?? { id: `ceq-${newId()}`, name, sync: 'none' as const };
+        if (!hit) setPrefs({ customEquipment: [...prefs.customEquipment, c] });
+        setForm((f) => ({ ...withEquipment(f, 'other'), variant: c.id }));
+      }} />}
+      {custom && <Text style={[styles.dim, { fontSize: 12 }]}>Shared between gyms: {custom.sync === 'none' ? 'no (each gym its own)' : custom.sync === 'all' ? 'all gyms' : `${custom.sync.length} selected`}. Change it in Settings › Gyms › Equipment.</Text>}
 
       {supportsVariant(eq) && (
         <>
@@ -254,19 +269,6 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
             <Chip label="Other" active={otherBrand} onPress={() => setOtherBrand((o) => !o)} />
           </ChipRow>
           {otherBrand && <AddRow value={newBrand} onChange={setNewBrand} onAdd={addBrand} placeholder="Brand name" />}
-          {brand && eq !== 'cable' && (
-            <>
-              <SectionTitle>Series</SectionTitle>
-              <ChipRow wrap>
-                {seriesFor(brand).map((x) => (
-                  <Chip key={x.id} label={x.name} active={form.seriesId === x.id}
-                    onPress={() => { setOtherSeries(false); set('seriesId', form.seriesId === x.id ? null : x.id); }} />
-                ))}
-                <Chip label="Other" active={otherSeries} onPress={() => setOtherSeries((o) => !o)} />
-              </ChipRow>
-              {otherSeries && <AddRow value={newSeries} onChange={setNewSeries} onAdd={addSeries} placeholder={`${brand.name} series name`} />}
-            </>
-          )}
         </>
       )}
 
@@ -286,6 +288,20 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         </>
       )}
 
+      {supportsBrand(eq, form.variant) && brand && eq !== 'cable' && (
+        <>
+          <SectionTitle>Series</SectionTitle>
+          <ChipRow wrap>
+            {seriesFor(brand).map((x) => (
+              <Chip key={x.id} label={x.name} active={form.seriesId === x.id}
+                onPress={() => { setOtherSeries(false); setForm((f) => { const sid = f.seriesId === x.id ? null : x.id; return { ...f, seriesId: sid, machineId: station && sid && station.seriesId !== sid ? null : f.machineId }; }); }} />
+            ))}
+            <Chip label="Other" active={otherSeries} onPress={() => setOtherSeries((o) => !o)} />
+          </ChipRow>
+          {otherSeries && <AddRow value={newSeries} onChange={setNewSeries} onAdd={addSeries} placeholder={`${brand.name} series name`} />}
+        </>
+      )}
+
       {(eq === 'machine' || eq === 'cable' || eq === 'smith') && (
         <>
           <SectionTitle>{stationWord}</SectionTitle>
@@ -299,7 +315,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
             <Icon name="chevron" size={18} color={colors.textDim} />
           </Pressable>
           <MachineChooser visible={picking} onClose={() => setPicking(false)} title={`Choose a ${stationWord.toLowerCase()}`}
-            machines={pickable} brands={brands} selected={form.machineId} onPick={(m) => { pickMachine(m); setPicking(false); }} />
+            machines={pickable} allMachines={stations} brands={brands} selected={form.machineId} onPick={(m) => { pickMachine(m); setPicking(false); }} />
         </>
       )}
 

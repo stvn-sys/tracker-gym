@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { DEFAULT_WEIGHT_LISTS, EQUIPMENT, type Equipment, type WeightListEq } from '../data/equipment';
+import { DEFAULT_WEIGHT_LISTS, EQUIPMENT, type Equipment, type WeightListEq, type CustomEquipment } from '../data/equipment';
 import type { Accent, ThemeName } from '../theme/colors';
 import { barWeightKg, DEFAULT_BUMPERS, DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
 import { NO_MUSCLE_EDITS, type MuscleEdits, type MuscleGroupDef } from '../data/muscles';
@@ -126,6 +126,10 @@ export interface Prefs {
   muscleGroups: MuscleGroupDef[] | null;
   /** Renamed, added and deleted muscles. */
   muscleEdits: MuscleEdits;
+  /** Duplicate series were merged once. */
+  seriesMerged: boolean;
+  /** Your own equipment types and with which gyms their exercises are shared. */
+  customEquipment: CustomEquipment[];
   // Gyms, each with its own equipment, bars, brands, attachments and plates
   gymList: GymSetup[];
   // Gym used for new exercises and when no workout gym is known
@@ -166,6 +170,8 @@ export const DEFAULT_PREFS: Prefs = {
   lengthUnit: 'cm',
   muscleGroups: null,
   muscleEdits: NO_MUSCLE_EDITS,
+  seriesMerged: false,
+  customEquipment: [],
   gymList: [],
   currentGymId: null,
   gymSetupDone: false,
@@ -216,7 +222,8 @@ export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
     bumperInventory: g.bumperInventory ?? DEFAULT_BUMPERS.map((x) => ({ ...x })),
     weightLists: { ...DEFAULT_WEIGHT_LISTS, ...(g.weightLists ?? {}) },
     // Kettlebells and medicine balls became equipment types: gyms with dumbbells get them once.
-    equipment: !stored.eqV2 && g.equipment.includes('dumbbell') ? [...new Set<Equipment>([...g.equipment, 'kettlebell', 'medicine_ball'])] : g.equipment,
+    // Kettlebell and medicine ball were removed as equipment types.
+    equipment: g.equipment.filter((e) => e !== 'kettlebell' && e !== 'medicine_ball'),
     machines: (g.machines ?? []).map((m) => {
       // "Assisted" stopped being a load type: it is a switch on a pin / plate machine now.
       const old = (m.load as string) === 'assisted';

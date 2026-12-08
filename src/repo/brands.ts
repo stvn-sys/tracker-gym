@@ -29,6 +29,12 @@ export async function createBrand(db: SQLiteDatabase, name: string) {
 }
 
 export async function createSeries(db: SQLiteDatabase, brandId: string, name: string, loadType: SeriesLoad | null = null) {
+  // The brand already has this series (same name and type, or untyped): use that one.
+  const hit = await db.getFirstAsync<{ id: string; load_type: string | null }>(
+    'SELECT id, load_type FROM machine_series WHERE deleted_at IS NULL AND brand_id = ? AND name = ? COLLATE NOCASE AND (load_type IS ? OR load_type IS NULL) ORDER BY rowid LIMIT 1',
+    brandId, name.trim(), loadType,
+  );
+  if (hit) { if (!hit.load_type && loadType) await setSeriesLoad(db, hit.id, loadType); return hit.id; }
   const id = newId();
   await db.runAsync(
     'INSERT INTO machine_series (id, brand_id, name, load_type, updated_at) VALUES (?, ?, ?, ?, ?)',
@@ -45,6 +51,41 @@ export const renameSeries = (db: SQLiteDatabase, id: string, name: string) =>
   db.runAsync('UPDATE machine_series SET name = ?, updated_at = ? WHERE id = ?', name.trim(), now(), id);
 export const deleteSeries = (db: SQLiteDatabase, id: string) =>
   db.runAsync('UPDATE machine_series SET deleted_at = ?, updated_at = ? WHERE id = ?', now(), now(), id);
+
+/**
+ * Once: series with the same brand, name and type (e.g. old Assisted series that became
+ * Weight stack next to existing ones) become one. Returns copy id → kept id.
+ */
+export async function mergeDuplicateSeries(db: SQLiteDatabase): Promise<Map<string, string>> {
+  const rows = await db.getAllAsync<{ id: string; brand_id: string; name: string; load_type: string | null }>(
+    'SELECT id, brand_id, name, load_type FROM machine_series WHERE deleted_at IS NULL ORDER BY rowid',
+  );
+  const keep = new Map<string, string>();
+  const map = new Map<string, string>();
+  for (const r of rows) {
+    const k = `${r.brand_id}|${r.name.trim().toLowerCase()}|${r.load_type ?? ''}`;
+    const first = keep.get(k);
+    if (first) map.set(r.id, first); else keep.set(k, r.id);
+  }
+  if (!map.size) return map;
+  const setups = await db.getAllAsync<{ exercise_id: string; gym_id: string; setup: string }>('SELECT exercise_id, gym_id, setup FROM exercise_gym');
+  await db.withTransactionAsync(async () => {
+    for (const [from, to] of map) {
+      await db.runAsync('UPDATE exercises SET series_id = ? WHERE series_id = ?', to, from);
+      await db.runAsync('UPDATE machine_series SET deleted_at = ?, updated_at = ? WHERE id = ?', now(), now(), from);
+    }
+    for (const s of setups) {
+      try {
+        const o = JSON.parse(s.setup);
+        if (o.seriesId && map.has(o.seriesId)) {
+          o.seriesId = map.get(o.seriesId);
+          await db.runAsync('UPDATE exercise_gym SET setup = ? WHERE exercise_id = ? AND gym_id = ?', JSON.stringify(o), s.exercise_id, s.gym_id);
+        }
+      } catch { /* skip */ }
+    }
+  });
+  return map;
+}
 
 export const setSeriesLoad = (db: SQLiteDatabase, id: string, loadType: SeriesLoad | null) =>
   db.runAsync('UPDATE machine_series SET load_type = ?, updated_at = ? WHERE id = ?', loadType, now(), id);
