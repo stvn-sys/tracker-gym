@@ -2,8 +2,11 @@
 
 ## Open (next version)
 
+- Exercise editor/builder order: Gym > Equipment > (machine only) Brand > Loading > Machine > Laterality > Attachment > the rest (rep range, rest timer, weights…).
+- Exercise editor: revamp the Weights section. For a weight-stack machine you can fill in the pin stack right there (every step, generate start/step/end, mini plates), saved to the picked machine at this gym (or to the exercise when no machine is picked). Plate / bar exercises keep their increment settings, cleaned up.
+- Exercise editor: remove the search bar in the muscle picker.
 - Exercise form (machine / Smith / cable): cleaner machine choice. Replace the long chip wall with one row "Machine: None ›" that opens a popup with a search field and the gym's machines grouped like the gym page (Weight stack / Plate > brand > series > machines; cables by brand > station). Picking one fills brand, series, loading and unit.
-  Order of the form: Equipment > Brand > Loading > Machine. Loading chips: Weight stack / Plate (drop "Assisted (−kg)" chip; assisted comes from the machine switch, or an Assisted toggle when no machine is picked).
+  Order of the form: see the item below. Loading chips: Weight stack / Plate (drop "Assisted (−kg)" chip; assisted comes from the machine switch, or an Assisted toggle when no machine is picked).
 - Muscle picker (new exercise / muscle groups): fewer, bigger groups with the current groups as subgroups inside:
   Chest; Back (Lats, Upper back, Erectors); Shoulders; Arms (Biceps, Triceps, Forearms); Neck;
   Legs (Quads, Hamstrings, Thighs, Glutes, Calves); Core (Abs, Obliques). Open a group > subgroup > muscle chips.
