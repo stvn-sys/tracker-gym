@@ -2,6 +2,7 @@
 
 ## Open (next version)
 
+- Machines: remove the "Assisted" load category (only Pin loaded and Plate loaded remain). Add an "Assisted" toggle on the machine page for both pin and plate machines (e.g. assisted dip/chin on pin, assisted Nordic on plate): weight counts as help, so more weight = easier and progress counts inverted. Migrate existing assisted machines and series to Pin loaded with the toggle on.
 - BUG: after renaming something in a gym popup (e.g. a machine), the popup closes and you land back on the gym page. The popup (and its current page) must stay open after any save.
 - Gym > Cables: same structure as Machines. Brand (typed by the user, e.g. Matrix) > stations typed by the user (e.g. Single Tower, Low Row, Lat Pulldown, Functional Trainer). Each station has a pulley count (1/2/3/4) and is its own cable tower with its own weight stack (like a pin machine), separate from other stations. Pencil + trash on brands and stations, no presets. Cable exercises can pick a station (and which pulley).
 - BUG: renaming a machine on its page doesn't save (Android). CommitInput only saves on blur/submit; leaving with back/Done closes the page first. Fix: also save on unmount (or on every change) in CommitInput, so all name fields are fixed.
