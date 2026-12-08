@@ -2,6 +2,9 @@
 
 ## Open (next version)
 
+- Remove Kettlebell and Medicine ball as equipment types everywhere (gym page, equipment list, exercise form). Existing exercises with them move to Other (keep name/history).
+- Custom equipment: a "+ Add equipment" button (gym › Equipment and exercise form) to type your own type (e.g. Sled, Landmine). Each custom type has a "Sync" setting: Not synced (per gym) / Sync with all gyms / Sync with selected gyms (pick gyms). Exercises of a synced type are shared (same exercise, setup and history) between those gyms, like Dumbbell/Bar/Weight plate/Bodyweight. Pencil + trash on custom types.
+
 ## Done in Kinetic 2.9.0
 
 - Exercise editor/builder order: Gym > Equipment > (machine only) Brand > Loading > Machine > Laterality > Attachment > the rest (rep range, rest timer, weights…).
