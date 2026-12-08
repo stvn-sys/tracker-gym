@@ -2,6 +2,8 @@
 
 ## Open (next version)
 
+- Rename "Pin loaded" to "Weight stack" everywhere (gym Machines popup, machine Type switch "Pin", machine summaries, exercise form Loading chips).
+
 ## Done in Kinetic 2.8.0
 
 - Machines: remove the "Assisted" load category (only Pin loaded and Plate loaded remain). Add an "Assisted" toggle on the machine page for both pin and plate machines (e.g. assisted dip/chin on pin, assisted Nordic on plate): weight counts as help, so more weight = easier and progress counts inverted. Migrate existing assisted machines and series to Pin loaded with the toggle on.
