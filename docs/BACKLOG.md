@@ -2,6 +2,7 @@
 
 ## Open (next version)
 
+- Full caps for the important text: screen titles, popup titles, section headers, and row/card titles (exercise, machine, brand, series, station and routine names), shown with textTransform uppercase (stored names stay as typed). Body text, sub lines, numbers and buttons stay normal case.
 - Rename "Pin loaded" to "Weight stack" everywhere (gym Machines popup, machine Type switch "Pin", machine summaries, exercise form Loading chips).
 
 ## Done in Kinetic 2.8.0
