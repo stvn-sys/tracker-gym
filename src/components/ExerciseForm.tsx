@@ -6,7 +6,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useProfile } from './ProfileContext';
 import { Button, Card, Chip, ChipRow, inputStyle, SectionTitle, styles } from './ui';
 import {
-  DEFAULT_ADDON_PLATES_KG, VARIANTS, supportsVariant, PULLEY_OPTIONS, supportsBarType, DEFAULT_INCREMENT_KG, EQUIPMENT_SHOWN, EQUIPMENT_LABEL,
+  DEFAULT_ADDON_PLATES_KG, VARIANTS, supportsVariant, supportsBarType, DEFAULT_INCREMENT_KG, EQUIPMENT_SHOWN, EQUIPMENT_LABEL,
   supportsAddonPlates, supportsPulleys, customOf, supportsBrand, supportsStartWeight, supportsLaterality, type Equipment,
 } from '../data/equipment';
 import { MusclePicker } from './MusclePicker';
@@ -179,8 +179,6 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const attachments = [...new Set([...eqAttachments, ...(station?.attachments ?? []), ...(form.attachment ? [form.attachment] : [])])];
   const stationKind = eq === 'smith' ? 'smith' : eq === 'cable' ? 'cable' : 'machine';
   const stations = gym.machines.filter((m) => (m.kind ?? 'machine') === stationKind);
-  // A cable station only has its own number of pulleys.
-  const pulleyOptions = station?.kind === 'cable' ? PULLEY_OPTIONS.filter((n) => n <= (station.pulleys ?? 1)) : PULLEY_OPTIONS;
   const loading = form.machineLoad === 'plate' ? 'plate' : 'pin';
   const custom = customOf(form);
   const stationWord = eq === 'smith' ? 'Smith' : eq === 'cable' ? 'Station' : 'Machine';
@@ -193,7 +191,8 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
     // The machine's own settings: brand, series, loading, unit and mini plates.
     ...f, machineId: m.id, brandId: m.brandId, seriesId: m.seriesId,
     machineLoad: eq === 'machine' ? (m.assisted ? 'assisted' : m.load) : f.machineLoad,
-    pulleys: m.kind === 'cable' && f.pulleys != null && f.pulleys > (m.pulleys ?? 1) ? (m.pulleys ?? 1) : f.pulleys,
+    // A cable exercise uses the station's pulleys (set in gym › Cables).
+    pulleys: m.kind === 'cable' ? (m.pulleys ?? 1) : f.pulleys,
     inputUnit: m.unit === unit ? null : m.unit, addonPlatesKg: [...m.miniPlatesKg],
   }));
 
@@ -360,16 +359,6 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         }} />
       )}
 
-      {supportsPulleys(eq) && (
-        <>
-          <SectionTitle>Pulleys</SectionTitle>
-          <ChipRow wrap>
-            {pulleyOptions.map((n) => (
-              <Chip key={n} label={String(n)} active={form.pulleys === n} onPress={() => set('pulleys', n)} />
-            ))}
-          </ChipRow>
-        </>
-      )}
 
       <SectionTitle>Rep range</SectionTitle>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

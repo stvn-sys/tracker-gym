@@ -9,7 +9,7 @@ import { formatWorkoutDuration } from '../domain/workout';
 import { formatWeight } from '../domain/units';
 import { createBrand, createSeries, listBrands } from './brands';
 import { createExercise, getExercise, type ExerciseInput } from './exercises';
-import { createGroup, createRoutine, listGroups } from './routines';
+import { createRoutine, listGroups, workoutListId } from './routines';
 import type { WorkoutDetail } from './workouts';
 
 /** Superset letter per exercise (A, B, …), by first appearance. */
@@ -123,7 +123,8 @@ export async function importRoutine(db: SQLiteDatabase, text: string): Promise<{
     });
   };
 
-  const groupId = await createGroup(db, data.name || 'Shared routine');
+  // Imported workouts join your one list of workouts.
+  const groupId = await workoutListId(db);
   for (const w of data.workouts) {
     const exercises = [];
     for (const it of w.items) {

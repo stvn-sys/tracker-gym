@@ -178,6 +178,11 @@ export async function createGroup(db: SQLiteDatabase, name: string, schedule: Sc
   return id;
 }
 
+/** The one list of workouts (routines were removed; a hidden group holds them). */
+export async function workoutListId(db: SQLiteDatabase): Promise<string> {
+  return (await activeGroupId(db)) ?? createGroup(db, 'Workouts', 'fixed');
+}
+
 export async function renameGroup(db: SQLiteDatabase, id: string, name: string) {
   await db.runAsync('UPDATE routine_groups SET name = ?, updated_at = ? WHERE id = ?', name.trim(), now(), id);
 }

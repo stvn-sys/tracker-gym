@@ -339,4 +339,17 @@ export const MIGRATIONS: string[] = [
   `
   UPDATE exercises SET equipment = 'other', variant = NULL WHERE equipment IN ('kettlebell', 'medicine_ball');
   `,
+  // 21: no more routines: every workout goes into one list (the active / first group);
+  //     names that clash get their routine's name in front; order follows the old routines.
+  `
+  CREATE TEMP TABLE keep_group AS SELECT id FROM routine_groups WHERE deleted_at IS NULL ORDER BY is_active DESC, position LIMIT 1;
+  UPDATE routines SET position = COALESCE((SELECT g.position FROM routine_groups g WHERE g.id = routines.group_id), 0) * 1000 + position WHERE deleted_at IS NULL;
+  UPDATE routines SET name = (SELECT g.name FROM routine_groups g WHERE g.id = routines.group_id) || ' · ' || name
+    WHERE deleted_at IS NULL AND group_id NOT IN (SELECT id FROM keep_group)
+      AND EXISTS (SELECT 1 FROM routines r2 WHERE r2.deleted_at IS NULL AND r2.id <> routines.id AND lower(r2.name) = lower(routines.name));
+  UPDATE routines SET group_id = (SELECT id FROM keep_group) WHERE deleted_at IS NULL AND EXISTS (SELECT 1 FROM keep_group);
+  UPDATE routine_groups SET deleted_at = updated_at, is_active = 0 WHERE deleted_at IS NULL AND id NOT IN (SELECT id FROM keep_group);
+  UPDATE routine_groups SET is_active = 1, name = 'Workouts', schedule = 'fixed' WHERE id IN (SELECT id FROM keep_group);
+  DROP TABLE keep_group;
+  `,
 ];
