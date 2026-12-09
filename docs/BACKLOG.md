@@ -2,6 +2,8 @@
 
 ## Open (next version)
 
+## Done in Kinetic 2.11.0
+
 - BUG: the exercise editor shows brands/series the chosen gym doesn't have (De Club shows Matrix Aura, GymOne shows Matrix Versa). Brand and Series chips only show what that gym has: brands/series with machines at that gym for the chosen equipment and loading (plus ones added under that gym's Machines/Smith even without machines yet, plus the exercise's current choice). Same filter everywhere a brand/series is picked (machine page in the gym popup too). Switching gym clears a brand/series/machine that gym doesn't have.
 
 ## Done in Kinetic 2.10.0

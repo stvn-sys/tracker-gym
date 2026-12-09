@@ -14,7 +14,7 @@ import { Segmented, ToggleRow } from './SettingsUI';
 import { MachineStack, machineSummary } from './GymEditor';
 import { MachineChooser } from './MachineChooser';
 import { Icon } from './Icon';
-import { newMachine, type Machine } from '../repo/prefs';
+import { gymHasBrand, gymHasSeries, newMachine, type Machine } from '../repo/prefs';
 import { newId } from '../domain/ids';
 import { usePrefs } from './Prefs';
 import { useGyms } from './useGyms';
@@ -166,11 +166,12 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
   const brand = brands.find((b) => b.id === form.brandId);
   // Machines: only series of the chosen loading (pin / plate); untyped series show in both.
   const loadFilter = form.equipment === 'machine' ? form.machineLoad : null;
-  const seriesFor = (b: Brand) => b.series.filter((x) => (form.equipment === 'smith'
+  // Only what this gym has (plus the exercise's current choice).
+  const seriesFor = (b: Brand) => b.series.filter((x) => (x.id === form.seriesId || gymHasSeries(gym, x.id)) && (form.equipment === 'smith'
     ? !x.loadType || x.loadType === 'smith'
     : x.loadType !== 'smith' && (!loadFilter || !x.loadType || x.loadType === loadFilter)));
   const shownBrands = brands.filter((b) => (b.id === form.brandId)
-    || ((!gym.brandIds || gym.brandIds.includes(b.id)) && (!loadFilter || b.series.length === 0 || seriesFor(b).length > 0)));
+    || (gymHasBrand(gym, b) && (!loadFilter || b.series.length === 0 || seriesFor(b).length > 0)));
   const eq = form.equipment;
   const eqAttachments = gym.attachmentsByEq[eq] ?? [];
   // Machines and smith machines: the gym's general list plus that machine's own attachments.
@@ -212,7 +213,16 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         <>
           <SectionTitle>Gym</SectionTitle>
           <ChipRow wrap>
-            {gyms.list.map((g) => <Chip key={g.id} label={g.name} active={g.id === gym.id} onPress={() => setGymId(g.id)} />)}
+            {gyms.list.map((g) => <Chip key={g.id} label={g.name} active={g.id === gym.id} onPress={() => {
+              setGymId(g.id);
+              // That gym's own brand / series / machine only.
+              setForm((f) => {
+                const b = brands.find((x) => x.id === f.brandId);
+                const keepB = !b || gymHasBrand(g, b);
+                return { ...f, brandId: keepB ? f.brandId : null, seriesId: keepB && f.seriesId && gymHasSeries(g, f.seriesId) ? f.seriesId : null,
+                  machineId: f.machineId && g.machines.some((m) => m.id === f.machineId) ? f.machineId : null };
+              });
+            }} />)}
           </ChipRow>
         </>
       )}

@@ -8,7 +8,7 @@ import {
 } from '../data/equipment';
 import { DEFAULT_BUMPERS, DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
 import { createBrand, createSeries, listBrands, renameBrand, renameSeries, setSeriesLoad, type Brand, type Series, type SeriesLoad } from '../repo/brands';
-import { newMachine, type GymSetup, type Machine } from '../repo/prefs';
+import { gymHasBrand, gymHasSeries, newMachine, type GymSetup, type Machine } from '../repo/prefs';
 import { usePrefs } from './Prefs';
 import { newId } from '../domain/ids';
 import { CommitInput } from './CommitInput';
@@ -550,8 +550,8 @@ function Lines({ gym, kind, load, brands, reloadBrands, push }: {
   const inLine = (brandId: string | null, seriesId: string | null) => gym.machines.filter((m) =>
     kindOf(m) === kind && (kind === 'smith' || m.load === load) && m.brandId === brandId && m.seriesId === seriesId);
   const fits = (s: Series) => s.loadType === seriesLoad || (!s.loadType && kind === 'machine');
-  const hasBrand = (b: Brand) => !gym.brandIds || gym.brandIds.includes(b.id);
-  const hasSeries = (s: Series) => !gym.seriesIds || gym.seriesIds.includes(s.id);
+  const hasBrand = (b: Brand) => gymHasBrand(gym, b);
+  const hasSeries = (s: Series) => gymHasSeries(gym, s.id);
   const seriesOf = (b: Brand) => b.series.filter((s) => (fits(s) && hasSeries(s)) || inLine(b.id, s.id).length > 0);
   const allSeries = brands.flatMap((b) => b.series.map((s) => s.id));
   const word = kind === 'smith' ? 'Smith' : 'machine';
@@ -562,13 +562,11 @@ function Lines({ gym, kind, load, brands, reloadBrands, push }: {
   const open = (brandId: string | null, seriesId: string | null) => push({ k: 'line', kind, load, brandId, seriesId });
   /** Make sure the gym has this brand (and series), without turning on the brand's other series. */
   const include = (brandId: string, seriesId?: string) => {
-    let bids = gym.brandIds; let sids = gym.seriesIds;
-    if (bids && !bids.includes(brandId)) {
-      const b = brands.find((x) => x.id === brandId);
-      bids = [...bids, brandId];
-      sids = (sids ?? allSeries).filter((id) => !b?.series.some((y) => y.id === id));
-    }
-    if (seriesId && sids && !sids.includes(seriesId)) sids = [...sids, seriesId];
+    // Explicit lists ("all" no longer counts): what the gym has machines of, plus this one.
+    let bids = gym.brandIds ?? brands.filter((b) => gymHasBrand(gym, b)).map((b) => b.id);
+    let sids = gym.seriesIds ?? allSeries.filter((id) => gymHasSeries(gym, id));
+    if (!bids.includes(brandId)) bids = [...bids, brandId];
+    if (seriesId && !sids.includes(seriesId)) sids = [...sids, seriesId];
     update(gym.id, { brandIds: bids, seriesIds: sids });
   };
   const addSeries = async (b: Brand, name: string) => {
@@ -584,7 +582,7 @@ function Lines({ gym, kind, load, brands, reloadBrands, push }: {
     showAlert(`Remove ${b.name} ${s.name}?`, ms.length ? `Its ${count(b.id, s.id)} at ${gym.name} are removed too.` : `It is removed from ${gym.name}.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: () => update(gym.id, {
-        seriesIds: (gym.seriesIds ?? allSeries).filter((x) => x !== s.id),
+        seriesIds: (gym.seriesIds ?? allSeries.filter((id) => gymHasSeries(gym, id))).filter((x) => x !== s.id),
         machines: gym.machines.filter((m) => !ms.includes(m)),
       }) },
     ]);
@@ -594,7 +592,7 @@ function Lines({ gym, kind, load, brands, reloadBrands, push }: {
     showAlert(`Remove ${b.name}?`, ms.length ? `${b.name} and its ${plural(ms.length, 'machine')} are removed from ${gym.name}.` : `${b.name} is removed from ${gym.name}.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: () => update(gym.id, {
-        brandIds: (gym.brandIds ?? brands.map((x) => x.id)).filter((x) => x !== b.id),
+        brandIds: (gym.brandIds ?? brands.filter((x) => gymHasBrand(gym, x)).map((x) => x.id)).filter((x) => x !== b.id),
         machines: gym.machines.filter((m) => m.brandId !== b.id),
       }) },
     ]);
@@ -682,7 +680,7 @@ function MachinePage({ gym, id, brands, push, back }: { gym: GymSetup; id: strin
   const attEq: Equipment = smith ? 'smith' : cable ? 'cable' : 'machine';
   const u = m.unit === 'lbs' ? 'lb' : 'kg';
   const brand = brands.find((b) => b.id === m.brandId);
-  const gymBrands = brands.filter((b) => !gym.brandIds || gym.brandIds.includes(b.id) || b.id === m.brandId);
+  const gymBrands = brands.filter((b) => gymHasBrand(gym, b) || b.id === m.brandId);
   return (
     <>
       <Group>
@@ -728,7 +726,7 @@ function MachinePage({ gym, id, brands, push, back }: { gym: GymSetup; id: strin
       </ChipRow>
       {!cable && brand && brand.series.length > 0 && (
         <ChipRow wrap>
-          {brand.series.filter((x) => x.id === m.seriesId || ((!gym.seriesIds || gym.seriesIds.includes(x.id)) && (smith ? x.loadType === 'smith' || !x.loadType : x.loadType !== 'smith'))).map((x) => (
+          {brand.series.filter((x) => x.id === m.seriesId || (gymHasSeries(gym, x.id) && (smith ? x.loadType === 'smith' || !x.loadType : x.loadType !== 'smith'))).map((x) => (
             <Chip key={x.id} label={x.name} active={x.id === m.seriesId} onPress={() => put({ seriesId: x.id === m.seriesId ? null : x.id })} />
           ))}
         </ChipRow>

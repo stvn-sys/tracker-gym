@@ -70,6 +70,16 @@ export const newMachine = (name: string, from?: Partial<Machine>): Machine => ({
 
 export const isSmith = (m: Machine) => m.kind === 'smith';
 
+/**
+ * Does this gym have the series? Only when it has a machine of it, or you added the
+ * series to this gym yourself (an explicit list; "all series" no longer counts).
+ */
+export const gymHasSeries = (g: GymSetup, seriesId: string) =>
+  g.machines.some((m) => m.seriesId === seriesId) || !!g.seriesIds?.includes(seriesId);
+/** Does this gym have the brand: a machine of it, one of its series, or you added it here. */
+export const gymHasBrand = (g: GymSetup, b: { id: string; series: { id: string }[] }) =>
+  g.machines.some((m) => m.brandId === b.id) || !!g.brandIds?.includes(b.id) || !!g.cableBrandIds?.includes(b.id) || b.series.some((s) => gymHasSeries(g, s.id));
+
 /** Empty-bar weight of a bar / smith exercise at a gym: the smith machine's own base weight, else the bar's. */
 export function barBaseKg(ex: { equipment: Equipment; barType?: string | null; machineId?: string | null }, g: GymSetup): number {
   if (ex.equipment === 'smith' && ex.machineId) {
@@ -128,6 +138,8 @@ export interface Prefs {
   muscleEdits: MuscleEdits;
   /** Duplicate series were merged once. */
   seriesMerged: boolean;
+  /** Gyms' brand/series lists were trimmed once to what they have machines of. */
+  ownLinesV1: boolean;
   /** Your own equipment types and with which gyms their exercises are shared. */
   customEquipment: CustomEquipment[];
   // Gyms, each with its own equipment, bars, brands, attachments and plates
@@ -171,6 +183,7 @@ export const DEFAULT_PREFS: Prefs = {
   muscleGroups: null,
   muscleEdits: NO_MUSCLE_EDITS,
   seriesMerged: false,
+  ownLinesV1: false,
   customEquipment: [],
   gymList: [],
   currentGymId: null,
@@ -231,6 +244,16 @@ export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
     }),
   }));
   p.eqV2 = true;
+  // Once: a gym's brands/series are only the ones it has machines of (older versions
+  // turned "all series" into a full list, so every gym showed every series).
+  if (!p.ownLinesV1) {
+    p.gymList = p.gymList.map((g) => ({
+      ...g,
+      seriesIds: [...new Set(g.machines.map((m) => m.seriesId).filter((x): x is string => !!x))],
+      brandIds: [...new Set(g.machines.map((m) => m.brandId).filter((x): x is string => !!x))],
+    }));
+    p.ownLinesV1 = true;
+  }
   // Reminders were removed from Kinetic: make sure none stay scheduled.
   p.remindWorkout = { ...p.remindWorkout, on: false };
   // The muscle group list changed: custom groups go back to the new standard list once.
