@@ -2,7 +2,7 @@
 
 ## Open (next version)
 
-- Exercise editor (cable): move Pulleys directly under Station (Equipment > Station > Pulleys > Laterality > Attachment).
+- Exercise editor (cable): remove the Pulleys section. The pulley count comes from the chosen station (set in gym › Cables); picking a station copies it onto the exercise.
 
 ## Done in Kinetic 2.11.0
 
