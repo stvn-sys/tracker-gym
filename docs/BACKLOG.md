@@ -2,6 +2,7 @@
 
 ## Open (next version)
 
+- Remove RIR completely (set targets, logging, display and settings).
 ## Done in Kinetic 2.12.0
 
 - Remove routines (the group level): workouts stand on their own in one list on the Workout tab. Create / edit / duplicate / delete / reorder a workout directly; existing routine groups are flattened (their workouts kept, group name dropped or used as prefix only if names clash). "Next workout" and cycle/fixed scheduling move to per-workout weekdays only. Import/export codes keep working (an imported routine adds its workouts to the list).
