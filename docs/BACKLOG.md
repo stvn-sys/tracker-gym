@@ -5,6 +5,7 @@
 - Remove RIR completely (set targets, logging, display and settings).
 - Workout screen: remove the "Set 1 of 2" text.
 - Weight stack display: start collapsed (show only the current/selected pin area) with a tap to expand to the full stack.
+- Workout screen: tapping an exercise card in the top strip (e.g. a superset member A1/A2/A3) jumps to that exercise.
 
 ## Done in Kinetic 2.12.0
 
