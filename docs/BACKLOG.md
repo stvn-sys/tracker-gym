@@ -11,6 +11,7 @@
 - Resume workout: open at the exercise you were on (or the first exercise with unfinished sets), not the first exercise.
 - Plate-loaded machines: setting per machine for loading on 1 horn or 2 (both sides). With 1 horn the plate calculator shows plates for that single side and the total is not doubled (e.g. Magnum leg extension has one loading pin).
 - Edit exercise: "Duplicate" option that creates a copy of the exercise (same settings, name + " (copy)") and opens it for editing.
+- Workout screen top strip: long-press an exercise card and drag left/right to reorder (supersets move together; within a superset the member moves inside its group).
 
 ## Done in Kinetic 2.12.0
 
