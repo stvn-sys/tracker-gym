@@ -7,6 +7,7 @@
 - Weight stack display: start collapsed (show only the current/selected pin area) with a tap to expand to the full stack.
 - Workout screen: tapping an exercise card in the top strip (e.g. a superset member A1/A2/A3) jumps to that exercise.
 - Workout screen: Android back button while the number pad is open closes the pad first instead of leaving the workout.
+- Reorder exercises sheet: also reorder exercises inside a superset (up/down arrows per member within the group), in both the workout screen and the workout editor.
 
 ## Done in Kinetic 2.12.0
 
