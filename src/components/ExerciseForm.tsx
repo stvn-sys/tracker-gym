@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from './Txt';
 import { showAlert } from './Dialog';
 import { useSQLiteContext } from 'expo-sqlite';
+import { Stack } from 'expo-router';
 import { useProfile } from './ProfileContext';
 import { Button, Card, Chip, ChipRow, inputStyle, SectionTitle, styles } from './ui';
 import {
@@ -196,8 +197,20 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
     inputUnit: m.unit === unit ? null : m.unit, addonPlatesKg: [...m.miniPlatesKg],
   }));
 
+  const duplicate = async () => {
+    const copy = await createExercise(db, { ...form, name: `${form.name.trim()} (copy)` });
+    onDuplicated?.(copy);
+  };
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: 48 }]} keyboardShouldPersistTaps="handled">
+      {!isNew && onDuplicated && (
+        <Stack.Screen options={{ headerRight: () => (
+          <Pressable onPress={duplicate} hitSlop={8} accessibilityLabel="Duplicate exercise">
+            <Text style={{ color: colors.text, fontWeight: '700', textTransform: 'uppercase', fontSize: 14 }}>Duplicate</Text>
+          </Pressable>
+        ) }} />
+      )}
 
       <TextInput value={form.name} onChangeText={(v) => set('name', v)} placeholder="Exercise name"
         placeholderTextColor={colors.textDim} style={[inputStyle, { fontSize: 18, fontWeight: '700' }]} />
@@ -430,10 +443,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
         <Button label={isNew ? 'Create exercise' : 'Save'} onPress={save} />
         {!isNew && onViewProgress && <Button label="View progress" variant="ghost" onPress={onViewProgress} />}
         {!isNew && onDuplicated && (
-          <Button label="Duplicate" variant="ghost" onPress={async () => {
-            const copy = await createExercise(db, { ...form, name: `${form.name.trim()} (copy)` });
-            onDuplicated(copy);
-          }} />
+          <Button label="Duplicate" variant="ghost" onPress={duplicate} />
         )}
         {!isNew && <Button label="Delete exercise" variant="danger" onPress={remove} />}
       </View>

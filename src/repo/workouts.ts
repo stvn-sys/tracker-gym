@@ -10,6 +10,9 @@ export interface WorkoutSet {
   position: number;
   weightKg: number | null;
   reps: number | null;
+  /** Right side of a unilateral set (weightKg/reps are the left side). */
+  weightKgR: number | null;
+  repsR: number | null;
   rir: number | null;
   isWarmup: boolean;
   completedAt: number | null;
@@ -48,12 +51,12 @@ export interface WorkoutDetail extends Workout {
 
 interface SetRow {
   id: string; workout_exercise_id: string; position: number; weight_kg: number | null;
-  reps: number | null; rir: number | null; is_warmup: number; completed_at: number | null;
+  reps: number | null; weight_kg_r?: number | null; reps_r?: number | null; rir: number | null; is_warmup: number; completed_at: number | null;
   target_min?: number | null; target_max?: number | null; target_rir?: number | null;
 }
 const mapSet = (r: SetRow): WorkoutSet => ({
   id: r.id, workoutExerciseId: r.workout_exercise_id, position: r.position, weightKg: r.weight_kg,
-  reps: r.reps, rir: r.rir, isWarmup: !!r.is_warmup, completedAt: r.completed_at,
+  reps: r.reps, weightKgR: r.weight_kg_r ?? null, repsR: r.reps_r ?? null, rir: r.rir, isWarmup: !!r.is_warmup, completedAt: r.completed_at,
   targetMin: r.target_min ?? null, targetMax: r.target_max ?? null, targetRir: r.target_rir ?? null,
 });
 
@@ -85,11 +88,11 @@ export async function lastSessionSets(db: SQLiteDatabase, exerciseId: string, ex
   return rows.map(mapSet);
 }
 
-async function insertSet(db: SQLiteDatabase, weId: string, position: number, weightKg: number | null, reps: number | null, isWarmup = false, target?: SetTarget | null) {
+async function insertSet(db: SQLiteDatabase, weId: string, position: number, weightKg: number | null, reps: number | null, isWarmup = false, target?: SetTarget | null, right?: { kg: number | null; reps: number | null }) {
   const id = newId();
   await db.runAsync(
-    'INSERT INTO sets (id, workout_exercise_id, position, weight_kg, reps, is_warmup, target_min, target_max, target_rir, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    id, weId, position, weightKg, reps, isWarmup ? 1 : 0, target?.min ?? null, target?.max ?? null, target?.rir ?? null, now(),
+    'INSERT INTO sets (id, workout_exercise_id, position, weight_kg, reps, weight_kg_r, reps_r, is_warmup, target_min, target_max, target_rir, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    id, weId, position, weightKg, reps, right?.kg ?? null, right?.reps ?? null, isWarmup ? 1 : 0, target?.min ?? null, target?.max ?? null, target?.rir ?? null, now(),
   );
   return id;
 }
@@ -103,9 +106,13 @@ const targetFor = (t: ExerciseTargets | null | undefined, i: number): SetTarget 
 async function prefillSets(db: SQLiteDatabase, weId: string, exerciseId: string, targetSets: number, targetReps: number | null, usePrevious = true, gym: string | null = null, targets?: ExerciseTargets | null) {
   const prev = usePrevious ? await lastSessionSets(db, exerciseId, undefined, gym) : [];
   const count = Math.max(targetSets, 1);
+  const lat = await db.getFirstAsync<{ laterality: string | null }>('SELECT laterality FROM exercises WHERE id = ?', exerciseId);
+  const uni = lat?.laterality === 'unilateral';
   for (let i = 0; i < count; i++) {
     const p = prev[i] ?? prev[prev.length - 1];
-    await insertSet(db, weId, i, p?.weightKg ?? null, p?.reps ?? targetReps, false, targetFor(targets, i));
+    await insertSet(db, weId, i, p?.weightKg ?? null, p?.reps ?? targetReps, false, targetFor(targets, i),
+      p && (p.weightKgR != null || p.repsR != null) ? { kg: p.weightKgR, reps: p.repsR }
+        : uni ? { kg: p?.weightKg ?? null, reps: p?.reps ?? targetReps } : undefined);
   }
 }
 
@@ -195,11 +202,13 @@ export async function getWorkout(db: SQLiteDatabase, id: string): Promise<Workou
   return { ...mapWorkout(w), exercises };
 }
 
-export async function updateSet(db: SQLiteDatabase, setId: string, patch: Partial<Pick<WorkoutSet, 'weightKg' | 'reps' | 'rir' | 'completedAt'>>) {
+export async function updateSet(db: SQLiteDatabase, setId: string, patch: Partial<Pick<WorkoutSet, 'weightKg' | 'reps' | 'weightKgR' | 'repsR' | 'rir' | 'completedAt'>>) {
   const cols: string[] = [];
   const vals: (number | null)[] = [];
   if ('weightKg' in patch) { cols.push('weight_kg = ?'); vals.push(patch.weightKg ?? null); }
   if ('reps' in patch) { cols.push('reps = ?'); vals.push(patch.reps ?? null); }
+  if ('weightKgR' in patch) { cols.push('weight_kg_r = ?'); vals.push(patch.weightKgR ?? null); }
+  if ('repsR' in patch) { cols.push('reps_r = ?'); vals.push(patch.repsR ?? null); }
   if ('rir' in patch) { cols.push('rir = ?'); vals.push(patch.rir ?? null); }
   if ('completedAt' in patch) { cols.push('completed_at = ?'); vals.push(patch.completedAt ?? null); }
   if (!cols.length) return;
@@ -214,7 +223,7 @@ export async function duplicateWorkoutExercise(db: SQLiteDatabase, workoutId: st
     await db.runAsync('UPDATE workout_exercises SET position = position + 1, updated_at = ? WHERE workout_id = ? AND position > ? AND deleted_at IS NULL', now(), workoutId, we.position);
     await db.runAsync('INSERT INTO workout_exercises (id, workout_id, exercise_id, position, updated_at) VALUES (?, ?, ?, ?, ?)', weId, workoutId, we.exercise.id, we.position + 1, now());
     for (const st of we.sets) {
-      await insertSet(db, weId, st.position, st.weightKg, st.reps, st.isWarmup, { min: st.targetMin, max: st.targetMax, rir: st.targetRir });
+      await insertSet(db, weId, st.position, st.weightKg, st.reps, st.isWarmup, { min: st.targetMin, max: st.targetMax, rir: st.targetRir }, { kg: st.weightKgR, reps: st.repsR });
     }
   });
   return weId;
@@ -226,7 +235,8 @@ export async function addSet(db: SQLiteDatabase, weId: string) {
     weId,
   );
   await insertSet(db, weId, (last?.position ?? -1) + 1, last?.weight_kg ?? null, last?.reps ?? null, false,
-    last ? { min: last.target_min ?? null, max: last.target_max ?? null, rir: last.target_rir ?? null } : null);
+    last ? { min: last.target_min ?? null, max: last.target_max ?? null, rir: last.target_rir ?? null } : null,
+    last ? { kg: last.weight_kg_r ?? null, reps: last.reps_r ?? null } : undefined);
 }
 
 export async function deleteSet(db: SQLiteDatabase, setId: string) {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { RIR_FAIL, autoSuggest, bestE1rm, epley, formatDuration, formatTarget, volumeKg, warmupRamp, warmupSets, weekDays, weekNumber, weekStartOf } from './workout.ts';
+import { autoSuggest, bestE1rm, epley, formatDuration, formatTarget, volumeKg, warmupRamp, warmupSets, weekDays, weekNumber, weekStartOf } from './workout.ts';
 
 const done = (weightKg: number, reps: number, isWarmup = false) => ({ weightKg, reps, isWarmup, completedAt: 1 });
 
@@ -37,9 +37,9 @@ test('formatWorkoutDuration rounds up to minutes', async () => {
 
 
 test('formatTarget', () => {
-  assert.equal(formatTarget({ min: 4, max: 6, rir: 1 }), '4–6 · 1 RIR');
-  assert.equal(formatTarget({ min: 8, max: 8, rir: RIR_FAIL }), '8 · F');
-  assert.equal(formatTarget({ min: null, max: null, rir: 2 }), '2 RIR');
+  assert.equal(formatTarget({ min: 4, max: 6, rir: 1 }), '4–6');
+  assert.equal(formatTarget({ min: 8, max: 8 }), '8');
+  assert.equal(formatTarget({ min: null, max: null, rir: 2 }), '');
   assert.equal(formatTarget(null), '');
 });
 
@@ -52,12 +52,11 @@ test('warmupRamp counts and weights', () => {
 });
 
 test('autoSuggest progression', () => {
-  const t = { min: 4, max: 6, rir: 1 };
-  assert.deepEqual(autoSuggest({ weightKg: 100, reps: 6, rir: 1 }, t, 2.5), { weightKg: 102.5, reps: 4 });
-  assert.deepEqual(autoSuggest({ weightKg: 100, reps: 6, rir: 0 }, t, 2.5), { weightKg: 100, reps: 6 });
-  assert.deepEqual(autoSuggest({ weightKg: 100, reps: 5, rir: null }, t, 2.5), { weightKg: 100, reps: 6 });
+  const t = { min: 4, max: 6 };
+  assert.deepEqual(autoSuggest({ weightKg: 100, reps: 6 }, t, 2.5), { weightKg: 102.5, reps: 4 });
+  assert.deepEqual(autoSuggest({ weightKg: 100, reps: 5 }, t, 2.5), { weightKg: 100, reps: 6 });
   assert.deepEqual(autoSuggest({ weightKg: 100, reps: 3 }, t, 2.5), { weightKg: 100, reps: 4 });
-  assert.deepEqual(autoSuggest({ weightKg: null, reps: 10 }, { min: 8, max: 10, rir: null }, 2.5), { weightKg: null, reps: 11 });
+  assert.deepEqual(autoSuggest({ weightKg: null, reps: 10 }, { min: 8, max: 10 }, 2.5), { weightKg: null, reps: 11 });
   assert.equal(autoSuggest(undefined, t, 2.5), null);
 });
 
@@ -71,4 +70,10 @@ test('week helpers', () => {
   assert.equal(new Date(days[6]).getDate(), 13);
   assert.equal(weekNumber(new Date(2026, 10, 30).getTime(), wed, 1), 2);
   assert.equal(weekNumber(null, wed, 1), null);
+});
+
+test('unilateral sets count both sides', () => {
+  const s = { weightKg: 20, reps: 10, weightKgR: 22, repsR: 8, isWarmup: false, completedAt: 1 };
+  assert.equal(volumeKg([s]), 20 * 10 + 22 * 8);
+  assert.equal(Math.round(bestE1rm([s])), Math.round(Math.max(20 * (1 + 10 / 30), 22 * (1 + 8 / 30))));
 });

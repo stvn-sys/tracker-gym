@@ -352,4 +352,9 @@ export const MIGRATIONS: string[] = [
   UPDATE routine_groups SET is_active = 1, name = 'Workouts', schedule = 'fixed' WHERE id IN (SELECT id FROM keep_group);
   DROP TABLE keep_group;
   `,
+  // 22: unilateral sets log each side: weight_kg/reps = left, these = right.
+  `
+  ALTER TABLE sets ADD COLUMN weight_kg_r REAL;
+  ALTER TABLE sets ADD COLUMN reps_r INTEGER;
+  `,
 ];

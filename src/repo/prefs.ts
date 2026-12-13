@@ -40,6 +40,8 @@ export interface Machine {
   assisted?: boolean;
   /** Cable station: number of pulleys (1–4). */
   pulleys?: number;
+  /** Plate-loaded: number of horns plates go on (default 2, one per side). */
+  horns?: 1 | 2;
   unit: 'kg' | 'lbs';
   /** Pin-loaded: every weight on the stack, in kg, light to heavy. */
   stackKg: number[];

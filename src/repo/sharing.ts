@@ -5,7 +5,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { detailLines, loadMode, type Equipment } from '../data/equipment';
 import type { Muscle } from '../data/muscles';
-import { formatWorkoutDuration } from '../domain/workout';
+import { formatWorkoutDuration, sidesOf } from '../domain/workout';
 import { formatWeight } from '../domain/units';
 import { createBrand, createSeries, listBrands } from './brands';
 import { createExercise, getExercise, type ExerciseInput } from './exercises';
@@ -40,9 +40,13 @@ export async function workoutSummary(db: SQLiteDatabase, w: WorkoutDetail, unit:
     lines.push(...detailLines(e.exercise, brands, machines).map((l) => `${l.label}: ${l.value}`));
     done.forEach((s, i) => {
       sets++;
-      if (mode === 'weight' && s.weightKg && s.reps) volume += s.weightKg * s.reps;
-      const wt = mode === 'none' || s.weightKg == null ? '' : `${mode === 'assisted' ? '-' : mode === 'added' ? '+' : ''}${formatWeight(s.weightKg, unit)} x `;
-      lines.push(`  ${i + 1}) ${wt}${s.reps ?? '-'}${s.rir != null ? ` @RIR ${s.rir === 5 ? '5+' : s.rir}` : ''}`);
+      const sides = sidesOf(s);
+      const part = (kg: number | null, reps: number | null) => {
+        if (mode === 'weight' && kg && reps) volume += kg * reps;
+        const wt = mode === 'none' || kg == null ? '' : `${mode === 'assisted' ? '-' : mode === 'added' ? '+' : ''}${formatWeight(kg, unit)} x `;
+        return `${wt}${reps ?? '-'}`;
+      };
+      lines.push(`  ${i + 1}) ${sides.length > 1 ? `L ${part(sides[0].weightKg, sides[0].reps)} / R ${part(sides[1].weightKg, sides[1].reps)}` : part(s.weightKg, s.reps)}`);
     });
   }
   lines.push('', `${sets} sets${volume ? ` · ${formatWeight(volume, unit)} total volume` : ''}`, 'Logged with Kinetic');

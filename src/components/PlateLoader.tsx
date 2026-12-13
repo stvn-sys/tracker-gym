@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from './Txt';
 import { platesFromStock } from '../domain/plates';
-import { barBaseKg } from '../repo/prefs';
+import { barBaseKg, type Machine } from '../repo/prefs';
 import type { Exercise } from '../repo/exercises';
 import { colors } from '../theme/colors';
 import { mixHex } from '../domain/volume';
@@ -15,6 +15,13 @@ const PLATE_COLOR: Record<number, string> = { 25: '#E5484D', 20: '#3B82F6', 15: 
 const plateColor = (kg: number) => (colors.retro ? mixHex(colors.text, colors.bg, Math.max(0, 0.6 - kg / 45)) : PLATE_COLOR[kg] ?? '#6B7280');
 const plateH = (kg: number) => Math.max(26, Math.min(96, 30 + kg * 2.7));
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Plates go on one place only: a unilateral exercise, or a plate-loaded machine with one horn. */
+export function oneSided(e: Exercise, machines: Machine[]): boolean {
+  if (e.laterality === 'unilateral') return true;
+  const m = e.equipment === 'machine' && e.machineId ? machines.find((x) => x.id === e.machineId) : undefined;
+  return m?.load === 'plate' && m.horns === 1;
+}
 
 /** Does this exercise get the plate loader (bars, smith, plate-loaded machines)? */
 export const usesPlates = (e: Exercise) =>
@@ -33,13 +40,14 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }:
   const prefs = useGyms().forName(gymName);
   const isBar = exercise.equipment === 'barbell' || exercise.equipment === 'smith';
   const unilateral = exercise.laterality === 'unilateral';
+  const single = oneSided(exercise, prefs.machines);
   const barKg = isBar && !unilateral ? barBaseKg(exercise, prefs) : 0;
   // Base weight = bar + additional weight (vest, chains, belt…), plates go on top.
   const [extra, setExtra] = useState(0);
   const [bumpers, setBumpers] = useState(false);
   const base = r2(barKg + extra);
-  const sides = unilateral ? 1 : 2;
-  const mult = unilateral ? 2 : 1;
+  const sides = single ? 1 : 2;
+  const mult = single ? 2 : 1;
   const bumperKg = new Set(prefs.bumperInventory.filter((p) => p.pairs > 0).map((p) => p.kg));
   // With bumpers on: bumpers first, normal plates only for the small sizes bumpers don't come in.
   const stock = bumpers
@@ -79,7 +87,7 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }:
         <View style={{ flex: 1, height: 12, marginLeft: 2, borderTopRightRadius: colors.retro ? 0 : 4, borderBottomRightRadius: colors.retro ? 0 : 4, backgroundColor: '#9CA3AF' }} />
       </View>
       <Text style={[styles.dim, { fontSize: 12 }]}>
-        {isBar && !unilateral ? `Bar ${barKg} kg + ` : ''}{extra ? `${extra} kg extra + ` : ''}{sides === 2 ? '2 × ' : ''}{r2(perSide.reduce((a, b) => a + b, 0))} kg{sides === 2 ? ' per side' : ' on this side'}
+        {isBar && !unilateral ? `Bar ${barKg} kg + ` : ''}{extra ? `${extra} kg extra + ` : ''}{sides === 2 ? '2 × ' : ''}{r2(perSide.reduce((a, b) => a + b, 0))} kg{sides === 2 ? ' per side' : unilateral ? ' on this side' : ' on the horn'}
       </Text>
       {weightKg != null && !fit.exact && (
         <Text style={{ color: colors.danger, fontSize: 12 }}>

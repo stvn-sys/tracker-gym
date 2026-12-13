@@ -4,12 +4,11 @@ import { Text } from '../../components/Txt';
 import { showAlert } from '../../components/Dialog';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { rirColor } from '../../components/NumPad';
 import { useProfile } from '../../components/ProfileContext';
 import { Button, Card, styles } from '../../components/ui';
 import { formatWeight } from '../../domain/units';
 import { loadMode, type LoadMode } from '../../data/equipment';
-import { bestE1rm, formatWorkoutDuration } from '../../domain/workout';
+import { bestE1rm, formatWorkoutDuration, sidesOf } from '../../domain/workout';
 import { discardWorkout, getWorkout, type WorkoutDetail } from '../../repo/workouts';
 import { routineFromWorkout } from '../../repo/routines';
 import { supersetLetters, workoutSummary } from '../../repo/sharing';
@@ -80,10 +79,9 @@ export default function WorkoutDetailScreen() {
             {e.sets.map((s) => (
               <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Text style={{ width: 22, color: s.isWarmup ? '#F5B400' : colors.textDim, fontWeight: '700' }}>{s.isWarmup ? 'W' : ++n}</Text>
-                <Text style={styles.text}>{setLabel(s.weightKg, s.reps, loadMode(e.exercise), unit)}</Text>
-                {s.rir != null && (
-                  <Text style={{ color: rirColor(s.rir), fontSize: 12, fontWeight: '700' }}>RIR {s.rir === 5 ? '5+' : s.rir}</Text>
-                )}
+                <Text style={styles.text}>{sidesOf(s).length > 1
+                  ? `L ${setLabel(s.weightKg, s.reps, loadMode(e.exercise), unit)}  ·  R ${setLabel(s.weightKgR, s.repsR, loadMode(e.exercise), unit)}`
+                  : setLabel(s.weightKg, s.reps, loadMode(e.exercise), unit)}</Text>
               </View>
             ))}
           </Card>

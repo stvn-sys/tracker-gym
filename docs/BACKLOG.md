@@ -2,6 +2,8 @@
 
 ## Open (next version)
 
+## Done in Kinetic 2.13.0
+
 - Remove RIR completely (set targets, logging, display and settings).
 - Workout screen: remove the "Set 1 of 2" text.
 - Weight stack display: start collapsed (show only the current/selected pin area) with a tap to expand to the full stack.

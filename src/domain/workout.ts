@@ -3,8 +3,16 @@
 export interface SetLike {
   weightKg: number | null;
   reps: number | null;
+  /** Right side of a unilateral set. */
+  weightKgR?: number | null;
+  repsR?: number | null;
   isWarmup: boolean;
   completedAt: number | null;
+}
+
+/** Both sides of a set as separate (weight, reps) pairs; one pair for a normal set. */
+export function sidesOf(s: Pick<SetLike, 'weightKg' | 'reps' | 'weightKgR' | 'repsR'>): { weightKg: number | null; reps: number | null }[] {
+  return s.repsR != null || s.weightKgR != null ? [{ weightKg: s.weightKg, reps: s.reps }, { weightKg: s.weightKgR ?? null, reps: s.repsR ?? null }] : [{ weightKg: s.weightKg, reps: s.reps }];
 }
 
 /** Epley estimated 1RM: weight × (1 + reps / 30). A single is its own 1RM. */
@@ -16,18 +24,20 @@ export function epley(weightKg: number, reps: number): number {
 
 /** Total volume (kg × reps) of completed working sets. */
 export function volumeKg(sets: SetLike[]): number {
-  return sets.reduce(
-    (sum, s) => (s.completedAt && !s.isWarmup && s.weightKg && s.reps ? sum + s.weightKg * s.reps : sum),
-    0,
-  );
+  let sum = 0;
+  for (const s of sets) {
+    if (!s.completedAt || s.isWarmup) continue;
+    for (const x of sidesOf(s)) if (x.weightKg && x.reps) sum += x.weightKg * x.reps;
+  }
+  return sum;
 }
 
 /** Best e1RM among completed working sets (sets above 12 reps are ignored as too inaccurate). */
 export function bestE1rm(sets: SetLike[], maxReps = 12): number {
   let best = 0;
   for (const s of sets) {
-    if (!s.completedAt || s.isWarmup || !s.weightKg || !s.reps || s.reps > maxReps) continue;
-    best = Math.max(best, epley(s.weightKg, s.reps));
+    if (!s.completedAt || s.isWarmup) continue;
+    for (const x of sidesOf(s)) if (x.weightKg && x.reps && x.reps <= maxReps) best = Math.max(best, epley(x.weightKg, x.reps));
   }
   return best;
 }
@@ -70,14 +80,13 @@ export function formatWorkoutDuration(ms: number): string {
 /** RIR target meaning "to failure" (shown as F). */
 export const RIR_FAIL = -1;
 
-export interface SetTarget { min: number | null; max: number | null; rir: number | null }
+/** Rep range target of a set (rir is old data and no longer used). */
+export interface SetTarget { min: number | null; max: number | null; rir?: number | null }
 
-/** "4–6 · 1 RIR", "8 · F", "2 RIR"; empty when there's no target. */
+/** "4–6", "8"; empty when there's no target. */
 export function formatTarget(t: SetTarget | null | undefined): string {
   if (!t) return '';
-  const reps = t.min != null ? (t.max != null && t.max > t.min ? `${t.min}–${t.max}` : `${t.min}`) : '';
-  const rir = t.rir == null ? '' : t.rir === RIR_FAIL ? 'F' : `${t.rir} RIR`;
-  return [reps, rir].filter(Boolean).join(' · ');
+  return t.min != null ? (t.max != null && t.max > t.min ? `${t.min}–${t.max}` : `${t.min}`) : '';
 }
 
 /**
@@ -94,22 +103,20 @@ export function warmupRamp(workingKg: number, incrementKg: number, n: number): {
 
 /**
  * "Auto" suggestion for a set from the same set last session and its target:
- * beat the top of the rep range (with at least the target RIR left) → add one increment and go back
+ * reach the top of the rep range → add one increment and go back
  * to the bottom of the range; below the range → same weight, aim for the bottom; else same weight, one more rep.
  */
 export function autoSuggest(
-  prev: { weightKg: number | null; reps: number | null; rir?: number | null } | undefined,
+  prev: { weightKg: number | null; reps: number | null } | undefined,
   target: SetTarget | null | undefined,
   incrementKg: number,
 ): { weightKg: number | null; reps: number } | null {
   if (!prev || prev.reps == null) return null;
   const min = target?.min ?? prev.reps;
   const max = target?.max != null && target.max >= min ? target.max : min;
-  const tRir = target?.rir == null ? null : Math.max(0, target.rir);
-  const effortOk = prev.rir == null || tRir == null || prev.rir >= tRir;
   const step = incrementKg > 0 ? incrementKg : 2.5;
-  if (prev.weightKg == null) return { weightKg: null, reps: prev.reps >= max && effortOk ? prev.reps + 1 : Math.max(prev.reps, min) };
-  if (prev.reps >= max && effortOk) return { weightKg: Math.round((prev.weightKg + step) * 100) / 100, reps: min };
+  if (prev.weightKg == null) return { weightKg: null, reps: prev.reps >= max ? prev.reps + 1 : Math.max(prev.reps, min) };
+  if (prev.reps >= max) return { weightKg: Math.round((prev.weightKg + step) * 100) / 100, reps: min };
   if (prev.reps < min) return { weightKg: prev.weightKg, reps: min };
   return { weightKg: prev.weightKg, reps: Math.min(prev.reps + 1, max) };
 }

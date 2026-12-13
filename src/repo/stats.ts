@@ -39,8 +39,14 @@ export async function e1rmHistory(db: SQLiteDatabase, exerciseId: string, bodywe
      JOIN workouts w ON w.id = we.workout_id
      WHERE we.exercise_id = ? AND s.deleted_at IS NULL AND we.deleted_at IS NULL AND w.deleted_at IS NULL
        AND s.completed_at IS NOT NULL AND s.is_warmup = 0 AND s.reps > 0
-     ORDER BY w.started_at`,
-    exerciseId,
+     UNION ALL
+     SELECT s.weight_kg_r, s.reps_r, w.started_at, w.id AS workout_id FROM sets s
+     JOIN workout_exercises we ON we.id = s.workout_exercise_id
+     JOIN workouts w ON w.id = we.workout_id
+     WHERE we.exercise_id = ? AND s.deleted_at IS NULL AND we.deleted_at IS NULL AND w.deleted_at IS NULL
+       AND s.completed_at IS NOT NULL AND s.is_warmup = 0 AND s.reps_r > 0
+     ORDER BY started_at`,
+    exerciseId, exerciseId,
   );
   const byWorkout = new Map<string, { t: number; e1rm: number }>();
   for (const r of rows) {
@@ -75,8 +81,14 @@ export async function exerciseSessions(db: SQLiteDatabase, exerciseId: string, b
      JOIN workouts w ON w.id = we.workout_id
      WHERE we.exercise_id = ? AND s.deleted_at IS NULL AND we.deleted_at IS NULL AND w.deleted_at IS NULL
        AND w.ended_at IS NOT NULL AND s.completed_at IS NOT NULL AND s.is_warmup = 0 AND s.reps > 0
-     ORDER BY w.started_at`,
-    exerciseId,
+     UNION ALL
+     SELECT s.weight_kg_r, s.reps_r, w.started_at, w.id AS workout_id FROM sets s
+     JOIN workout_exercises we ON we.id = s.workout_exercise_id
+     JOIN workouts w ON w.id = we.workout_id
+     WHERE we.exercise_id = ? AND s.deleted_at IS NULL AND we.deleted_at IS NULL AND w.deleted_at IS NULL
+       AND w.ended_at IS NOT NULL AND s.completed_at IS NOT NULL AND s.is_warmup = 0 AND s.reps_r > 0
+     ORDER BY started_at`,
+    exerciseId, exerciseId,
   );
   return groupSessions(rows, (w, r) => setE1rm(w, r, bodyweightKg ?? 0, kind));
 }
@@ -106,7 +118,13 @@ export async function allE1rmSeries(db: SQLiteDatabase): Promise<Map<string, num
      JOIN workouts w ON w.id = we.workout_id
      WHERE s.deleted_at IS NULL AND we.deleted_at IS NULL AND w.deleted_at IS NULL AND w.ended_at IS NOT NULL
        AND s.completed_at IS NOT NULL AND s.is_warmup = 0 AND s.reps > 0 AND s.weight_kg > 0
-     ORDER BY w.started_at`,
+     UNION ALL
+     SELECT s.weight_kg_r, s.reps_r, w.started_at, w.id AS workout_id, we.exercise_id FROM sets s
+     JOIN workout_exercises we ON we.id = s.workout_exercise_id
+     JOIN workouts w ON w.id = we.workout_id
+     WHERE s.deleted_at IS NULL AND we.deleted_at IS NULL AND w.deleted_at IS NULL AND w.ended_at IS NOT NULL
+       AND s.completed_at IS NOT NULL AND s.is_warmup = 0 AND s.reps_r > 0 AND s.weight_kg_r > 0
+     ORDER BY started_at`,
   );
   const perExercise = new Map<string, typeof rows>();
   for (const r of rows) perExercise.set(r.exercise_id, [...(perExercise.get(r.exercise_id) ?? []), r]);

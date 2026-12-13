@@ -712,6 +712,12 @@ function MachinePage({ gym, id, brands, push, back }: { gym: GymSetup; id: strin
         <>
           <Text style={styles.section}>Type</Text>
           <Segmented options={[{ label: 'Weight stack', value: 'pin' }, { label: 'Plate', value: 'plate' }]} value={m.load} onChange={(load) => put({ load })} />
+          {m.load === 'plate' && (
+            <>
+              <Text style={styles.section}>Plate horns</Text>
+              <Segmented options={[{ label: '1 horn', value: '1' }, { label: '2 horns (both sides)', value: '2' }]} value={String(m.horns ?? 2)} onChange={(h) => put({ horns: h === '1' ? 1 : 2 })} />
+            </>
+          )}
           <Group>
             <ToggleRow label="Assisted" sub="The weight helps you (e.g. assisted dip, Nordic): logged as −kg, less help = progress." value={!!m.assisted} onChange={(assisted) => put({ assisted })} />
           </Group>

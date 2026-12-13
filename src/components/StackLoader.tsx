@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from './Txt';
 import { fitStack } from '../domain/stack';
@@ -33,6 +34,8 @@ export function StackLoader({ exercise, weightKg, setLabel, onChange, gymName }:
   exercise: Exercise; weightKg: number | null; setLabel: string; onChange: (kg: number) => void; gymName?: string | null;
 }) {
   const machines = useGyms().forName(gymName).machines;
+  // Starts collapsed: only the plates around the pin; tap to see the whole stack.
+  const [open, setOpen] = useState(false);
   const m = stackMachine(exercise, machines);
   if (!m) return null;
   const u = m.unit === 'lbs' ? 'lb' : 'kg';
@@ -46,8 +49,13 @@ export function StackLoader({ exercise, weightKg, setLabel, onChange, gymName }:
         <Text style={{ color: colors.textDim, fontSize: 12, letterSpacing: 0.5 }}>STACK · {setLabel.toUpperCase()}</Text>
         <Text style={{ color: colors.text, fontSize: 22, fontWeight: '900' }}>{weightKg == null ? '–' : r2(toDisplay(fit.totalKg, m.unit))} <Text style={{ fontSize: 13, color: colors.textDim }}>{u}</Text></Text>
       </View>
-      <ScrollView style={{ maxHeight: 280 }} nestedScrollEnabled>
-        {steps.map((kg) => {
+      <ScrollView style={{ maxHeight: open ? 280 : undefined }} nestedScrollEnabled scrollEnabled={open}>
+        {(() => {
+          if (open || steps.length <= 5) return steps;
+          const i = fit.pinKg == null ? 0 : Math.max(0, steps.indexOf(fit.pinKg));
+          const from = Math.max(0, Math.min(i - 2, steps.length - 5));
+          return steps.slice(from, from + 5);
+        })().map((kg) => {
           const pin = fit.pinKg === kg;
           const lifted = fit.pinKg != null && kg <= fit.pinKg;
           return (
@@ -60,6 +68,11 @@ export function StackLoader({ exercise, weightKg, setLabel, onChange, gymName }:
           );
         })}
       </ScrollView>
+      {steps.length > 5 && (
+        <Pressable onPress={() => setOpen((o) => !o)} hitSlop={6} style={{ alignItems: 'center', paddingVertical: 2 }}>
+          <Text style={{ color: colors.textDim, fontSize: 12, letterSpacing: 0.5 }}>{open ? 'SHOW LESS ▴' : `SHOW FULL STACK (${steps.length}) ▾`}</Text>
+        </Pressable>
+      )}
       {m.miniPlatesKg.length > 0 && (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <Text style={styles.dim}>Mini plates</Text>

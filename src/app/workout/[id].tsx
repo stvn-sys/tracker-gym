@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Animated, BackHandler, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
 import { useMinimize } from '../../components/fitness/minimize';
@@ -17,10 +17,10 @@ import { setLiveRest } from '../../components/liveRest';
 import { clearRest, onRestAction, showRest } from '../../components/restNotify';
 import { useGyms } from '../../components/useGyms';
 import { applySetup, setupsForGym } from '../../repo/exerciseGym';
-import { PlateLoader, usesPlates } from '../../components/PlateLoader';
+import { oneSided, PlateLoader, usesPlates } from '../../components/PlateLoader';
 import { StackLoader, stackHint, stackMachine } from '../../components/StackLoader';
 import { platesFromStock } from '../../domain/plates';
-import { NumPad, rirColor } from '../../components/NumPad';
+import { NumPad } from '../../components/NumPad';
 import { usePrefs } from '../../components/Prefs';
 import { useProfile } from '../../components/ProfileContext';
 import { SwipeRow } from '../../components/SwipeRow';
@@ -39,8 +39,16 @@ import {
   type WorkoutDetail, type WorkoutExercise, type WorkoutSet,
 } from '../../repo/workouts';
 import { colors } from '../../theme/colors';
+import { shiftExercise, toBlocks } from '../../domain/order';
 
-type Field = 'weight' | 'reps';
+/** Input cell of a set: weight/reps, or the right side's weightR/repsR (unilateral). */
+type Field = 'weight' | 'reps' | 'weightR' | 'repsR';
+const isWeightField = (f: Field) => f === 'weight' || f === 'weightR';
+const COL = { weight: 'weightKg', reps: 'reps', weightR: 'weightKgR', repsR: 'repsR' } as const;
+const isUni = (e: WorkoutExercise) => e.exercise.laterality === 'unilateral';
+
+/** Last exercise you were on, per workout (so "Resume" opens there). */
+const lastExercise = new Map<string, string>();
 
 const nowTs = () => Date.now();
 
@@ -144,13 +152,64 @@ export default function ActiveWorkout() {
   const minimize = useMinimize();
   const insets = useSafeAreaInsets();
 
+  // Android back closes the number pad first.
+  useEffect(() => {
+    if (!sel) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setSel(null); return true; });
+    return () => sub.remove();
+  }, [sel]);
+
+  // Tapping a superset member in the strip scrolls to it.
+  const [focus, setFocus] = useState<string | null>(null);
+  const mainScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const memberY = useRef(new Map<string, number>());
+  const scrollToFocus = useCallback((id: string | null) => {
+    if (!id) return;
+    const y = memberY.current.get(id);
+    if (y != null) mainScroll.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
+  }, []);
+  useEffect(() => { scrollToFocus(focus); }, [focus, page, scrollToFocus]);
+
+  // Resume where you were: the last exercise you had open, else the first one with unfinished sets.
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!w || placed.current) return;
+    placed.current = true;
+    const pg = toPages(w.exercises);
+    const last = lastExercise.get(w.id);
+    let i = last ? pg.findIndex((p) => p.some((e) => e.id === last)) : -1;
+    if (i < 0) i = pg.findIndex((p) => p.some((e) => e.sets.some((x) => !x.isWarmup && !x.completedAt)));
+    if (i > 0) setPage(i);
+    if (last && i >= 0 && pg[i].length > 1) setFocus(last);
+  }, [w]);
+
+  // Long-press drag in the strip.
+  const [drag, setDrag] = useState<{ id: string; dx: number } | null>(null);
+
   if (!w) return <View style={styles.screen}><Stack.Screen options={SCREEN_OPTIONS} /></View>;
 
   const pages = toPages(w.exercises);
   const pageIdx = Math.min(page, Math.max(0, pages.length - 1));
   const members = pages[pageIdx] ?? [];
   const pageOf = (e: WorkoutExercise) => pages.findIndex((p) => p.includes(e));
-  const goTo = (i: number) => { setSel(null); setPage(Math.max(0, Math.min(i, pages.length - 1))); };
+  const goTo = (i: number, focusId: string | null = null) => {
+    setSel(null);
+    const p = Math.max(0, Math.min(i, pages.length - 1));
+    setPage(p);
+    const target = focusId ?? pages[p]?.[0]?.id ?? null;
+    if (target) lastExercise.set(w.id, target);
+    setFocus(focusId);
+    if (focusId) scrollToFocus(focusId); else mainScroll.current?.scrollTo({ y: 0, animated: false });
+  };
+  const moveInStrip = async (id: string, shift: number) => {
+    const order = shiftExercise(w.exercises.map((e) => e.id), id, shift, (x) => w.exercises.find((e) => e.id === x)?.supersetId ?? null);
+    if (order.join() === w.exercises.map((e) => e.id).join()) return;
+    const current = pages[pageIdx]?.[0]?.id;
+    await reorderWorkoutExercises(db, order);
+    const next = await load();
+    setW(next);
+    if (next && current) setPage(Math.max(0, toPages(next.exercises).findIndex((p) => p.some((e) => e.id === current))));
+  };
 
   const supersetIds = [...new Set(w.exercises.map((e) => e.supersetId).filter((x): x is string => !!x))];
   const letterOf = (sid: string) => String.fromCharCode(65 + Math.max(0, supersetIds.indexOf(sid)));
@@ -165,14 +224,25 @@ export default function ActiveWorkout() {
       exercises: cur.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) })),
     }));
 
-  const writeSet = (setId: string, patch: Partial<Pick<WorkoutSet, 'weightKg' | 'reps' | 'rir' | 'completedAt'>>) => {
+  const writeSet = (setId: string, patch: Partial<Pick<WorkoutSet, 'weightKg' | 'reps' | 'weightKgR' | 'repsR' | 'completedAt'>>) => {
     patchLocal(setId, patch);
     updateSet(db, setId, patch);
   };
 
+  /** Writes one input cell. The left weight of a unilateral set also fills the right one while that still matches. */
+  const writeField = (setId: string, field: Field, value: number | null) => {
+    const owner = ownerOf(setId);
+    const cur = owner?.sets.find((x) => x.id === setId);
+    const patch: Partial<WorkoutSet> = { [COL[field]]: value };
+    if (field === 'weight' && owner && isUni(owner) && cur && (cur.weightKgR == null || cur.weightKgR === cur.weightKg)) patch.weightKgR = value;
+    writeSet(setId, patch);
+  };
+  const fieldValue = (s: WorkoutSet, f: Field) => s[COL[f]];
+
   const select = (s: WorkoutSet, field: Field) => {
     tick();
-    const v = field === 'weight' ? (s.weightKg != null ? round(toDisplay(s.weightKg, unit)) : '') : (s.reps ?? '');
+    const raw = fieldValue(s, field);
+    const v = isWeightField(field) ? (raw != null ? round(toDisplay(raw, unit)) : '') : (raw ?? '');
     setSel({ setId: s.id, field });
     setDraft({ text: String(v), fresh: true });
   };
@@ -186,36 +256,35 @@ export default function ActiveWorkout() {
     else text = (text + k).replace(/^0+(?=\d)/, '');
     setDraft({ text, fresh: false });
     const num = text === '' ? null : Number(text);
-    if (sel.field === 'weight') writeSet(sel.setId, { weightKg: num == null ? null : fromDisplay(num, unit) });
-    else writeSet(sel.setId, { reps: num == null ? null : Math.round(num) });
+    writeField(sel.setId, sel.field, num == null ? null : isWeightField(sel.field) ? fromDisplay(num, unit) : Math.round(num));
   };
 
   const onStep = (deltaKg: number) => {
     if (!sel || !selectedSet) return;
     tick();
-    const next = Math.max(0, Math.round(((selectedSet.weightKg ?? 0) + deltaKg) * 100) / 100);
-    writeSet(sel.setId, { weightKg: next });
+    const next = Math.max(0, Math.round(((fieldValue(selectedSet, sel.field) ?? 0) + deltaKg) * 100) / 100);
+    writeField(sel.setId, sel.field, next);
     setDraft({ text: round(toDisplay(next, unit)), fresh: true });
   };
 
   /** ± key on the pad: one increment for weight, one rep for reps. */
   const onAdjust = (dir: -1 | 1) => {
     if (!sel || !selectedSet || !selWe) return;
-    if (sel.field === 'weight') {
+    if (isWeightField(sel.field)) {
       // Dumbbells, kettlebells and medicine balls step through the gym's own weights.
       const eq = selWe.exercise.equipment;
       const list = (WEIGHT_LIST_EQ as readonly string[]).includes(eq) ? gyms.forName(w?.gym ?? null).weightLists[eq as WeightListEq] ?? [] : [];
       if (list.length) {
-        const next = stepInList(list, selectedSet.weightKg, dir);
-        if (next != null) { tick(); writeSet(sel.setId, { weightKg: next }); setDraft({ text: round(toDisplay(next, unit)), fresh: true }); }
+        const next = stepInList(list, fieldValue(selectedSet, sel.field), dir);
+        if (next != null) { tick(); writeField(sel.setId, sel.field, next); setDraft({ text: round(toDisplay(next, unit)), fresh: true }); }
         return;
       }
       onStep(dir * (selWe.exercise.incrementKg || 2.5));
       return;
     }
     tick();
-    const next = Math.max(0, (selectedSet.reps ?? 0) + dir);
-    writeSet(sel.setId, { reps: next });
+    const next = Math.max(0, (fieldValue(selectedSet, sel.field) ?? 0) + dir);
+    writeField(sel.setId, sel.field, next);
     setDraft({ text: String(next), fresh: true });
   };
 
@@ -248,21 +317,13 @@ export default function ActiveWorkout() {
     else complete(s, owner);
   };
 
+  /** → on the pad: next cell of the set (weight → reps → right weight → right reps), then close. */
   const onDone = () => {
-    if (!sel || !selectedSet) return;
-    if (sel.field === 'weight') select(selectedSet, 'reps');
-    else setSel(null);
-  };
-
-  /** Picking RIR finishes the set when weight (if needed) and reps are filled in. */
-  const onRir = (rir: number | null) => {
-    if (!selectedSet || !selWe) return;
-    tick();
-    writeSet(selectedSet.id, { rir });
-    const needsWeight = loadMode(selWe.exercise) !== 'none';
-    if (rir != null && !selectedSet.completedAt && selectedSet.reps != null && (!needsWeight || selectedSet.weightKg != null)) {
-      complete({ ...selectedSet, rir }, selWe);
-    }
+    if (!sel || !selectedSet || !selWe) return;
+    const withWeight = loadMode(selWe.exercise) !== 'none';
+    const flow: Field[] = [...(withWeight ? ['weight' as const] : []), 'reps', ...(isUni(selWe) ? [...(withWeight ? ['weightR' as const] : []), 'repsR' as const] : [])];
+    const next = flow[flow.indexOf(sel.field) + 1];
+    if (next) select(selectedSet, next); else setSel(null);
   };
 
   const removeSet = async (s: WorkoutSet) => {
@@ -297,28 +358,31 @@ export default function ActiveWorkout() {
 
   // Plates for the typed weight, shown above the number pad (the loader card is hidden behind it).
   const plateHint = (() => {
-    if (!selWe || sel?.field !== 'weight' || selectedSet?.weightKg == null) return null;
+    if (!selWe || !sel || !isWeightField(sel.field) || !selectedSet) return null;
+    const kg = fieldValue(selectedSet, sel.field);
+    if (kg == null) return null;
     const eq = selWe.exercise.equipment;
     if ((WEIGHT_LIST_EQ as readonly string[]).includes(eq)) {
       const list = gyms.forName(w.gym).weightLists[eq as WeightListEq] ?? [];
-      if (!list.length || list.some((x) => Math.abs(x - selectedSet.weightKg!) < 1e-6)) return null;
-      return `Not at ${w.gym ?? 'this gym'} · nearest ${round(toDisplay(snapToList(list, selectedSet.weightKg), unit))} ${unit === 'lbs' ? 'lb' : 'kg'} (use − / +)`;
+      if (!list.length || list.some((x) => Math.abs(x - kg) < 1e-6)) return null;
+      return `Not at ${w.gym ?? 'this gym'} · nearest ${round(toDisplay(snapToList(list, kg), unit))} ${unit === 'lbs' ? 'lb' : 'kg'} (use − / +)`;
     }
     const sm = stackMachine(selWe.exercise, gyms.forName(w.gym).machines);
-    if (sm && !usesPlates(selWe.exercise)) return stackHint(selectedSet.weightKg, sm);
+    if (sm && !usesPlates(selWe.exercise)) return stackHint(kg, sm);
     if (!usesPlates(selWe.exercise)) return null;
     const ex = selWe.exercise;
     const uni = ex.laterality === 'unilateral';
     const isBar = ex.equipment === 'barbell' || ex.equipment === 'smith';
     const g = gyms.forName(w.gym);
+    const single = oneSided(ex, g.machines);
     const base = isBar && !uni ? barBaseKg(ex, g) : 0;
-    const sides = uni ? 1 : 2;
-    const fit = platesFromStock(Math.max(0, (selectedSet.weightKg - base) / sides), g.plateInventory.map((p) => ({ kg: p.kg, max: p.pairs * (uni ? 2 : 1) })));
+    const sides = single ? 1 : 2;
+    const fit = platesFromStock(Math.max(0, (kg - base) / sides), g.plateInventory.map((p) => ({ kg: p.kg, max: p.pairs * (single ? 2 : 1) })));
     const list = fit.plates.length ? fit.plates.join(' + ') : 'no plates';
-    return `${uni ? 'This side' : 'Per side'}: ${list}${isBar && !uni ? ` · bar ${base} kg` : ''}${fit.exact ? '' : ' · not exact with your plates'}`;
+    return `${uni ? 'This side' : single ? 'On the horn' : 'Per side'}: ${list}${isBar && !uni ? ` · bar ${base} kg` : ''}${fit.exact ? '' : ' · not exact with your plates'}`;
   })();
   // Only the mini plates you have for this stack ("weight added per +" was removed).
-  const steps = selWe && sel?.field === 'weight'
+  const steps = selWe && sel && isWeightField(sel.field)
     ? selWe.exercise.addonPlatesKg.map((p) => ({ label: `+${round(toDisplay(p, unit))}`, deltaKg: p }))
     : [];
 
@@ -359,16 +423,22 @@ export default function ActiveWorkout() {
         </Pressable>
       )}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 12, gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 12, gap: 8 }} scrollEnabled={!drag}>
         {w.exercises.map((e) => {
           const all = e.sets.filter((s) => !s.isWarmup);
           const done = all.length > 0 && all.every((s) => s.completedAt);
           const on = members.includes(e);
+          const dragging = drag?.id === e.id;
           return (
-            <Pressable key={e.id} onPress={() => goTo(pageOf(e))}
+            <StripCard key={e.id}
+              onTap={() => { const p = pageOf(e); goTo(p, (pages[p]?.length ?? 0) > 1 ? e.id : null); }}
+              onDragStart={() => { tick(); setSel(null); setDrag({ id: e.id, dx: 0 }); }}
+              onDragMove={(dx) => setDrag({ id: e.id, dx })}
+              onDragEnd={(dx) => { setDrag(null); moveInStrip(e.id, Math.round(dx / STRIP_STEP)); }}
               style={{ width: 92, height: 64, borderRadius: colors.retro ? 0 : 12, padding: 8, justifyContent: 'space-between',
                 backgroundColor: on ? colors.accentDim : colors.surface,
-                borderWidth: 1, borderColor: on ? colors.accent : done ? colors.success : colors.border }}>
+                borderWidth: dragging ? 2 : 1, borderColor: dragging ? colors.text : on ? colors.accent : done ? colors.success : colors.border,
+                ...(dragging ? { zIndex: 10, elevation: 6, opacity: 0.92, transform: [{ translateX: drag.dx }, { scale: 1.05 }] } : {}) }}>
               <Text numberOfLines={2} style={{ textTransform: 'uppercase', color: colors.text, fontSize: 12, fontWeight: '600' }}>{e.exercise.name}</Text>
               {e.supersetId && (
                 <View style={{ position: 'absolute', top: -6, right: -4, paddingHorizontal: 5, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.accent }}>
@@ -376,7 +446,7 @@ export default function ActiveWorkout() {
                 </View>
               )}
               <Text style={{ color: done ? colors.success : colors.textDim, fontSize: 11 }}>{all.filter((s) => s.completedAt).length}/{all.length}</Text>
-            </Pressable>
+            </StripCard>
           );
         })}
         <Pressable onPress={() => setPicker({ kind: 'add' })}
@@ -388,14 +458,17 @@ export default function ActiveWorkout() {
       {members.length === 0 ? (
         <View style={styles.content}><Text style={styles.dim}>No exercises yet. Tap + to add one.</Text></View>
       ) : (
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 18 }} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={mainScroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 18 }} keyboardShouldPersistTaps="handled">
           {members.map((we) => {
             const i = w.exercises.indexOf(we);
             const prevEx = w.exercises[i - 1];
             const nextEx = w.exercises[i + 1];
             return (
+              <View key={we.id} onLayout={(ev) => {
+                memberY.current.set(we.id, ev.nativeEvent.layout.y);
+                if (focus === we.id) scrollToFocus(we.id);
+              }}>
               <ExerciseBlock
-                key={we.id}
                 we={we}
                 unit={unit}
                 meta={(() => {
@@ -407,7 +480,7 @@ export default function ActiveWorkout() {
                 onDelete={removeSet}
                 prevMode={prefs.prevColumn}
                 onPrevMode={() => setPrefs({ prevColumn: prefs.prevColumn === 'auto' ? 'previous' : 'auto' })}
-                onFill={(setId, kg, reps) => writeSet(setId, { ...(kg !== undefined ? { weightKg: kg } : {}), reps })}
+                onFill={(setId, wf, rf, kg, reps) => writeSet(setId, { ...(kg !== undefined ? { [COL[wf]]: kg } : {}), [COL[rf]]: reps })}
                 onWarmups={async (n) => {
                   if (!(await setWarmupCount(db, we, n, we.exercise.incrementKg))) showAlert('Enter a working weight first');
                   reload();
@@ -438,13 +511,14 @@ export default function ActiveWorkout() {
                   ]) },
                 ]}
                 onAddSet={async () => { await addSet(db, we.id); reload(); }}
-                onSetWeight={(setId, kg) => writeSet(setId, { weightKg: kg })}
+                onSetWeight={(setId, f, kg) => writeField(setId, f, kg)}
                 gymName={w.gym}
                 onSetUp={'atGym' in we.exercise && we.exercise.atGym === false ? () => {
                   const g = gyms.forName(w.gym);
                   router.push({ pathname: '/exercise/[id]', params: { id: we.exercise.id, gym: g.id } });
                 } : undefined}
               />
+              </View>
             );
           })}
 
@@ -463,33 +537,42 @@ export default function ActiveWorkout() {
       )}
 
       {sel && selectedSet && (
-        <NumPad field={sel.field} rir={selectedSet.rir} onKey={onKey} onRir={onRir} onDone={onDone} steps={steps} onStep={onStep} hint={plateHint} onAdjust={onAdjust} onClose={() => setSel(null)} />
+        <NumPad field={isWeightField(sel.field) ? 'weight' : 'reps'} onKey={onKey} onDone={onDone} steps={steps} onStep={onStep} hint={plateHint} onAdjust={onAdjust} onClose={() => setSel(null)} />
       )}
 
       <Modal visible={reorder != null} transparent animationType="slide" onRequestClose={() => setReorder(null)}>
         <Pressable style={{ flex: 1, backgroundColor: '#000a' }} onPress={() => setReorder(null)} />
         <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 20, borderTopRightRadius: colors.retro ? 0 : 20, padding: 16, gap: 8, maxHeight: '75%' }}>
           <Text style={[styles.section, { marginTop: 0 }]}>Reorder exercises</Text>
-          <Text style={styles.dim}>Supersets move together.</Text>
+          <Text style={styles.dim}>Supersets move together · the small arrows change the order inside a superset.</Text>
           <ScrollView contentContainerStyle={{ gap: 6 }}>
             {reorder && (() => {
               const byId = new Map(w.exercises.map((e) => [e.id, e]));
               // Blocks: a superset is one block.
-              const blocks: string[][] = [];
-              for (const rid of reorder) {
-                const e = byId.get(rid)!;
-                const last = blocks[blocks.length - 1];
-                const prev = last && byId.get(last[last.length - 1]);
-                if (last && e.supersetId && prev?.supersetId === e.supersetId) last.push(rid); else blocks.push([rid]);
-              }
+              const blocks = toBlocks(reorder, (x) => byId.get(x)?.supersetId ?? null);
               const move = (i: number, d: -1 | 1) => {
                 const j = i + d; if (j < 0 || j >= blocks.length) return;
                 const nb = [...blocks]; [nb[i], nb[j]] = [nb[j], nb[i]]; setReorder(nb.flat());
               };
+              const moveIn = (i: number, k: number, d: -1 | 1) => {
+                const bl = [...blocks[i]]; const j = k + d; if (j < 0 || j >= bl.length) return;
+                [bl[k], bl[j]] = [bl[j], bl[k]];
+                setReorder(blocks.map((b, x) => (x === i ? bl : b)).flat());
+              };
               return blocks.map((bl, i) => (
                 <View key={bl.join()} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: colors.retro ? 0 : 12, backgroundColor: colors.surfaceAlt }}>
                   <View style={{ flex: 1 }}>
-                    {bl.map((rid) => <Text key={rid} style={[styles.text, { fontWeight: '700' }]} numberOfLines={1}>{byId.get(rid)!.exercise.name}</Text>)}
+                    {bl.map((rid, k) => (
+                      <View key={rid} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <Text style={[styles.text, { fontWeight: '700', flex: 1 }]} numberOfLines={1}>{byId.get(rid)!.exercise.name}</Text>
+                        {bl.length > 1 && (
+                          <>
+                            <Pressable onPress={() => moveIn(i, k, -1)} disabled={k === 0} hitSlop={4} style={{ paddingHorizontal: 8, paddingVertical: 2, opacity: k === 0 ? 0.25 : 0.8 }}><Text style={[styles.text, { fontSize: 12 }]}>▲</Text></Pressable>
+                            <Pressable onPress={() => moveIn(i, k, 1)} disabled={k === bl.length - 1} hitSlop={4} style={{ paddingHorizontal: 8, paddingVertical: 2, opacity: k === bl.length - 1 ? 0.25 : 0.8 }}><Text style={[styles.text, { fontSize: 12 }]}>▼</Text></Pressable>
+                          </>
+                        )}
+                      </View>
+                    ))}
                     {bl.length > 1 && <Text style={{ color: colors.accent, fontSize: 11, fontWeight: '800' }}>SUPERSET</Text>}
                   </View>
                   <Pressable onPress={() => move(i, -1)} disabled={i === 0} hitSlop={6} style={{ padding: 8, opacity: i === 0 ? 0.3 : 1 }}><Text style={styles.text}>▲</Text></Pressable>
@@ -568,7 +651,7 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
   prevMode: 'previous' | 'auto';
   onPrevMode: () => void;
   /** Copy the Previous/Auto value into a set. */
-  onFill: (setId: string, kg: number | null | undefined, reps: number) => void;
+  onFill: (setId: string, weightField: Field, repsField: Field, kg: number | null | undefined, reps: number) => void;
   onWarmups: (n: number) => void;
   sel: { setId: string; field: Field } | null;
   onSelect: (s: WorkoutSet, f: Field) => void;
@@ -576,14 +659,14 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
   onDelete: (s: WorkoutSet) => void;
   actions: { label: string; onPress: () => void }[];
   onAddSet: () => void;
-  onSetWeight: (setId: string, kg: number) => void;
+  onSetWeight: (setId: string, field: Field, kg: number) => void;
   gymName: string | null;
   /** Set when the exercise isn't set up at this workout's gym yet. */
   onSetUp?: () => void;
 }) {
   const mode = loadMode(we.exercise);
   const working = we.sets.filter((s) => !s.isWarmup);
-  const doneCount = working.filter((s) => s.completedAt).length;
+  const uni = we.exercise.laterality === 'unilateral';
   const weightHead = mode === 'assisted' ? `−${unit}` : mode === 'added' ? `+${unit}` : unit;
   return (
     <View>
@@ -601,7 +684,6 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
           <Text style={{ color: colors.textDim, fontSize: 12 }}>⚠ Not set up at {gymName ?? 'this gym'} · <Text style={{ color: colors.text, fontSize: 12, textDecorationLine: 'underline' }}>Set up ›</Text></Text>
         </Pressable>
       )}
-      <Text style={[styles.dim, { marginTop: 2 }]}>Set {Math.min(doneCount + 1, working.length)} of {working.length}</Text>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 12 }}>
         <WarmupCounter count={we.sets.filter((s) => s.isWarmup).length} onChange={onWarmups} />
@@ -621,8 +703,11 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
         <Pressable onPress={onPrevMode} hitSlop={6} style={{ flex: 1.3 }}>
           <Text style={head}>{prevMode === 'auto' ? 'Auto ⇄' : 'Previous ⇄'}</Text>
         </Pressable>
-        {mode !== 'none' && <Text style={[head, { flex: 1 }]}>{weightHead}{we.exercise.laterality === 'unilateral' ? '/side' : ''}</Text>}
-        <Text style={[head, { flex: 1 }]}>Reps</Text>
+        <View style={{ flex: mode === 'none' ? 1 : 2, flexDirection: 'row' }}>
+          {uni && <Text style={[head, { width: 18 }]}> </Text>}
+          {mode !== 'none' && <Text style={[head, { flex: 1 }]}>{weightHead}</Text>}
+          <Text style={[head, { flex: 1 }]}>Reps</Text>
+        </View>
         <Text style={[head, { width: 44 }]}>✓</Text>
       </View>
 
@@ -630,11 +715,19 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
         const workingIdx = working.indexOf(s);
         const prev = s.isWarmup ? undefined : we.previous[workingIdx];
         const isSel = (f: Field) => sel?.setId === s.id && sel.field === f;
-        const target = s.isWarmup ? null : { min: s.targetMin, max: s.targetMax, rir: s.targetRir };
+        const target = s.isWarmup ? null : { min: s.targetMin, max: s.targetMax };
         const targetText = formatTarget(target);
-        const auto = prevMode === 'auto' && !s.isWarmup ? autoSuggest(prev, target, we.exercise.incrementKg) : null;
-        const shown = auto ?? prev;
-        const prevW = shown ? weightText(shown.weightKg, mode, unit) : '';
+        // Old unilateral sessions logged one value for both sides.
+        const prevR = prev ? { weightKg: prev.weightKgR ?? prev.weightKg, reps: prev.repsR ?? prev.reps } : undefined;
+        const sides = uni && !s.isWarmup
+          ? [{ prev, w: 'weight' as Field, r: 'reps' as Field, tag: 'L' }, { prev: prevR, w: 'weightR' as Field, r: 'repsR' as Field, tag: 'R' }]
+          : [{ prev, w: 'weight' as Field, r: 'reps' as Field, tag: '' }];
+        const shownOf = (p: { weightKg: number | null; reps: number | null } | undefined) => {
+          const auto = prevMode === 'auto' && !s.isWarmup ? autoSuggest(p, target, we.exercise.incrementKg) : null;
+          return { auto, shown: auto ?? p };
+        };
+        const all = sides.map((x) => shownOf(x.prev));
+        const canFill = !s.completedAt && all.every((x) => x.shown && x.shown.reps != null);
         return (
           <SwipeRow key={s.id} onDelete={() => onDelete(s)}>
             <View style={[rowStyle, { backgroundColor: s.completedAt ? mixHex(colors.success, colors.bg, 0.86) : colors.bg, borderRadius: colors.retro ? 0 : 10 }]}>
@@ -643,26 +736,36 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
                   <Text style={{ color: s.isWarmup ? '#F5B400' : colors.text, fontWeight: '700' }}>{s.isWarmup ? 'W' : workingIdx + 1}</Text>
                 </View>
               </View>
-              <Pressable style={{ flex: 1.3, alignItems: 'center' }} disabled={!shown || shown.reps == null || !!s.completedAt}
-                onPress={() => shown && shown.reps != null && onFill(s.id, mode === 'none' ? undefined : shown.weightKg, shown.reps)}>
-                <Text style={{ color: auto ? colors.text : colors.textDim, fontSize: 13, textAlign: 'center' }}>
-                  {shown ? `${prevW ? `${prevW} × ` : ''}${shown.reps}${prevW ? '' : ' reps'}` : '–'}
-                </Text>
-                {targetText ? <Text style={{ color: colors.textDim, fontSize: 10, textAlign: 'center' }} numberOfLines={1}>{targetText}</Text> : null}
+              <Pressable style={{ flex: 1.3, alignItems: 'center', gap: uni && !s.isWarmup ? 30 : 0 }} disabled={!canFill}
+                onPress={() => all.forEach((x, k) => x.shown && x.shown.reps != null && onFill(s.id, sides[k].w, sides[k].r, mode === 'none' ? undefined : x.shown.weightKg, x.shown.reps))}>
+                {all.map((x, k) => {
+                  const pw = x.shown ? weightText(x.shown.weightKg, mode, unit) : '';
+                  return (
+                    <Text key={k} style={{ color: x.auto ? colors.text : colors.textDim, fontSize: 13, textAlign: 'center' }}>
+                      {x.shown ? `${pw ? `${pw} × ` : ''}${x.shown.reps}${pw ? '' : ' reps'}` : '–'}
+                    </Text>
+                  );
+                })}
+                {targetText && !uni ? <Text style={{ color: colors.textDim, fontSize: 10, textAlign: 'center' }} numberOfLines={1}>{targetText}</Text> : null}
               </Pressable>
-              {mode !== 'none' && (
-                <View style={{ flex: 1 }}>
-                  <Cell value={s.weightKg != null ? weightText(s.weightKg, mode, unit) : ''} active={isSel('weight')} onPress={() => onSelect(s, 'weight')}
-                    sub={s.weightKg != null && we.exercise.inputUnit && we.exercise.inputUnit !== unit ? `${round(toDisplay(s.weightKg, we.exercise.inputUnit))} ${we.exercise.inputUnit === 'lbs' ? 'lb' : 'kg'}` : undefined} />
-                </View>
-              )}
-              <View style={{ flex: 1 }}>
-                <Cell value={s.reps != null ? String(s.reps) : ''} active={isSel('reps')} onPress={() => onSelect(s, 'reps')} />
-                {s.rir != null && (
-                  <View style={{ position: 'absolute', right: 0, bottom: -4, width: 18, height: 18, borderRadius: colors.retro ? 0 : 9, backgroundColor: rirColor(s.rir), alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontSize: 10, fontWeight: '800', color: colors.onAccent }}>{s.rir === 5 ? '5+' : s.rir}</Text>
+              <View style={{ flex: mode === 'none' ? 1 : 2, gap: 6 }}>
+                {sides.map((x) => (
+                  <View key={x.tag || 'one'} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    {uni && <Text style={{ width: 18, color: colors.textDim, fontSize: 11, fontWeight: '800', textAlign: 'center' }}>{x.tag}</Text>}
+                    {mode !== 'none' && (() => {
+                      const kg = s[COL[x.w]];
+                      return (
+                        <View style={{ flex: 1 }}>
+                          <Cell value={kg != null ? weightText(kg, mode, unit) : ''} active={isSel(x.w)} onPress={() => onSelect(s, x.w)}
+                            sub={kg != null && we.exercise.inputUnit && we.exercise.inputUnit !== unit ? `${round(toDisplay(kg, we.exercise.inputUnit))} ${we.exercise.inputUnit === 'lbs' ? 'lb' : 'kg'}` : undefined} />
+                        </View>
+                      );
+                    })()}
+                    <View style={{ flex: 1 }}>
+                      <Cell value={s[COL[x.r]] != null ? String(s[COL[x.r]]) : ''} active={isSel(x.r)} onPress={() => onSelect(s, x.r)} />
+                    </View>
                   </View>
-                )}
+                ))}
               </View>
               <Pressable onPress={() => onToggle(s)} hitSlop={6} style={{ width: 44, alignItems: 'center' }}>
                 <View style={{ width: 30, height: 30, borderRadius: colors.retro ? 0 : 8, borderWidth: 2, borderColor: s.completedAt ? colors.success : colors.border, backgroundColor: s.completedAt ? colors.success : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
@@ -677,19 +780,55 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
       <Pressable onPress={onAddSet} style={{ paddingVertical: 12, alignItems: 'center' }}>
         <Text style={{ color: colors.accent, fontWeight: '700' }}>+ Add set</Text>
       </Pressable>
-      {usesPlates(we.exercise) && (() => {
-        // The selected set of this exercise, else the first unfinished working set.
+      {(() => {
+        // The selected set of this exercise (and side), else the first unfinished working set.
         const target = we.sets.find((s) => s.id === sel?.setId) ?? we.sets.find((s) => !s.isWarmup && !s.completedAt) ?? we.sets[we.sets.length - 1];
         if (!target) return null;
-        const n = target.isWarmup ? 'Warm-up' : `Set ${working.indexOf(target) + 1}`;
-        return <PlateLoader exercise={we.exercise} weightKg={target.weightKg} setLabel={n} gymName={gymName} onChange={(kg) => onSetWeight(target.id, kg)} />;
+        const right = uni && sel?.setId === target.id && (sel.field === 'weightR' || sel.field === 'repsR');
+        const f: Field = right ? 'weightR' : 'weight';
+        const n = `${target.isWarmup ? 'Warm-up' : `Set ${working.indexOf(target) + 1}`}${uni && !target.isWarmup ? (right ? ' · right' : ' · left') : ''}`;
+        const kg = target[COL[f]];
+        return usesPlates(we.exercise)
+          ? <PlateLoader exercise={we.exercise} weightKg={kg} setLabel={n} gymName={gymName} onChange={(v) => onSetWeight(target.id, f, v)} />
+          : <StackLoader exercise={we.exercise} weightKg={kg} setLabel={n} gymName={gymName} onChange={(v) => onSetWeight(target.id, f, v)} />;
       })()}
-      {!usesPlates(we.exercise) && (() => {
-        const target = we.sets.find((s) => s.id === sel?.setId) ?? we.sets.find((s) => !s.isWarmup && !s.completedAt) ?? we.sets[we.sets.length - 1];
-        if (!target) return null;
-        const n = target.isWarmup ? 'Warm-up' : `Set ${working.indexOf(target) + 1}`;
-        return <StackLoader exercise={we.exercise} weightKg={target.weightKg} setLabel={n} gymName={gymName} onChange={(kg) => onSetWeight(target.id, kg)} />;
-      })()}
+    </View>
+  );
+}
+
+/** Distance between strip cards (card width + gap). */
+const STRIP_STEP = 100;
+
+/**
+ * Exercise card in the top strip: tap to open, hold to pick it up and drag it
+ * left/right to change the order.
+ */
+function StripCard({ children, style, onTap, onDragStart, onDragMove, onDragEnd }: {
+  children: ReactNode; style: object;
+  onTap: () => void; onDragStart: () => void; onDragMove: (dx: number) => void; onDragEnd: (dx: number) => void;
+}) {
+  const st = useRef({ x: 0, timer: null as ReturnType<typeof setTimeout> | null, dragging: false, moved: false });
+  const clear = () => { if (st.current.timer) clearTimeout(st.current.timer); st.current.timer = null; };
+  return (
+    <View style={style}
+      onStartShouldSetResponder={() => true}
+      onResponderTerminationRequest={() => !st.current.dragging}
+      onResponderGrant={(e) => {
+        st.current = { x: e.nativeEvent.pageX, timer: null, dragging: false, moved: false };
+        st.current.timer = setTimeout(() => { st.current.dragging = true; onDragStart(); }, 350);
+      }}
+      onResponderMove={(e) => {
+        const dx = e.nativeEvent.pageX - st.current.x;
+        if (st.current.dragging) onDragMove(dx);
+        else if (Math.abs(dx) > 8) { st.current.moved = true; clear(); }
+      }}
+      onResponderRelease={(e) => {
+        clear();
+        const dx = e.nativeEvent.pageX - st.current.x;
+        if (st.current.dragging) { st.current.dragging = false; onDragEnd(dx); } else if (!st.current.moved) onTap();
+      }}
+      onResponderTerminate={() => { clear(); if (st.current.dragging) { st.current.dragging = false; onDragEnd(0); } }}>
+      {children}
     </View>
   );
 }
