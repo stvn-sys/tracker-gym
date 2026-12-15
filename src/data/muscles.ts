@@ -9,7 +9,8 @@ const BUILTIN_MUSCLES = [
   'biceps', 'brachialis', 'triceps', 'forearms', 'forearm_extensors',
   'neck',
   'abs', 'obliques',
-  'hip_flexors', 'glutes', 'glute_medius', 'abductors', 'adductors',
+  'hip_flexors', 'glutes', 'glute_medius', 'glute_minimus', 'deep_hip_rotators', 'tfl', 'abductors', 'adductors',
+  'sartorius', 'psoas', 'pectineus', 'gracilis',
   'quads', 'hamstrings', 'calves', 'soleus', 'tibialis',
 ] as const;
 /** A muscle id: a built-in one above, or one you added ("custom-…"). */
@@ -24,7 +25,9 @@ const BUILTIN_LABEL: Record<BuiltinMuscle, string> = {
   biceps: 'Biceps', brachialis: 'Brachialis', triceps: 'Triceps', forearms: 'Forearm flexors', forearm_extensors: 'Forearm extensors',
   neck: 'Neck',
   abs: 'Abs', obliques: 'Obliques',
-  hip_flexors: 'Hip flexors', glutes: 'Glute max', glute_medius: 'Glute medius', abductors: 'Abductors', adductors: 'Adductors',
+  hip_flexors: 'Hip flexors', glutes: 'Glute max', glute_medius: 'Glute medius', glute_minimus: 'Glute minimus',
+  deep_hip_rotators: 'Deep hip rotators', tfl: 'TFL', abductors: 'Abductors', adductors: 'Adductors',
+  sartorius: 'Sartorius', psoas: 'Psoas', pectineus: 'Pectineus', gracilis: 'Gracilis',
   quads: 'Quads', hamstrings: 'Hamstrings', calves: 'Calves (gastrocnemius)', soleus: 'Soleus', tibialis: 'Tibialis',
 };
 
@@ -63,8 +66,8 @@ export const MUSCLE_GROUPS: Record<string, Muscle[]> = {
   Erectors: ['lower_back'],
   Quads: ['quads'],
   Hamstrings: ['hamstrings'],
-  Thighs: ['adductors', 'abductors', 'hip_flexors'],
-  Glutes: ['glutes', 'glute_medius'],
+  Thighs: ['adductors', 'abductors', 'hip_flexors', 'psoas', 'sartorius', 'pectineus', 'gracilis'],
+  Glutes: ['glutes', 'glute_medius', 'glute_minimus', 'deep_hip_rotators', 'tfl'],
   Calves: ['calves', 'soleus', 'tibialis'],
   Core: ['abs', 'obliques'],
 };

@@ -357,4 +357,11 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE sets ADD COLUMN weight_kg_r REAL;
   ALTER TABLE sets ADD COLUMN reps_r INTEGER;
   `,
+  // 23: new hip muscles; the hip rotation machines get their proper muscles.
+  `
+  UPDATE exercises SET primary_muscle = 'glute_minimus', secondary_muscles = '["glute_medius","tfl","adductors","pectineus","gracilis"]', updated_at = CAST(strftime('%s','now') AS INTEGER) * 1000
+    WHERE deleted_at IS NULL AND lower(name) IN ('hip int rot', 'hip internal rotation');
+  UPDATE exercises SET primary_muscle = 'glutes', secondary_muscles = '["deep_hip_rotators","glute_medius","glute_minimus","sartorius","psoas"]', updated_at = CAST(strftime('%s','now') AS INTEGER) * 1000
+    WHERE deleted_at IS NULL AND lower(name) IN ('hip ext rot', 'hip external rotation');
+  `,
 ];
