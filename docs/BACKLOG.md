@@ -2,6 +2,8 @@
 
 ## Open (next version)
 
+- Muscles: add Glute minimus, Deep hip rotators (piriformis, obturators, gemelli, quadratus femoris), TFL, Sartorius, Psoas, Pectineus and Gracilis (in the Legs/Glutes/Thighs groups). Hip Int Rot: primary Glute minimus, secondary Glute medius, TFL, Adductors, Pectineus, Gracilis. Hip Ext Rot: primary Glute max, secondary Deep hip rotators, Glute medius, Glute minimus, Sartorius, Psoas.
+
 ## Done in Kinetic 2.13.0
 
 - Remove RIR completely (set targets, logging, display and settings).
