@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { DEFAULT_WEIGHT_LISTS, EQUIPMENT, type Equipment, type WeightListEq, type CustomEquipment } from '../data/equipment';
 import type { Accent, ThemeName } from '../theme/colors';
 import { barWeightKg, DEFAULT_BUMPERS, DEFAULT_INVENTORY, type PlateStock } from '../domain/plates';
-import { NO_MUSCLE_EDITS, type MuscleEdits, type MuscleGroupDef } from '../data/muscles';
+import { NO_MUSCLE_EDITS, withNewMuscles, type MuscleEdits, type MuscleGroupDef } from '../data/muscles';
 import { getJSON, setJSON } from './kv';
 
 /** One gym and what it has. brandIds null = every machine brand. */
@@ -260,6 +260,8 @@ export async function loadPrefs(db: SQLiteDatabase): Promise<Prefs> {
   p.remindWorkout = { ...p.remindWorkout, on: false };
   // The muscle group list changed: custom groups go back to the new standard list once.
   if (!stored.groupsV2) { p.muscleGroups = null; p.groupsV2 = true; }
+  // Built-in muscles added later (e.g. hip rotators) go into their standard group in your own group list.
+  if (p.muscleGroups) p.muscleGroups = withNewMuscles(p.muscleGroups);
   // The look is fixed now (Settings › Look was removed): MacroFactor-like black & white.
   p.theme = 'mf'; p.retroDefaulted = true;
   return p;

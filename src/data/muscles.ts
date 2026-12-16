@@ -124,3 +124,18 @@ export function buildGroups(defs: MuscleGroupDef[]) {
   });
   return { GROUPS, REGIONS, groupOf: (m: Muscle) => owner.get(m) ?? 'Other' };
 }
+
+/** Adds built-in muscles that are in none of your groups to the group they belong to by default. */
+export function withNewMuscles(groups: MuscleGroupDef[]): MuscleGroupDef[] {
+  const used = new Set(groups.flatMap((g) => g.muscles));
+  const out = groups.map((g) => ({ ...g, muscles: [...g.muscles] }));
+  for (const def of DEFAULT_GROUPS) {
+    const missing = def.muscles.filter((m) => !used.has(m));
+    if (!missing.length) continue;
+    // Same group by name, else the group that holds most of the default group's other muscles.
+    const target = out.find((g) => g.name === def.name)
+      ?? out.find((g) => def.muscles.some((m) => g.muscles.includes(m)));
+    if (target) { target.muscles.push(...missing); missing.forEach((m) => used.add(m)); }
+  }
+  return out;
+}

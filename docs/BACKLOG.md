@@ -2,6 +2,10 @@
 
 ## Open (next version)
 
+## Done in Kinetic 2.14.1
+
+- Fix: new built-in muscles land in their standard group (Legs › Glutes / Thighs) when you have your own muscle group list, instead of a loose "Other" group.
+
 ## Done in Kinetic 2.14.0
 
 - Muscles: add Glute minimus, Deep hip rotators (piriformis, obturators, gemelli, quadratus femoris), TFL, Sartorius, Psoas, Pectineus and Gracilis (in the Legs/Glutes/Thighs groups). Hip Int Rot: primary Glute minimus, secondary Glute medius, TFL, Adductors, Pectineus, Gracilis. Hip Ext Rot: primary Glute max, secondary Deep hip rotators, Glute medius, Glute minimus, Sartorius, Psoas.
