@@ -2,12 +2,14 @@
 
 ## Open (next version)
 
+## Done in Kinetic 2.15.0
+
 - Workout screen set rows: compact single row per set: set number, kg, reps, log check (no round number badge, tighter spacing).
 - Remove the Auto/Previous column: the suggestion shows as grey placeholder text inside the empty kg/reps cells; checking a set with empty cells takes over the suggested values.
-- Bodyweight exercises: line under the name "Bodyweight @ <your weight>" and the weight cell prefilled with your latest bodyweight.
+- Bodyweight exercises: line under the name "Bodyweight @ <your latest logged bodyweight>" (the weight cell itself is not prefilled yet).
 - Exercise card: history icon next to the name that opens your previous sessions of that exercise.
 - Keep green checks and the green tint on checked rows.
-- New look for the workout screen: exercise as a dark grey card on black, small colored muscle-group tag above the name (e.g. "BACK"), teal accent, green checks, white text (own palette, not copied from another app).
+- New look for the whole app (default look: teal accent, green for completed; workout screen): exercise as a dark grey card on black, small colored muscle-group tag above the name (e.g. "BACK"), teal accent, green checks, white text (own palette, not copied from another app).
 
 ## Done in Kinetic 2.14.1
 

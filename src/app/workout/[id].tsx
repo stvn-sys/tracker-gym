@@ -30,6 +30,8 @@ import { detailLines, loadMode, snapToList, stepInList, WEIGHT_LIST_EQ, type Loa
 import { formatWeight, fromDisplay, toDisplay } from '../../domain/units';
 import { autoSuggest, formatDuration, formatTarget } from '../../domain/workout';
 import { MUSCLE_LABEL } from '../../data/muscles';
+import { useMuscleGroups } from '../../components/useMuscleGroups';
+import { latestBodyweightKg } from '../../repo/bodyweight';
 import { mixHex } from '../../domain/volume';
 import { listBrands, type Brand } from '../../repo/brands';
 import { setExerciseNotes } from '../../repo/exercises';
@@ -38,7 +40,7 @@ import {
   duplicateWorkoutExercise, linkSuperset, removeWorkoutExercise, setExerciseNote, swapExercise, unlinkSuperset, updateRoutineFromWorkout, updateSet,
   type WorkoutDetail, type WorkoutExercise, type WorkoutSet,
 } from '../../repo/workouts';
-import { colors } from '../../theme/colors';
+import { colors, TILE } from '../../theme/colors';
 import { shiftExercise, toBlocks } from '../../domain/order';
 
 /** Input cell of a set: weight/reps, or the right side's weightR/repsR (unilateral). */
@@ -73,7 +75,11 @@ export default function ActiveWorkout() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const { profile } = useProfile();
-  const { prefs, setPrefs } = usePrefs();
+  const { prefs } = usePrefs();
+  const [bodyKg, setBodyKg] = useState<number | null>(null);
+  useEffect(() => { latestBodyweightKg(db).then(setBodyKg).catch(() => {}); }, [db]);
+  const groups = useMuscleGroups();
+
   const gyms = useGyms();
   const unit = profile.unit;
 
@@ -472,14 +478,16 @@ export default function ActiveWorkout() {
                 we={we}
                 unit={unit}
                 meta={(() => {
-                  return detailLines(we.exercise, brands, gyms.forName(w.gym).machines).map((l) => `${l.label}: ${l.value}`);
+                  return [detailLines(we.exercise, brands, gyms.forName(w.gym).machines).map((l) => l.value).join(' · ')].filter(Boolean);
                 })()}
                 sel={sel}
                 onSelect={select}
                 onToggle={(s) => toggleComplete(s, we)}
                 onDelete={removeSet}
                 prevMode={prefs.prevColumn}
-                onPrevMode={() => setPrefs({ prevColumn: prefs.prevColumn === 'auto' ? 'previous' : 'auto' })}
+                group={groups.groupOf(we.exercise.primaryMuscle)}
+                bodyKg={bodyKg}
+                onHistory={() => router.push({ pathname: '/progress/[id]', params: { id: we.exercise.id } })}
                 onFill={(setId, wf, rf, kg, reps) => writeSet(setId, { ...(kg !== undefined ? { [COL[wf]]: kg } : {}), [COL[rf]]: reps })}
                 onWarmups={async (n) => {
                   if (!(await setWarmupCount(db, we, n, we.exercise.incrementKg))) showAlert('Enter a working weight first');
@@ -645,11 +653,14 @@ function weightText(kg: number | null, mode: LoadMode, unit: 'kg' | 'lbs', withU
   return mode === 'assisted' ? `−${v}` : mode === 'added' ? `+${v}` : v;
 }
 
-function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, actions, onAddSet, onSetWeight, gymName, onSetUp, prevMode, onPrevMode, onFill, onWarmups }: {
+function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, actions, onAddSet, onSetWeight, gymName, onSetUp, prevMode, group, bodyKg, onHistory, onFill, onWarmups }: {
   we: WorkoutExercise; unit: 'kg' | 'lbs'; meta: string[];
   /** What the second column shows: last session's set, or the suggested next step. */
   prevMode: 'previous' | 'auto';
-  onPrevMode: () => void;
+  /** Muscle group of the primary muscle (colored tag above the name). */
+  group: string;
+  bodyKg: number | null;
+  onHistory: () => void;
   /** Copy the Previous/Auto value into a set. */
   onFill: (setId: string, weightField: Field, repsField: Field, kg: number | null | undefined, reps: number) => void;
   onWarmups: (n: number) => void;
@@ -669,8 +680,21 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
   const uni = we.exercise.laterality === 'unilateral';
   const weightHead = mode === 'assisted' ? `−${unit}` : mode === 'added' ? `+${unit}` : unit;
   return (
-    <View>
-      <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 22, fontWeight: colors.mf ? '700' : '800' }}>{we.exercise.name}</Text>
+    <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, padding: 14, borderWidth: colors.retro ? 1 : 0, borderColor: colors.border }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: colors.retro ? 0 : 6, backgroundColor: mixHex(groupColor(group), colors.surface, 0.75), marginBottom: 4 }}>
+            <Text style={{ color: colors.retro ? colors.text : groupColor(group), fontSize: 11, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' }}>{group}</Text>
+          </View>
+          <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 21, fontWeight: colors.mf ? '700' : '800' }}>{we.exercise.name}</Text>
+        </View>
+        <Pressable onPress={onHistory} hitSlop={10} accessibilityLabel="History" style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: colors.text, fontSize: 17 }}>↺</Text>
+        </Pressable>
+      </View>
+      {we.exercise.equipment === 'bodyweight' && bodyKg != null && (
+        <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '600', marginTop: 4 }}>Bodyweight @ {formatWeight(bodyKg, unit, true)}</Text>
+      )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6, marginBottom: 4 }}>
         {[we.exercise.primaryMuscle, ...we.exercise.secondaryMuscles].map((m, i) => (
           <View key={m} style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: colors.retro ? 0 : 999, backgroundColor: i === 0 ? colors.surfaceAlt : 'transparent', borderWidth: 1, borderColor: i === 0 ? colors.surfaceAlt : colors.border }}>
@@ -699,10 +723,7 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
       {we.note && <Text style={{ color: colors.textDim, fontStyle: 'italic', marginBottom: 8 }}>Today: {we.note}</Text>}
 
       <View style={rowStyle}>
-        <Text style={[head, { width: 36 }]}>Set</Text>
-        <Pressable onPress={onPrevMode} hitSlop={6} style={{ flex: 1.3 }}>
-          <Text style={head}>{prevMode === 'auto' ? 'Auto ⇄' : 'Previous ⇄'}</Text>
-        </Pressable>
+        <Text style={[head, { width: 32 }]}>Set</Text>
         <View style={{ flex: mode === 'none' ? 1 : 2, flexDirection: 'row' }}>
           {uni && <Text style={[head, { width: 18 }]}> </Text>}
           {mode !== 'none' && <Text style={[head, { flex: 1 }]}>{weightHead}</Text>}
@@ -727,47 +748,40 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
           return { auto, shown: auto ?? p };
         };
         const all = sides.map((x) => shownOf(x.prev));
-        const canFill = !s.completedAt && all.every((x) => x.shown && x.shown.reps != null);
         return (
           <SwipeRow key={s.id} onDelete={() => onDelete(s)}>
-            <View style={[rowStyle, { backgroundColor: s.completedAt ? mixHex(colors.success, colors.bg, 0.86) : colors.bg, borderRadius: colors.retro ? 0 : 10 }]}>
-              <View style={{ width: 36, alignItems: 'center' }}>
-                <View style={{ width: 28, height: 28, borderRadius: colors.retro ? 0 : 14, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: s.isWarmup ? '#F5B400' : colors.text, fontWeight: '700' }}>{s.isWarmup ? 'W' : workingIdx + 1}</Text>
-                </View>
-              </View>
-              <Pressable style={{ flex: 1.3, alignItems: 'center', gap: uni && !s.isWarmup ? 30 : 0 }} disabled={!canFill}
-                onPress={() => all.forEach((x, k) => x.shown && x.shown.reps != null && onFill(s.id, sides[k].w, sides[k].r, mode === 'none' ? undefined : x.shown.weightKg, x.shown.reps))}>
-                {all.map((x, k) => {
-                  const pw = x.shown ? weightText(x.shown.weightKg, mode, unit) : '';
-                  return (
-                    <Text key={k} style={{ color: x.auto ? colors.text : colors.textDim, fontSize: 13, textAlign: 'center' }}>
-                      {x.shown ? `${pw ? `${pw} × ` : ''}${x.shown.reps}${pw ? '' : ' reps'}` : '–'}
-                    </Text>
-                  );
-                })}
-                {targetText && !uni ? <Text style={{ color: colors.textDim, fontSize: 10, textAlign: 'center' }} numberOfLines={1}>{targetText}</Text> : null}
-              </Pressable>
+            <View style={[rowStyle, { backgroundColor: s.completedAt ? mixHex(colors.success, colors.surface, 0.82) : 'transparent', borderRadius: colors.retro ? 0 : 10 }]}>
+              <Text style={{ width: 32, textAlign: 'center', color: s.isWarmup ? '#F5B400' : colors.text, fontWeight: '700', fontSize: 15 }}>{s.isWarmup ? 'W' : workingIdx + 1}</Text>
               <View style={{ flex: mode === 'none' ? 1 : 2, gap: 6 }}>
-                {sides.map((x) => (
+                {sides.map((x, k) => (
                   <View key={x.tag || 'one'} style={{ flexDirection: 'row', alignItems: 'center' }}>
                     {uni && <Text style={{ width: 18, color: colors.textDim, fontSize: 11, fontWeight: '800', textAlign: 'center' }}>{x.tag}</Text>}
                     {mode !== 'none' && (() => {
                       const kg = s[COL[x.w]];
                       return (
                         <View style={{ flex: 1 }}>
-                          <Cell value={kg != null ? weightText(kg, mode, unit) : ''} active={isSel(x.w)} onPress={() => onSelect(s, x.w)}
+                          <Cell value={kg != null ? weightText(kg, mode, unit) : ''} hint={all[k].shown ? weightText(all[k].shown!.weightKg, mode, unit) : ''} active={isSel(x.w)} onPress={() => onSelect(s, x.w)}
                             sub={kg != null && we.exercise.inputUnit && we.exercise.inputUnit !== unit ? `${round(toDisplay(kg, we.exercise.inputUnit))} ${we.exercise.inputUnit === 'lbs' ? 'lb' : 'kg'}` : undefined} />
                         </View>
                       );
                     })()}
                     <View style={{ flex: 1 }}>
-                      <Cell value={s[COL[x.r]] != null ? String(s[COL[x.r]]) : ''} active={isSel(x.r)} onPress={() => onSelect(s, x.r)} />
+                      <Cell value={s[COL[x.r]] != null ? String(s[COL[x.r]]) : ''} hint={all[k].shown?.reps != null ? String(all[k].shown!.reps) : (targetText ?? '')} active={isSel(x.r)} onPress={() => onSelect(s, x.r)} />
                     </View>
                   </View>
                 ))}
               </View>
-              <Pressable onPress={() => onToggle(s)} hitSlop={6} style={{ width: 44, alignItems: 'center' }}>
+              <Pressable onPress={() => {
+                // Checking a set with empty cells takes over the grey suggestion.
+                if (!s.completedAt) sides.forEach((x, k) => {
+                  const sh = all[k].shown;
+                  if (!sh) return;
+                  const needW = mode !== 'none' && s[COL[x.w]] == null && sh.weightKg != null;
+                  const needR = s[COL[x.r]] == null && sh.reps != null;
+                  if (needW || needR) onFill(s.id, x.w, x.r, needW ? sh.weightKg : undefined, needR ? sh.reps! : (s[COL[x.r]] as number | null) ?? sh.reps!);
+                });
+                onToggle(s);
+              }} hitSlop={6} style={{ width: 44, alignItems: 'center' }}>
                 <View style={{ width: 30, height: 30, borderRadius: colors.retro ? 0 : 8, borderWidth: 2, borderColor: s.completedAt ? colors.success : colors.border, backgroundColor: s.completedAt ? colors.success : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                   {s.completedAt ? <Text style={{ color: colors.onAccent, fontWeight: '900' }}>✓</Text> : null}
                 </View>
@@ -862,14 +876,23 @@ function Action({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-function Cell({ value, active, onPress, sub }: { value: string; active: boolean; onPress: () => void; sub?: string }) {
+function Cell({ value, hint, active, onPress, sub }: { value: string; hint?: string; active: boolean; onPress: () => void; sub?: string }) {
   return (
     <Pressable onPress={onPress} style={{ marginHorizontal: 4, height: 40, borderRadius: colors.retro ? 0 : 10, alignItems: 'center', justifyContent: 'center',
       backgroundColor: colors.surfaceAlt, borderWidth: 2, borderColor: active ? colors.text : 'transparent' }}>
-      <Text style={{ color: value ? colors.text : colors.textDim, fontSize: sub ? 15 : 17, fontWeight: '600' }}>{value || '–'}</Text>
+      <Text style={{ color: value ? colors.text : mixHex(colors.textDim, colors.surfaceAlt, 0.35), fontSize: sub ? 15 : 17, fontWeight: value ? '600' : '500' }}>{value || hint || '–'}</Text>
       {sub && <Text style={{ color: colors.textDim, fontSize: 10, marginTop: -2 }}>{sub}</Text>}
     </Pressable>
   );
+}
+
+/** Stable color per muscle group for its tag. */
+function groupColor(name: string): string {
+  const fixed: Record<string, string> = { Back: TILE.blue, Chest: TILE.orange, Shoulders: TILE.purple, Arms: TILE.pink, Biceps: TILE.pink, Triceps: TILE.indigo, Legs: TILE.green, Quads: TILE.green, Hamstrings: TILE.teal, Glutes: TILE.red, Calves: TILE.cyan, Core: '#F5B400', Abs: '#F5B400' };
+  if (fixed[name]) return fixed[name];
+  const pal = Object.values(TILE);
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return pal[h % pal.length];
 }
 
 const round = (n: number) => String(Math.round(n * 100) / 100);

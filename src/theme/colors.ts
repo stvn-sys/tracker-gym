@@ -61,11 +61,11 @@ export function applyTheme(theme: ThemeName, accent: Accent, retro?: { bg: strin
   fonts.semibold = undefined;
   colors.mf = false;
   if (theme === 'mf') {
-    // Near-monochrome: black background, white text, white primary buttons with black text.
+    // Black background, dark grey cards, white text, teal accent and green for completed things.
     Object.assign(colors, {
-      bg: '#000000', surface: '#121214', surfaceAlt: '#1E1E21', border: '#2A2A2E',
-      text: '#FFFFFF', textDim: '#8C8C93', accent: '#FFFFFF', accentDim: '#2C2C30',
-      danger: '#FF5A52', success: '#FFFFFF', onAccent: '#000000', retro: false, mf: true, radius: 18,
+      bg: '#000000', surface: '#141416', surfaceAlt: '#222225', border: '#2C2C30',
+      text: '#FFFFFF', textDim: '#8C8C93', accent: '#2CC5B5', accentDim: '#0F3A36',
+      danger: '#FF5A52', success: '#34C77B', onAccent: '#00110F', retro: false, mf: true, radius: 18,
     });
     fonts.body = 'Inter_400Regular';
     fonts.medium = 'Inter_500Medium';
@@ -95,7 +95,7 @@ export function applyTheme(theme: ThemeName, accent: Accent, retro?: { bg: strin
   colors.accent = ACCENTS[accent] ?? ACCENTS.blue;
   colors.accentDim = mixHex(colors.accent, colors.bg, 0.72);
   // Positive states (calories left, resume, completed sets, goal reached) follow the accent too.
-  colors.success = colors.accent;
+  colors.success = '#34C77B';
   colors.onAccent = '#06121F';
   colors.retro = false;
   colors.radius = 14;
