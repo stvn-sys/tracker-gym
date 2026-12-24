@@ -2,6 +2,16 @@
 
 ## Open (next version)
 
+- Restyle the whole app after the user's reference screenshots (style only, no copying of names, logos or artwork):
+  - Flat, calm, dark grey surfaces (header and cards slightly lighter than the page), no rounded "pill" look: small corner radius (4–6), thin divider lines between rows instead of floating boxes.
+  - Typography: clear hierarchy, bold title, small grey uppercase overline labels (e.g. muscle group, "WEIGHT", "REPS", "LOG"), regular-weight list titles; less shouting uppercase on everything.
+  - Lists (routines, exercises, programs): grey overline category, title, small square grey tag chips (e.g. "3/WEEK"), chevron on the right, divider lines.
+  - Workout screen: compact header (title + subtitle in grey), exercise card with a small colored muscle tag with a few bars before the text, name plus history and ⋯ icons on one line, equipment as a grey subline, rep-range note in a muted colored bar, set rows: ⋯ menu, dark square weight and reps cells, outlined square log box on the right (accent outline on the next set to do).
+  - Set ⋯ menu as a dark popover: Add set below, Skip set, Delete set (red).
+  - One accent color used sparingly for selected buttons and Save; segmented choice buttons as outlined rectangles that fill with the accent when selected.
+  - Bottom tab bar: outline icons with small labels.
+  - Undo the 2.15.0 look (teal buttons, big rounded cards, heavy uppercase).
+
 ## Done in Kinetic 2.15.0
 
 - Workout screen set rows: compact single row per set: set number, kg, reps, log check (no round number badge, tighter spacing).
