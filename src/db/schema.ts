@@ -364,4 +364,15 @@ export const MIGRATIONS: string[] = [
   UPDATE exercises SET primary_muscle = 'glutes', secondary_muscles = '["deep_hip_rotators","glute_medius","glute_minimus","sartorius","psoas"]', updated_at = CAST(strftime('%s','now') AS INTEGER) * 1000
     WHERE deleted_at IS NULL AND lower(name) IN ('hip ext rot', 'hip external rotation');
   `,
+  // 24: detailed neck and wrist muscles ('neck' is now the neck flexors).
+  `
+  UPDATE exercises SET primary_muscle = 'neck_extensors', secondary_muscles = '["levator_scapulae","traps"]', updated_at = CAST(strftime('%s','now') AS INTEGER) * 1000
+    WHERE deleted_at IS NULL AND primary_muscle = 'neck' AND lower(name) LIKE '%neck ext%';
+  UPDATE exercises SET primary_muscle = 'scalenes', secondary_muscles = '["neck"]', updated_at = CAST(strftime('%s','now') AS INTEGER) * 1000
+    WHERE deleted_at IS NULL AND primary_muscle = 'neck' AND (lower(name) LIKE '%side%' OR lower(name) LIKE '%lateral%');
+  UPDATE exercises SET primary_muscle = 'wrist_deviators', updated_at = CAST(strftime('%s','now') AS INTEGER) * 1000
+    WHERE deleted_at IS NULL AND (lower(name) LIKE '%deviation%');
+  UPDATE exercises SET secondary_muscles = '["biceps","brachioradialis","forearms"]', updated_at = CAST(strftime('%s','now') AS INTEGER) * 1000
+    WHERE deleted_at IS NULL AND primary_muscle = 'brachialis' AND lower(name) LIKE '%hammer%';
+  `,
 ];

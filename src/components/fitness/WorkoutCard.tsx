@@ -60,6 +60,16 @@ export function PlayButton({ label, onPress, filled }: { label: string; onPress:
   );
 }
 
+/** "Every day", "Mon–Fri" or "Sun · Wed · Fri" (week starts Monday). */
+export function daysLabel(weekdays: number[]): string {
+  if (!weekdays.length) return 'No days';
+  if (weekdays.length === 7) return 'Every day';
+  const order = [1, 2, 3, 4, 5, 6, 0].filter((d) => weekdays.includes(d));
+  const pos = (d: number) => (d + 6) % 7;
+  const contiguous = order.length >= 3 && order.every((d, i) => i === 0 || pos(d) === pos(order[i - 1]) + 1);
+  return contiguous ? `${DAYS[order[0]]}–${DAYS[order[order.length - 1]]}` : order.map((d) => DAYS[d]).join(' · ');
+}
+
 /**
  * A workout of a routine: compact (name, days, sets/time, muscle groups, ▶). Tap to open the
  * exercise list; ⋯ holds edit / share / move / duplicate / delete.
@@ -70,16 +80,14 @@ export function WorkoutCard({ w, showDays, onStart, onMenu }: {
   const [open, setOpen] = useState(false);
   const meta = useWorkoutMeta()(w);
   const groups = useWorkoutGroups()(w);
-  const days = showDays ? (w.weekdays.length ? w.weekdays.map((d) => DAYS[d]).join(' + ') : 'No days') : '';
+  const days = showDays ? daysLabel(w.weekdays) : '';
   return (
     <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, borderWidth: colors.retro ? 2 : 0, borderColor: colors.text,
       paddingLeft: 16, paddingRight: 14, paddingTop: 14, paddingBottom: open ? 6 : 14, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Pressable onPress={() => setOpen((o) => !o)} style={{ flex: 1, minWidth: 0, gap: 2 }} accessibilityRole="button" accessibilityLabel={`${w.name}, ${open ? 'close' : 'open'}`}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 17, fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>{w.name}</Text>
-            {days ? <Text style={{ color: colors.textDim, fontSize: 13 }}>{days}</Text> : null}
-          </View>
+          <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>{w.name}</Text>
+          {days ? <Text style={{ color: colors.textDim, fontSize: 13 }} numberOfLines={1}>{days}</Text> : null}
           <Text style={{ color: colors.textDim, fontSize: 13 }}>{meta}</Text>
           {!open && groups.length > 0 && (
             <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '500', marginTop: 6 }} numberOfLines={1}>
