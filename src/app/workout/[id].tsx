@@ -29,7 +29,6 @@ import { Button, inputStyle, styles } from '../../components/ui';
 import { detailLines, loadMode, snapToList, stepInList, WEIGHT_LIST_EQ, type LoadMode, type WeightListEq } from '../../data/equipment';
 import { formatWeight, fromDisplay, toDisplay } from '../../domain/units';
 import { autoSuggest, formatDuration, formatTarget } from '../../domain/workout';
-import { MUSCLE_LABEL } from '../../data/muscles';
 import { useMuscleGroups } from '../../components/useMuscleGroups';
 import { latestBodyweightKg } from '../../repo/bodyweight';
 import { mixHex } from '../../domain/volume';
@@ -405,13 +404,13 @@ export default function ActiveWorkout() {
       {prefs.keepAwake && <KeepAwake />}
       <Stack.Screen options={SCREEN_OPTIONS} />
       {/* Own header (instead of the stack's) so it shrinks into the workout bar with the rest. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: insets.top + 8, paddingBottom: 10, paddingHorizontal: 12, backgroundColor: colors.mf ? colors.surface : undefined }}>
         <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Minimize workout" style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="back" size={24} color={colors.text} />
         </Pressable>
         <Text numberOfLines={1} style={{ textTransform: 'uppercase', flex: 1, color: colors.text, fontWeight: '700', fontSize: 16 }}>{title}</Text>
-        <Pressable onPress={finish} hitSlop={10} style={colors.mf ? { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 } : undefined}>
-          <Text style={{ textTransform: 'uppercase', color: colors.mf ? colors.onAccent : colors.success, fontWeight: colors.mf ? '600' : '800', fontSize: colors.mf ? 14 : 16 }}>Finish</Text>
+        <Pressable onPress={finish} hitSlop={10} style={colors.mf ? { backgroundColor: colors.accent, borderRadius: 4, paddingHorizontal: 14, paddingVertical: 7 } : undefined}>
+          <Text style={{ color: colors.mf ? colors.onAccent : colors.success, fontWeight: colors.mf ? '600' : '800', fontSize: colors.mf ? 14 : 16 }}>Finish</Text>
         </Pressable>
       </View>
 
@@ -441,7 +440,7 @@ export default function ActiveWorkout() {
               onDragStart={() => { tick(); setSel(null); setDrag({ id: e.id, dx: 0 }); }}
               onDragMove={(dx) => setDrag({ id: e.id, dx })}
               onDragEnd={(dx) => { setDrag(null); moveInStrip(e.id, Math.round(dx / STRIP_STEP)); }}
-              style={{ width: 92, height: 64, borderRadius: colors.retro ? 0 : 12, padding: 8, justifyContent: 'space-between',
+              style={{ width: 92, height: 64, borderRadius: colors.retro ? 0 : 6, padding: 8, justifyContent: 'space-between',
                 backgroundColor: on ? colors.accentDim : colors.surface,
                 borderWidth: dragging ? 2 : 1, borderColor: dragging ? colors.text : on ? colors.accent : done ? colors.success : colors.border,
                 ...(dragging ? { zIndex: 10, elevation: 6, opacity: 0.92, transform: [{ translateX: drag.dx }, { scale: 1.05 }] } : {}) }}>
@@ -456,7 +455,7 @@ export default function ActiveWorkout() {
           );
         })}
         <Pressable onPress={() => setPicker({ kind: 'add' })}
-          style={{ width: 64, height: 64, borderRadius: colors.retro ? 0 : 12, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' }}>
+          style={{ width: 64, height: 64, borderRadius: colors.retro ? 0 : 6, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' }}>
           <Text style={{ color: colors.textDim, fontSize: 26 }}>+</Text>
         </Pressable>
       </ScrollView>
@@ -484,6 +483,7 @@ export default function ActiveWorkout() {
                 onSelect={select}
                 onToggle={(s) => toggleComplete(s, we)}
                 onDelete={removeSet}
+                onSkip={(s) => { tick(); writeSet(s.id, { completedAt: nowTs() }); setSel(null); }}
                 prevMode={prefs.prevColumn}
                 group={groups.groupOf(we.exercise.primaryMuscle)}
                 bodyKg={bodyKg}
@@ -532,11 +532,11 @@ export default function ActiveWorkout() {
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Pressable disabled={pageIdx === 0} onPress={() => goTo(pageIdx - 1)}
-              style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 14, alignItems: 'center', backgroundColor: colors.surfaceAlt, opacity: pageIdx === 0 ? 0.35 : 1 }}>
+              style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 6, alignItems: 'center', backgroundColor: colors.surfaceAlt, opacity: pageIdx === 0 ? 0.35 : 1 }}>
               <Text style={{ color: colors.text, fontWeight: '700' }}>‹ Previous exercise</Text>
             </Pressable>
             <Pressable onPress={() => (isLastPage ? finish() : goTo(pageIdx + 1))}
-              style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 14, alignItems: 'center', backgroundColor: isLastPage ? colors.success : colors.accent }}>
+              style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 6, alignItems: 'center', backgroundColor: isLastPage ? colors.success : colors.accent }}>
               <Text style={{ color: colors.onAccent, fontWeight: '800' }}>{isLastPage ? 'Finish workout' : 'Next exercise ›'}</Text>
             </Pressable>
           </View>
@@ -550,7 +550,7 @@ export default function ActiveWorkout() {
 
       <Modal visible={reorder != null} transparent animationType="slide" onRequestClose={() => setReorder(null)}>
         <Pressable style={{ flex: 1, backgroundColor: '#000a' }} onPress={() => setReorder(null)} />
-        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 20, borderTopRightRadius: colors.retro ? 0 : 20, padding: 16, gap: 8, maxHeight: '75%' }}>
+        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 6, borderTopRightRadius: colors.retro ? 0 : 6, padding: 16, gap: 8, maxHeight: '75%' }}>
           <Text style={[styles.section, { marginTop: 0 }]}>Reorder exercises</Text>
           <Text style={styles.dim}>Supersets move together · the small arrows change the order inside a superset.</Text>
           <ScrollView contentContainerStyle={{ gap: 6 }}>
@@ -622,7 +622,7 @@ export default function ActiveWorkout() {
 
       <Modal visible={!!noteFor} transparent animationType="fade" onRequestClose={() => setNoteFor(null)}>
         <View style={{ flex: 1, backgroundColor: '#000a', justifyContent: 'center', padding: 24, paddingBottom: 24 + keyboard }}>
-          <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 16, padding: 16, gap: 12 }}>
+          <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, padding: 16, gap: 12 }}>
             <Text style={styles.section}>Notes</Text>
             <Text style={styles.dim}>Exercise notes · shown every time</Text>
             <TextInput value={keepText} onChangeText={setKeepText} multiline placeholder="Seat height 4, grip just outside shoulders…"
@@ -653,7 +653,7 @@ function weightText(kg: number | null, mode: LoadMode, unit: 'kg' | 'lbs', withU
   return mode === 'assisted' ? `−${v}` : mode === 'added' ? `+${v}` : v;
 }
 
-function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, actions, onAddSet, onSetWeight, gymName, onSetUp, prevMode, group, bodyKg, onHistory, onFill, onWarmups }: {
+function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, onSkip, actions, onAddSet, onSetWeight, gymName, onSetUp, prevMode, group, bodyKg, onHistory, onFill, onWarmups }: {
   we: WorkoutExercise; unit: 'kg' | 'lbs'; meta: string[];
   /** What the second column shows: last session's set, or the suggested next step. */
   prevMode: 'previous' | 'auto';
@@ -668,6 +668,7 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
   onSelect: (s: WorkoutSet, f: Field) => void;
   onToggle: (s: WorkoutSet) => void;
   onDelete: (s: WorkoutSet) => void;
+  onSkip: (s: WorkoutSet) => void;
   actions: { label: string; onPress: () => void }[];
   onAddSet: () => void;
   onSetWeight: (setId: string, field: Field, kg: number) => void;
@@ -680,28 +681,27 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
   const uni = we.exercise.laterality === 'unilateral';
   const weightHead = mode === 'assisted' ? `−${unit}` : mode === 'added' ? `+${unit}` : unit;
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, padding: 14, borderWidth: colors.retro ? 1 : 0, borderColor: colors.border }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: colors.retro ? 0 : 6, backgroundColor: mixHex(groupColor(group), colors.surface, 0.75), marginBottom: 4 }}>
-            <Text style={{ color: colors.retro ? colors.text : groupColor(group), fontSize: 11, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' }}>{group}</Text>
-          </View>
-          <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 21, fontWeight: colors.mf ? '700' : '800' }}>{we.exercise.name}</Text>
+    <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, padding: 12, borderWidth: colors.retro ? 1 : 0, borderColor: colors.border }}>
+      <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 7, paddingVertical: 3, borderRadius: colors.retro ? 0 : 3, backgroundColor: colors.retro ? 'transparent' : mixHex(groupColor(group), colors.surface, 0.55), marginBottom: 6 }}>
+        <View style={{ flexDirection: 'row', gap: 2 }}>
+          {[0, 1, 2].map((k) => <View key={k} style={{ width: 3, height: 11, borderRadius: 1, backgroundColor: colors.retro ? colors.text : groupColor(group) }} />)}
         </View>
-        <Pressable onPress={onHistory} hitSlop={10} accessibilityLabel="History" style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: colors.text, fontSize: 17 }}>↺</Text>
-        </Pressable>
+        <Text style={{ color: colors.text, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase' }}>{group}</Text>
       </View>
-      {we.exercise.equipment === 'bodyweight' && bodyKg != null && (
-        <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '600', marginTop: 4 }}>Bodyweight @ {formatWeight(bodyKg, unit, true)}</Text>
-      )}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6, marginBottom: 4 }}>
-        {[we.exercise.primaryMuscle, ...we.exercise.secondaryMuscles].map((m, i) => (
-          <View key={m} style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: colors.retro ? 0 : 999, backgroundColor: i === 0 ? colors.surfaceAlt : 'transparent', borderWidth: 1, borderColor: i === 0 ? colors.surfaceAlt : colors.border }}>
-            <Text style={{ color: i === 0 ? colors.text : colors.textDim, fontSize: 12, fontWeight: '500' }}>{MUSCLE_LABEL[m]}</Text>
-          </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Text style={{ flex: 1, color: colors.text, fontSize: 18, fontWeight: '700' }}>{we.exercise.name}</Text>
+        <Pressable onPress={onHistory} hitSlop={8} accessibilityLabel="History" style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: colors.text, fontSize: 19 }}>↺</Text>
+        </Pressable>
+        {actions.filter((x) => x.label === '⋯').map((x) => (
+          <Pressable key="more" onPress={x.onPress} hitSlop={8} accessibilityLabel="More" style={{ width: 30, height: 34, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>⋮</Text>
+          </Pressable>
         ))}
       </View>
+      {we.exercise.equipment === 'bodyweight' && bodyKg != null && (
+        <Text style={{ color: colors.textDim, fontSize: 13, marginTop: 2 }}>Bodyweight @ {formatWeight(bodyKg, unit, true)}</Text>
+      )}
       {meta.map((m, i) => <Text key={i} style={styles.dim}>{m}</Text>)}
       {onSetUp && (
         <Pressable onPress={onSetUp} hitSlop={6} style={{ marginTop: 4 }}>
@@ -711,7 +711,7 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 12 }}>
         <WarmupCounter count={we.sets.filter((s) => s.isWarmup).length} onChange={onWarmups} />
-        {actions.map((a) => <Action key={a.label} label={a.label} onPress={a.onPress} />)}
+        {actions.filter((a) => a.label !== '⋯').map((a) => <Action key={a.label} label={a.label} onPress={a.onPress} />)}
       </ScrollView>
 
       {we.exercise.notes && (
@@ -722,17 +722,26 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
       )}
       {we.note && <Text style={{ color: colors.textDim, fontStyle: 'italic', marginBottom: 8 }}>Today: {we.note}</Text>}
 
+      {(() => {
+        const t = formatTarget(working[0] ? { min: working[0].targetMin, max: working[0].targetMax } : null);
+        return t ? (
+          <View style={{ backgroundColor: colors.retro ? 'transparent' : '#5E5326', borderRadius: colors.retro ? 0 : 3, paddingHorizontal: 10, paddingVertical: 7, marginBottom: 6, borderWidth: colors.retro ? 1 : 0, borderColor: colors.border }}>
+            <Text style={{ color: colors.retro ? colors.text : '#F1E4B3', fontSize: 13 }}>✎ {t} reps</Text>
+          </View>
+        ) : null;
+      })()}
       <View style={rowStyle}>
-        <Text style={[head, { width: 32 }]}>Set</Text>
+        <Text style={[head, { width: 32 }]}> </Text>
         <View style={{ flex: mode === 'none' ? 1 : 2, flexDirection: 'row' }}>
           {uni && <Text style={[head, { width: 18 }]}> </Text>}
           {mode !== 'none' && <Text style={[head, { flex: 1 }]}>{weightHead}</Text>}
           <Text style={[head, { flex: 1 }]}>Reps</Text>
         </View>
-        <Text style={[head, { width: 44 }]}>✓</Text>
+        <Text style={[head, { width: 44 }]}>Log</Text>
       </View>
 
-      {we.sets.map((s) => {
+      {we.sets.map((s, _i, list) => {
+        const nextId = list.find((x) => !x.completedAt)?.id;
         const workingIdx = working.indexOf(s);
         const prev = s.isWarmup ? undefined : we.previous[workingIdx];
         const isSel = (f: Field) => sel?.setId === s.id && sel.field === f;
@@ -751,7 +760,16 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
         return (
           <SwipeRow key={s.id} onDelete={() => onDelete(s)}>
             <View style={[rowStyle, { backgroundColor: s.completedAt ? mixHex(colors.success, colors.surface, 0.82) : 'transparent', borderRadius: colors.retro ? 0 : 10 }]}>
-              <Text style={{ width: 32, textAlign: 'center', color: s.isWarmup ? '#F5B400' : colors.text, fontWeight: '700', fontSize: 15 }}>{s.isWarmup ? 'W' : workingIdx + 1}</Text>
+              <Pressable hitSlop={6} accessibilityLabel="Set options" style={{ width: 32, alignItems: 'center' }}
+                onPress={() => showAlert(s.isWarmup ? 'Warm-up set' : `Set ${workingIdx + 1}`, undefined, [
+                  { text: 'Add set below', onPress: onAddSet },
+                  ...(!s.completedAt ? [{ text: 'Skip set', onPress: () => onSkip(s) }] : []),
+                  { text: 'Delete set', style: 'destructive' as const, onPress: () => onDelete(s) },
+                  { text: 'Cancel', style: 'cancel' as const },
+                ])}>
+                <Text style={{ color: s.isWarmup ? '#F5B400' : colors.textDim, fontWeight: '700', fontSize: 12 }}>{s.isWarmup ? 'W' : workingIdx + 1}</Text>
+                <Text style={{ color: colors.text, fontSize: 16, fontWeight: '800', lineHeight: 16 }}>⋮</Text>
+              </Pressable>
               <View style={{ flex: mode === 'none' ? 1 : 2, gap: 6 }}>
                 {sides.map((x, k) => (
                   <View key={x.tag || 'one'} style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -782,7 +800,7 @@ function ExerciseBlock({ we, unit, meta, sel, onSelect, onToggle, onDelete, acti
                 });
                 onToggle(s);
               }} hitSlop={6} style={{ width: 44, alignItems: 'center' }}>
-                <View style={{ width: 30, height: 30, borderRadius: colors.retro ? 0 : 8, borderWidth: 2, borderColor: s.completedAt ? colors.success : colors.border, backgroundColor: s.completedAt ? colors.success : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 30, height: 30, borderRadius: colors.retro ? 0 : 3, borderWidth: 2, borderColor: s.completedAt || s.id === nextId ? colors.success : colors.textDim, backgroundColor: s.completedAt ? colors.success : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                   {s.completedAt ? <Text style={{ color: colors.onAccent, fontWeight: '900' }}>✓</Text> : null}
                 </View>
               </Pressable>
@@ -870,7 +888,7 @@ function WarmupCounter({ count, onChange }: { count: number; onChange: (n: numbe
 
 function Action({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }}>
+    <Pressable onPress={onPress} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }}>
       <Text style={{ color: colors.text, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );
@@ -878,7 +896,7 @@ function Action({ label, onPress }: { label: string; onPress: () => void }) {
 
 function Cell({ value, hint, active, onPress, sub }: { value: string; hint?: string; active: boolean; onPress: () => void; sub?: string }) {
   return (
-    <Pressable onPress={onPress} style={{ marginHorizontal: 4, height: 40, borderRadius: colors.retro ? 0 : 10, alignItems: 'center', justifyContent: 'center',
+    <Pressable onPress={onPress} style={{ marginHorizontal: 4, height: 40, borderRadius: colors.retro ? 0 : colors.mf ? 3 : 10, alignItems: 'center', justifyContent: 'center',
       backgroundColor: colors.surfaceAlt, borderWidth: 2, borderColor: active ? colors.text : 'transparent' }}>
       <Text style={{ color: value ? colors.text : mixHex(colors.textDim, colors.surfaceAlt, 0.35), fontSize: sub ? 15 : 17, fontWeight: value ? '600' : '500' }}>{value || hint || '–'}</Text>
       {sub && <Text style={{ color: colors.textDim, fontSize: 10, marginTop: -2 }}>{sub}</Text>}
@@ -897,4 +915,4 @@ function groupColor(name: string): string {
 
 const round = (n: number) => String(Math.round(n * 100) / 100);
 const rowStyle = { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 } as const;
-const head = { color: colors.textDim, fontSize: 12, textAlign: 'center', fontWeight: '600' } as const;
+const head = { color: colors.textDim, fontSize: 12, textAlign: 'center', fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 } as const;

@@ -70,7 +70,7 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }:
   const sizes = [...stock].sort((a, b) => b.kg - a.kg);
 
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 16, padding: 12, gap: 10, marginTop: 4 }}>
+    <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, padding: 12, gap: 10, marginTop: 4 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '800', letterSpacing: 0.5 }}>PLATES · {setLabel.toUpperCase()}</Text>
         <Text style={{ color: colors.text, fontSize: 22, fontWeight: '900' }}>{total(perSide)} <Text style={{ fontSize: 13, color: colors.textDim }}>kg{unilateral ? '/side' : ''}</Text></Text>
@@ -101,7 +101,7 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }:
         <Text style={{ color: extra ? colors.text : colors.textDim, fontWeight: '700', minWidth: 52, textAlign: 'center' }}>{extra} kg</Text>
         <Pressable hitSlop={6} onPress={() => setExtra((x) => r2(x + 2.5))} style={smallBtn(false)}><Text style={{ color: colors.text, fontWeight: '700' }}>+</Text></Pressable>
         {bumperKg.size > 0 && (
-          <Pressable onPress={() => setBumpers((b) => !b)} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: colors.retro ? 0 : 999, backgroundColor: bumpers ? colors.accent : colors.surfaceAlt }}>
+          <Pressable onPress={() => setBumpers((b) => !b)} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: colors.retro ? 0 : 6, backgroundColor: bumpers ? colors.accent : colors.surfaceAlt }}>
             <Text style={{ color: bumpers ? colors.onAccent : colors.text, fontWeight: '600', fontSize: 13 }}>Bumpers</Text>
           </Pressable>
         )}
@@ -131,6 +131,6 @@ export function PlateLoader({ exercise, weightKg, setLabel, onChange, gymName }:
 }
 
 const smallBtn = (off: boolean) => ({
-  width: 28, height: 28, borderRadius: colors.retro ? 0 : 14, alignItems: 'center' as const, justifyContent: 'center' as const,
+  width: 28, height: 28, borderRadius: colors.retro ? 0 : 6, alignItems: 'center' as const, justifyContent: 'center' as const,
   backgroundColor: colors.surfaceAlt, opacity: off ? 0.35 : 1,
 });

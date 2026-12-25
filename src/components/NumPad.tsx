@@ -40,7 +40,7 @@ export function NumPad({ field, onKey, onDone, steps, onStep, hint, onAdjust, on
           {keys.map((k, i) => (
             <Pressable key={i} disabled={!k} onPress={() => onKey(k)}
               style={({ pressed }) => ({ width: colors.mf ? '31.6%' : '33.33%', height: 52, alignItems: 'center', justifyContent: 'center',
-                borderRadius: colors.mf ? 14 : 0, backgroundColor: colors.mf && k ? (pressed ? colors.border : colors.surfaceAlt) : 'transparent' })}>
+                borderRadius: colors.mf ? 6 : 0, backgroundColor: colors.mf && k ? (pressed ? colors.border : colors.surfaceAlt) : 'transparent' })}>
               <Text style={{ color: colors.text, fontSize: 24, fontWeight: colors.mf ? '500' : '400' }}>{k}</Text>
             </Pressable>
           ))}
@@ -58,7 +58,7 @@ export function NumPad({ field, onKey, onDone, steps, onStep, hint, onAdjust, on
             </View>
           )}
           <Pressable onPress={onDone} accessibilityLabel={field === 'weight' ? 'Next' : 'Done'}
-            style={{ flex: 1, minHeight: 52, borderRadius: colors.retro ? 0 : 14, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ flex: 1, minHeight: 52, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: colors.onAccent, fontSize: colors.mf ? 24 : 16, fontWeight: '700' }}>{colors.mf ? (field === 'weight' ? '→' : '✓') : field === 'weight' ? 'Next' : 'Done'}</Text>
           </Pressable>
         </View>
@@ -68,7 +68,7 @@ export function NumPad({ field, onKey, onDone, steps, onStep, hint, onAdjust, on
 }
 
 const sideKey = () => ({
-  height: 52, borderRadius: colors.retro ? 0 : 14, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
+  height: 52, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
 } as const);
 
 const stepBtn = () => ({

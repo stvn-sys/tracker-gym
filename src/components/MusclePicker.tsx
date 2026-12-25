@@ -38,7 +38,7 @@ export function MusclePicker({ primary, secondary, onChange }: {
   return (
     <View style={{ gap: 12 }}>
       {/* Summary */}
-      <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 14, padding: 12, gap: 6 }}>
+      <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, padding: 12, gap: 6 }}>
         <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.5 }}>PRIMARY</Text>
         <Text style={{ color: colors.accent, fontWeight: '800', fontSize: 16 }}>{MUSCLE_LABEL[primary]} <Text style={{ color: colors.textDim, fontWeight: '500', fontSize: 13 }}>· {groupOf(primary)}</Text></Text>
         <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.5, marginTop: 4 }}>SECONDARY</Text>
@@ -77,7 +77,7 @@ export function MusclePicker({ primary, secondary, onChange }: {
                           return (
                             <Pressable key={m} onPress={() => tap(m)}
                               style={{
-                                paddingHorizontal: 12, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, borderWidth: 1.5,
+                                paddingHorizontal: 12, paddingVertical: 8, borderRadius: colors.retro ? 0 : 6, borderWidth: 1.5,
                                 borderColor: isP || isS ? colors.accent : colors.border,
                                 backgroundColor: isP ? colors.accent : isS ? colors.accentDim : colors.surfaceAlt,
                               }}>

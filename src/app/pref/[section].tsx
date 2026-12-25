@@ -256,7 +256,7 @@ function MuscleGroupsSection() {
         Groups are used for the muscle filters, the muscle picker and volume per muscle. Muscles that are in no group show under “Other”.
       </Text>
       {groups.map((g, i) => (
-        <View key={`${g.name}-${i}`} style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 14, padding: 12, gap: 10 }}>
+        <View key={`${g.name}-${i}`} style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, padding: 12, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Pressable onPress={() => setOpen(open === i ? null : i)} hitSlop={8}><Text style={{ color: colors.textDim, width: 16 }}>{open === i ? '▾' : '▸'}</Text></Pressable>
             <CommitInput initial={g.name} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, fontWeight: '700', paddingVertical: 4 }}
@@ -273,7 +273,7 @@ function MuscleGroupsSection() {
                   const on = g.muscles.includes(m);
                   return (
                     <Pressable key={m} onPress={() => patch(i, { muscles: on ? g.muscles.filter((x) => x !== m) : [...g.muscles, m] })}
-                      style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: colors.retro ? 0 : 999, backgroundColor: on ? colors.accent : colors.surfaceAlt }}>
+                      style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: colors.retro ? 0 : 6, backgroundColor: on ? colors.accent : colors.surfaceAlt }}>
                       <Text style={{ color: on ? colors.onAccent : colors.text, fontWeight: on ? '800' : '600', fontSize: 13 }}>{MUSCLE_LABEL[m]}</Text>
                     </Pressable>
                   );
@@ -282,7 +282,7 @@ function MuscleGroupsSection() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <TextInput value={groupMuscle} onChangeText={setGroupMuscle} onSubmitEditing={() => { addMuscle(groupMuscle, i); setGroupMuscle(''); }}
                   placeholder={`New muscle in ${g.name}`} placeholderTextColor={colors.textDim} style={[inputStyle, { flex: 1, minWidth: 0, paddingVertical: 8 }]} />
-                <Pressable onPress={() => { addMuscle(groupMuscle, i); setGroupMuscle(''); }} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.text }}>
+                <Pressable onPress={() => { addMuscle(groupMuscle, i); setGroupMuscle(''); }} style={{ paddingHorizontal: 16, paddingVertical: 10, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.text }}>
                   <Text style={{ color: colors.bg, fontWeight: '700' }}>Add</Text>
                 </Pressable>
               </View>
@@ -317,7 +317,7 @@ function MuscleGroupsSection() {
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}>
           <TextInput value={newMuscle} onChangeText={setNewMuscle} onSubmitEditing={() => { addMuscle(newMuscle); setNewMuscle(''); }} placeholder="Add a muscle, e.g. Serratus"
             placeholderTextColor={colors.textDim} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
-          <Pressable onPress={() => { addMuscle(newMuscle); setNewMuscle(''); }} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.text }}>
+          <Pressable onPress={() => { addMuscle(newMuscle); setNewMuscle(''); }} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.text }}>
             <Text style={{ color: colors.bg, fontWeight: '700' }}>Add</Text>
           </Pressable>
         </View>
@@ -450,7 +450,7 @@ function LookSection() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {(Object.keys(ACCENTS) as Accent[]).map((a) => (
                 <Pressable key={a} onPress={() => setPrefs({ accent: a })} accessibilityLabel={a}
-                  style={{ width: 40, height: 40, borderRadius: colors.retro ? 0 : 20, backgroundColor: ACCENTS[a], borderWidth: prefs.accent === a ? 3 : 0, borderColor: colors.text }} />
+                  style={{ width: 40, height: 40, borderRadius: colors.retro ? 0 : 6, backgroundColor: ACCENTS[a], borderWidth: prefs.accent === a ? 3 : 0, borderColor: colors.text }} />
               ))}
             </View>
           </View>

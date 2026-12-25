@@ -184,7 +184,7 @@ export default function WorkoutEditor() {
 
       <Modal visible={menuItem != null} transparent animationType="fade" onRequestClose={() => setMenuFor(null)}>
         <Pressable style={{ flex: 1, backgroundColor: '#000a', justifyContent: 'flex-end' }} onPress={() => setMenuFor(null)}>
-          <Pressable style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 20, borderTopRightRadius: colors.retro ? 0 : 20, padding: 8, paddingBottom: 24 }}>
+          <Pressable style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 6, borderTopRightRadius: colors.retro ? 0 : 6, padding: 8, paddingBottom: 24 }}>
             <Text style={[styles.dim, { textAlign: 'center', padding: 10 }]}>{menuEx?.name}</Text>
             {canLinkPrev && <MenuRow label="Superset with previous" onPress={() => { linkWithNext(menuFor! - 1); setMenuFor(null); }} />}
             {canLinkNext && <MenuRow label="Superset with next" onPress={() => { linkWithNext(menuFor!); setMenuFor(null); }} />}

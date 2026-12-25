@@ -75,7 +75,7 @@ export function WeekStrip() {
             <Pressable key={d} disabled={!doneId} onPress={() => doneId && router.push({ pathname: '/history/[id]', params: { id: doneId } })}
               style={{ alignItems: 'center', gap: 6, flex: 1 }}>
               <Text style={{ color: colors.textDim, fontSize: 12, fontWeight: '500' }}>{LETTERS[date.getDay()]}</Text>
-              <View style={{ width: 36, height: 36, borderRadius: colors.retro ? 0 : 18, alignItems: 'center', justifyContent: 'center',
+              <View style={{ width: 36, height: 36, borderRadius: colors.retro ? 0 : 6, alignItems: 'center', justifyContent: 'center',
                 backgroundColor: isToday ? colors.accent : 'transparent', borderWidth: colors.retro && isToday ? 2 : 0, borderColor: colors.text }}>
                 <Text style={{ color: isToday ? colors.onAccent : d > today ? colors.textDim : colors.text, fontWeight: '600', fontSize: 15 }}>{date.getDate()}</Text>
               </View>

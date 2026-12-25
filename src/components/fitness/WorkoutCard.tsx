@@ -30,7 +30,7 @@ export function useWorkoutGroups() {
 /** Round pill with a muscle group name; `more` = the "+N" pill. */
 export function GroupChip({ label, more, small }: { label: string; more?: boolean; small?: boolean }) {
   return (
-    <View style={{ paddingHorizontal: small ? 10 : 11, paddingVertical: small ? 4 : 5, borderRadius: colors.retro ? 0 : 999,
+    <View style={{ paddingHorizontal: small ? 10 : 11, paddingVertical: small ? 4 : 5, borderRadius: colors.retro ? 0 : 6,
       backgroundColor: more ? 'transparent' : colors.surfaceAlt, borderWidth: more ? 1 : 0, borderColor: colors.border }}>
       <Text style={{ color: more ? colors.textDim : colors.text, fontSize: small ? 12 : 13, fontWeight: '500' }}>{label}</Text>
     </View>
@@ -53,7 +53,7 @@ export function GroupChips({ groups, max = 4, small }: { groups: string[]; max?:
 export function PlayButton({ label, onPress, filled }: { label: string; onPress: () => void; filled?: boolean }) {
   return (
     <Pressable accessibilityLabel={label} onPress={onPress} hitSlop={4}
-      style={{ width: 44, height: 44, borderRadius: colors.retro ? 0 : 22, alignItems: 'center', justifyContent: 'center',
+      style={{ width: 44, height: 44, borderRadius: colors.retro ? 0 : 6, alignItems: 'center', justifyContent: 'center',
         backgroundColor: filled ? colors.accent : colors.bg, borderWidth: filled ? 0 : 1, borderColor: colors.border }}>
       <Icon name="play" size={18} color={filled ? colors.onAccent : colors.text} />
     </Pressable>
@@ -72,7 +72,7 @@ export function WorkoutCard({ w, showDays, onStart, onMenu }: {
   const groups = useWorkoutGroups()(w);
   const days = showDays ? (w.weekdays.length ? w.weekdays.map((d) => DAYS[d]).join(' + ') : 'No days') : '';
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, borderWidth: colors.retro ? 2 : 0, borderColor: colors.text,
+    <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, borderWidth: colors.retro ? 2 : 0, borderColor: colors.text,
       paddingLeft: 16, paddingRight: 14, paddingTop: 14, paddingBottom: open ? 6 : 14, gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Pressable onPress={() => setOpen((o) => !o)} style={{ flex: 1, minWidth: 0, gap: 2 }} accessibilityRole="button" accessibilityLabel={`${w.name}, ${open ? 'close' : 'open'}`}>
@@ -89,7 +89,7 @@ export function WorkoutCard({ w, showDays, onStart, onMenu }: {
         </Pressable>
         {open && (
           <Pressable accessibilityLabel={`${w.name} options`} onPress={onMenu} hitSlop={4}
-            style={{ width: 44, height: 44, borderRadius: colors.retro ? 0 : 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}>
+            style={{ width: 44, height: 44, borderRadius: colors.retro ? 0 : 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt }}>
             <Icon name="more" size={18} color={colors.text} />
           </Pressable>
         )}
@@ -117,7 +117,7 @@ export function WorkoutCard({ w, showDays, onStart, onMenu }: {
 /** Thin dashed "+ Add …" row. */
 export function DashedAdd({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ height: 50, borderRadius: colors.retro ? 0 : 18, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable onPress={onPress} style={{ height: 50, borderRadius: colors.retro ? 0 : 6, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: colors.textDim, fontSize: 15, fontWeight: '500' }}>{label}</Text>
     </Pressable>
   );

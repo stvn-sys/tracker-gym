@@ -60,7 +60,7 @@ export function WodCard() {
   const name = active ? active.name : wod ? wod.name : 'Nothing planned';
 
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 22, borderWidth: colors.retro ? 2 : 0, borderColor: colors.text, padding: 18, gap: 14 }}>
+    <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, borderWidth: colors.retro ? 2 : 0, borderColor: colors.text, padding: 18, gap: 14 }}>
       <View style={{ gap: 4 }}>
         <Text style={{ color: colors.textDim, fontSize: 13, fontWeight: '500' }}>{label}</Text>
         <Text style={{ color: colors.text, fontSize: 32, fontWeight: '700', letterSpacing: colors.retro ? 0 : -0.6 }} numberOfLines={2}>{name}</Text>
@@ -70,7 +70,7 @@ export function WodCard() {
       </View>
       {!active && wod && <GroupChips groups={groups(wod)} />}
       <Pressable onPress={() => (active ? openWorkout(active.id) : startOrResume(db, wod?.id ?? null))}
-        style={{ height: 54, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.accent, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
+        style={{ height: 54, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.accent, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="play" size={18} color={colors.onAccent} />
         <Text style={{ color: colors.onAccent, fontWeight: '600', fontSize: 17 }}>{active ? `Resume ${active.name}` : wod ? `Start ${wod.name}` : 'Start empty workout'}</Text>
       </Pressable>

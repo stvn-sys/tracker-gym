@@ -101,7 +101,7 @@ function WeeklyVolume({ workouts }: { workouts: Routine[] }) {
   return (
     <View style={{ gap: 10 }}>
       <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>Weekly volume</Text>
-      <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, borderWidth: colors.retro ? 2 : 0, borderColor: colors.text, padding: 16, gap: 12 }}>
+      <View style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, borderWidth: colors.retro ? 2 : 0, borderColor: colors.text, padding: 16, gap: 12 }}>
         {!all && (
           <>
             <View style={{ flexDirection: 'row', gap: 16 }}>

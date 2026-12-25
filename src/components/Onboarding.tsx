@@ -107,11 +107,11 @@ export function Onboarding() {
       </ScrollView>
       <View style={{ flexDirection: 'row', gap: 10, padding: 16, paddingBottom: insets.bottom + 16, borderTopWidth: 1, borderTopColor: colors.border }}>
         {step > 0 && (
-          <Pressable onPress={() => setStep(step - 1)} style={{ paddingVertical: 14, paddingHorizontal: 20, borderRadius: colors.retro ? 0 : 14, backgroundColor: colors.surface }}>
+          <Pressable onPress={() => setStep(step - 1)} style={{ paddingVertical: 14, paddingHorizontal: 20, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.surface }}>
             <Text style={{ color: colors.text, fontWeight: '800' }}>Back</Text>
           </Pressable>
         )}
-        <Pressable onPress={next} style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 14, alignItems: 'center', backgroundColor: colors.accent }}>
+        <Pressable onPress={next} style={{ flex: 1, paddingVertical: 14, borderRadius: colors.retro ? 0 : 6, alignItems: 'center', backgroundColor: colors.accent }}>
           <Text style={{ color: colors.onAccent, fontWeight: '800' }}>{step === 0 ? 'Get started' : step === STEPS.length - 1 ? 'Finish' : 'Next'}</Text>
         </Pressable>
       </View>

@@ -48,7 +48,7 @@ function DialogView({ dialog, onGone }: { dialog: DialogState; onGone: () => voi
         <Animated.View style={[{ flex: 1, backgroundColor: '#000a' }, fadeStyle(v)]}>
           <Pressable style={{ flex: 1 }} onPress={() => close(cancel)} />
         </Animated.View>
-        <Animated.View style={[{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 22, borderTopRightRadius: colors.retro ? 0 : 22,
+        <Animated.View style={[{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 6, borderTopRightRadius: colors.retro ? 0 : 6,
           borderTopWidth: colors.retro ? 2 : 0, borderColor: colors.text, paddingHorizontal: 8, paddingTop: 10, paddingBottom: 28 }, slideUpStyle(v, 500)]}>
           <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 8 }} />
           <View style={{ paddingHorizontal: 12, paddingTop: 6, paddingBottom: 12, gap: 2 }}>
@@ -59,7 +59,7 @@ function DialogView({ dialog, onGone }: { dialog: DialogState; onGone: () => voi
           <View style={{ height: 1, backgroundColor: colors.border, marginHorizontal: 12, marginBottom: 6 }} />
           {actions.map((b) => (
             <Pressable key={b.text} onPress={() => close(b)}
-              style={({ pressed }) => ({ minHeight: 52, paddingHorizontal: 12, justifyContent: 'center', borderRadius: colors.retro ? 0 : 14, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' })}>
+              style={({ pressed }) => ({ minHeight: 52, paddingHorizontal: 12, justifyContent: 'center', borderRadius: colors.retro ? 0 : 6, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' })}>
               <Text style={{ color: b.style === 'destructive' ? colors.danger : colors.text, fontSize: 16, fontWeight: '500' }}>{b.text}</Text>
             </Pressable>
           ))}
@@ -75,13 +75,13 @@ function DialogView({ dialog, onGone }: { dialog: DialogState; onGone: () => voi
       <Animated.View style={[{ flex: 1, backgroundColor: '#000b' }, fadeStyle(v)]}>
         <Pressable style={{ flex: 1, justifyContent: 'center', padding: 24 }} onPress={() => close(cancel)}>
           <Animated.View style={popStyle(v)}>
-            <Pressable style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, padding: 20, gap: 10, borderWidth: 1, borderColor: colors.border }}>
+            <Pressable style={{ backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, padding: 20, gap: 10, borderWidth: 1, borderColor: colors.border }}>
               <Text style={{ color: colors.text, fontSize: 18, fontWeight: colors.mf ? '700' : '800' }}>{dialog.title}</Text>
               {dialog.message ? <Text style={{ color: colors.textDim, fontSize: 15, lineHeight: 21 }}>{dialog.message}</Text> : null}
               <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
                 {row.map((b) => (
                   <Pressable key={b.text} onPress={() => close(b)}
-                    style={{ flexShrink: 1, paddingHorizontal: row.length > 2 ? 12 : 16, paddingVertical: 10, borderRadius: colors.retro ? 0 : colors.mf ? 999 : 12, alignItems: 'center',
+                    style={{ flexShrink: 1, paddingHorizontal: row.length > 2 ? 12 : 16, paddingVertical: 10, borderRadius: colors.retro ? 0 : colors.mf ? 6 : 12, alignItems: 'center',
                       backgroundColor: b.style === 'cancel' ? colors.surfaceAlt : b.style === 'destructive' ? colors.danger : colors.accent }}>
                     <Text numberOfLines={1} style={{ fontWeight: '700', color: b.style === 'cancel' ? colors.textDim : colors.onAccent }}>{b.text}</Text>
                   </Pressable>

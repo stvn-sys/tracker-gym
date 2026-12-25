@@ -45,7 +45,7 @@ export function Sheet({ visible, title, crumb, onBack, onClose, onClosed, childr
       </Animated.View>
       <Animated.View style={{
         position: 'absolute', left: 0, right: 0, top: insets.top + 28, bottom: 0, paddingBottom: keyboard,
-        backgroundColor: colors.bg, borderTopLeftRadius: colors.retro ? 0 : 24, borderTopRightRadius: colors.retro ? 0 : 24,
+        backgroundColor: colors.bg, borderTopLeftRadius: colors.retro ? 0 : 6, borderTopRightRadius: colors.retro ? 0 : 6,
         borderWidth: 1, borderBottomWidth: 0, borderColor: colors.border, overflow: 'hidden',
         transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
       }}>

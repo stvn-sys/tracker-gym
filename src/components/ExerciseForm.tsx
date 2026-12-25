@@ -327,7 +327,7 @@ export function ExerciseForm({ id, initialName = '', initialEquipment = null, on
       {(eq === 'machine' || eq === 'cable' || eq === 'smith') && (
         <>
           <SectionTitle>{stationWord}</SectionTitle>
-          <Pressable onPress={() => setPicking(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 14, paddingHorizontal: 16, paddingVertical: 14 }}>
+          <Pressable onPress={() => setPicking(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, paddingHorizontal: 16, paddingVertical: 14 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 17, fontWeight: '600' }} numberOfLines={1}>{station ? station.name : 'None'}</Text>
               <Text style={{ color: colors.textDim, fontSize: 13 }} numberOfLines={1}>

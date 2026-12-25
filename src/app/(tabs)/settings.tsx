@@ -60,7 +60,7 @@ export default function Settings() {
       </View>
 
       {!q && (
-        <Pressable onPress={() => open('profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, padding: 14 }}>
+        <Pressable onPress={() => open('profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, padding: 14 }}>
           <View style={{ width: 56, height: 56, borderRadius: colors.retro ? 0 : 28, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="person" size={30} color={colors.accent} />
           </View>

@@ -61,17 +61,18 @@ export function applyTheme(theme: ThemeName, accent: Accent, retro?: { bg: strin
   fonts.semibold = undefined;
   colors.mf = false;
   if (theme === 'mf') {
-    // Black background, dark grey cards, white text, teal accent and green for completed things.
+    // Flat dark grey: page, slightly lighter cards, darker input cells, one accent (Settings › Look), green for logged sets.
     Object.assign(colors, {
-      bg: '#000000', surface: '#141416', surfaceAlt: '#222225', border: '#2C2C30',
-      text: '#FFFFFF', textDim: '#8C8C93', accent: '#2CC5B5', accentDim: '#0F3A36',
-      danger: '#FF5A52', success: '#34C77B', onAccent: '#00110F', retro: false, mf: true, radius: 18,
+      bg: '#1C1C1F', surface: '#28282C', surfaceAlt: '#161618', border: '#38383D',
+      text: '#F2F2F3', textDim: '#9B9BA1', accent: ACCENTS[accent] ?? ACCENTS.blue, accentDim: '',
+      danger: '#FF5A52', success: '#2FBF71', onAccent: '#FFFFFF', retro: false, mf: true, radius: 6,
     });
     fonts.body = 'Inter_400Regular';
     fonts.medium = 'Inter_500Medium';
     fonts.semibold = 'Inter_600SemiBold';
     fonts.bold = 'Inter_700Bold';
     fonts.pixel = undefined;
+    colors.accentDim = mixHex(colors.accent, colors.surface, 0.7);
     return;
   }
   if (theme === 'retro') {

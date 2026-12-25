@@ -2,6 +2,8 @@
 
 ## Open (next version)
 
+## Done in Kinetic 2.16.0
+
 - Restyle the whole app after the user's reference screenshots (style only, no copying of names, logos or artwork):
   - Flat, calm, dark grey surfaces (header and cards slightly lighter than the page), no rounded "pill" look: small corner radius (4–6), thin divider lines between rows instead of floating boxes.
   - Typography: clear hierarchy, bold title, small grey uppercase overline labels (e.g. muscle group, "WEIGHT", "REPS", "LOG"), regular-weight list titles; less shouting uppercase on everything.

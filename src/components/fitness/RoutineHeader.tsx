@@ -26,7 +26,7 @@ export function NamePrompt({ title, initial, placeholder, onSubmit, onClose, num
       <Animated.View style={[{ flex: 1, backgroundColor: '#000a' }, fadeStyle(a)]}>
         <Pressable style={{ flex: 1 }} onPress={close} />
       </Animated.View>
-      <Animated.View style={[{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 22, borderTopRightRadius: colors.retro ? 0 : 22, padding: 16, paddingBottom: 28, gap: 12, marginBottom: keyboard }, slideUpStyle(a, 400)]}>
+      <Animated.View style={[{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 6, borderTopRightRadius: colors.retro ? 0 : 6, padding: 16, paddingBottom: 28, gap: 12, marginBottom: keyboard }, slideUpStyle(a, 400)]}>
         <Text style={[styles.section, { marginTop: 0 }]}>{title}</Text>
         <TextInput value={v} onChangeText={setV} autoFocus selectTextOnFocus placeholder={placeholder} placeholderTextColor={colors.textDim}
           onSubmitEditing={done} style={inputStyle} keyboardType={numeric ? 'decimal-pad' : 'default'} />
@@ -80,7 +80,7 @@ export function RoutineHeader({ g, schedule, onChanged, onImport, onDeleted }: {
         <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 30, fontWeight: '700', letterSpacing: colors.retro ? 0 : -0.6 }} numberOfLines={1}>Workout</Text>
       </Pressable>
       <Pressable accessibilityLabel="Workout options" onPress={menu} hitSlop={4}
-        style={{ width: 44, height: 44, borderRadius: colors.retro ? 0 : 22, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+        style={{ width: 44, height: 44, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="more" size={20} color={colors.text} />
       </Pressable>
     </View>

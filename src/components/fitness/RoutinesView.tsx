@@ -42,7 +42,7 @@ export function RoutinesView() {
     return (
       <Modal visible={importing != null} transparent animationType="slide" onRequestClose={() => setImporting(null)}>
         <Pressable style={{ flex: 1, backgroundColor: '#000a' }} onPress={() => setImporting(null)} />
-        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 20, borderTopRightRadius: colors.retro ? 0 : 20, padding: 16, gap: 10, marginBottom: keyboard }}>
+        <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 6, borderTopRightRadius: colors.retro ? 0 : 6, padding: 16, gap: 10, marginBottom: keyboard }}>
           <Text style={[styles.section, { marginTop: 0 }]}>Import workouts</Text>
           <Text style={styles.dim}>Paste the code someone shared with you (it starts with KINETIC-ROUTINE:).</Text>
           <TextInput value={importing ?? ''} onChangeText={setImporting} multiline placeholder="Paste here" placeholderTextColor={colors.textDim}

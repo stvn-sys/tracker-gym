@@ -37,7 +37,7 @@ export function MiniWorkoutBar() {
 
   return (
     <Pressable onPress={() => openWorkout(w.id)}
-      style={{ marginHorizontal: 8, marginTop: 6, marginBottom: 2, borderRadius: colors.retro ? 0 : 14, backgroundColor: colors.surface, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
+      style={{ marginHorizontal: 8, marginTop: 6, marginBottom: 2, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.surface, overflow: 'hidden', borderWidth: 1, borderColor: colors.border }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9 }}>
         <View style={{ width: 8, height: 8, borderRadius: colors.retro ? 0 : 4, backgroundColor: colors.success }} />
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -49,7 +49,7 @@ export function MiniWorkoutBar() {
           </Text>
         </View>
         {restLeft > 0 ? (
-          <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.accentDim }}>
+          <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.accentDim }}>
             <Text style={{ color: colors.accent, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
               Rest {Math.floor(restLeft / 60)}:{String(restLeft % 60).padStart(2, '0')}
             </Text>

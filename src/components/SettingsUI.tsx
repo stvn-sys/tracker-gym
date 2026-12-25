@@ -12,7 +12,7 @@ export function Group({ children, title, footer }: { children: ReactNode; title?
       {title && <Text style={{ color: colors.textDim, fontSize: 13, fontWeight: '600', marginLeft: 16, letterSpacing: 0.4 }}>{title.toUpperCase()}</Text>}
       <View style={colors.retro
         ? { backgroundColor: colors.bg, borderWidth: 2, borderColor: colors.text, overflow: 'hidden' }
-        : { backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, overflow: 'hidden' }}>
+        : { backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, overflow: 'hidden' }}>
         {items.map((c, i) => (
           <View key={i}>
             {i > 0 && <View style={colors.retro

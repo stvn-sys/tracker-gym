@@ -60,17 +60,17 @@ function IconTabBar({ state, descriptors }: BottomTabBarProps) {
       <Pressable key={r.key} hitSlop={6} onPress={() => { if (!on) router.navigate(r.name === 'index' ? '/' : (`/${r.name}` as '/')); }}
         style={{ flex: 1, alignItems: 'center', gap: 4 }}>
         {o.tabBarIcon?.({ focused: on, color: c, size: 24 })}
-        <Text style={{ textTransform: 'uppercase', color: c, fontSize: 11, fontWeight: on ? '600' : '500' }}>{String(o.title ?? r.name)}</Text>
+        <Text style={{ color: c, fontSize: 11, fontWeight: on ? '600' : '500' }}>{String(o.title ?? r.name)}</Text>
       </Pressable>
     );
   });
   const mid = Math.ceil(items.length / 2);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: insets.bottom + 10, borderTopWidth: 1, borderTopColor: colors.surface }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: insets.bottom + 10, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.mf ? colors.surface : undefined }}>
       {items.slice(0, mid)}
       <View style={{ flex: 1, alignItems: 'center' }}>
         <Pressable accessibilityLabel="Start a workout" onPress={() => quickStart(db)}
-          style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginTop: -6 }}>
+          style={{ width: 48, height: 48, borderRadius: 8, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginTop: -6 }}>
           <Text style={{ color: colors.onAccent, fontSize: 30, lineHeight: 34, fontWeight: '500' }}>+</Text>
         </Pressable>
       </View>
@@ -94,11 +94,11 @@ export default function TabsLayout() {
       <Tabs
         tabBar={TabBarWithMiniBar}
         screenOptions={{
-          headerStyle: { backgroundColor: colors.bg },
+          headerStyle: { backgroundColor: colors.mf ? colors.surface : colors.bg },
           headerTintColor: colors.text,
-          headerTitleStyle: colors.mf ? { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6 } : fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 },
+          headerTitleStyle: colors.mf ? { fontFamily: fonts.bold, fontSize: 22, letterSpacing: 0 } : fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 },
           headerTitleAlign: 'left',
-          headerTitle: ({ children }) => <Text numberOfLines={1} style={[{ textTransform: 'uppercase', color: colors.text }, colors.mf ? { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6 } : fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 }]}>{children}</Text>,
+          headerTitle: ({ children }) => <Text numberOfLines={1} style={[{ textTransform: 'uppercase', color: colors.text }, colors.mf ? { fontFamily: fonts.bold, fontSize: 22, letterSpacing: 0 } : fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 }]}>{children}</Text>,
           headerShadowVisible: false,
           tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.surface },
           tabBarActiveTintColor: colors.accent,

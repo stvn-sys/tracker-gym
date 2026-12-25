@@ -44,7 +44,7 @@ export function StackLoader({ exercise, weightKg, setLabel, onChange, gymName }:
   const fit = weightKg == null ? { pinKg: null, minis: [] as number[], totalKg: 0, exact: true } : fitStack(weightKg, steps, m.miniPlatesKg);
   const total = (pin: number, minis: number[]) => r2(pin + minis.reduce((a, b) => a + b, 0));
   return (
-    <View style={{ borderWidth: colors.retro ? 2 : 0, borderColor: colors.text, backgroundColor: colors.retro ? colors.bg : colors.surface, borderRadius: colors.retro ? 0 : 16, padding: 12, gap: 10, marginTop: 4 }}>
+    <View style={{ borderWidth: colors.retro ? 2 : 0, borderColor: colors.text, backgroundColor: colors.retro ? colors.bg : colors.surface, borderRadius: colors.retro ? 0 : 6, padding: 12, gap: 10, marginTop: 4 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Text style={{ color: colors.textDim, fontSize: 12, letterSpacing: 0.5 }}>STACK · {setLabel.toUpperCase()}</Text>
         <Text style={{ color: colors.text, fontSize: 22, fontWeight: '900' }}>{weightKg == null ? '–' : r2(toDisplay(fit.totalKg, m.unit))} <Text style={{ fontSize: 13, color: colors.textDim }}>{u}</Text></Text>

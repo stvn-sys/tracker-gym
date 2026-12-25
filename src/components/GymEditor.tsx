@@ -81,7 +81,7 @@ function AddRow({ placeholder, onAdd, numeric, unit }: { placeholder: string; on
       <TextInput value={v} onChangeText={setV} onSubmitEditing={add} placeholder={placeholder} placeholderTextColor={colors.textDim}
         keyboardType={numeric ? 'decimal-pad' : 'default'} style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 17, paddingVertical: 8 }} />
       {!!unit && <Text style={styles.dim}>{unit}</Text>}
-      <Pressable onPress={add} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.text }}>
+      <Pressable onPress={add} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.text }}>
         <Text style={{ textTransform: 'uppercase', color: colors.bg, fontWeight: '700' }}>Add</Text>
       </Pressable>
     </View>
@@ -385,7 +385,7 @@ function BarsList({ gym, push }: { gym: GymSetup; push: (r: Route) => void }) {
           <TextInput value={adding.name} onChangeText={(name) => setAdding((a) => ({ ...a, name }))} placeholder="Add a bar" placeholderTextColor={colors.textDim} style={[inp, { flex: 1, minWidth: 0 }]} />
           <TextInput value={adding.kg} onChangeText={(kg) => setAdding((a) => ({ ...a, kg }))} onSubmitEditing={add} keyboardType="decimal-pad" placeholder={u}
             placeholderTextColor={colors.textDim} style={[inp, { width: 56, textAlign: 'right' }]} />
-          <Pressable onPress={add} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.text }}>
+          <Pressable onPress={add} style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.text }}>
             <Text style={{ textTransform: 'uppercase', color: colors.bg, fontWeight: '700' }}>Add</Text>
           </Pressable>
         </View>
@@ -788,7 +788,7 @@ export function MachineStack({ gym, id }: { gym: GymSetup; id: string }) {
           const out: number[] = [];
           for (let w = a; w <= e + 1e-6 && out.length < 200; w = r2(w + st)) out.push(r2(w));
           put({ stackKg: out });
-        }} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.text }}>
+        }} style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.text }}>
           <Text style={{ textTransform: 'uppercase', color: colors.bg, fontWeight: '700' }}>Go</Text>
         </Pressable>
       </View>
