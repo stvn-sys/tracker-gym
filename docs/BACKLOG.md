@@ -2,6 +2,8 @@
 
 ## Open (next version)
 
+- More detailed neck muscles (replace the single "Neck" muscle, kept in a "Neck" group): Neck flexors (SCM / deep neck flexors), Neck extensors (splenius / upper neck extensors), Scalenes (side), Levator scapulae. Migration by exercise name: Neck Curl → flexors; Neck Extension → extensors (+ levator scapulae); Neck Side Crunch / lateral neck → scalenes (+ SCM). Existing custom groups get the new muscles in their Neck group (withNewMuscles).
+- Same for wrists/forearms: add Wrist deviators (radial/ulnar deviation) and Brachioradialis next to forearm flexors/extensors; Wrist Deviation → deviators.
 - Routine card on the Workout tab: the workout name disappears when many weekdays are set ("Sun + Mon + Tue + …" takes its place). Always show the name as the title; write the days compactly: "Every day" for all 7, ranges like "Mon–Fri", otherwise short "Sun · Wed · Fri", on one line under the name.
 
 ## Done in Kinetic 2.16.0
