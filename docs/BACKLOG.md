@@ -2,6 +2,8 @@
 
 ## Open (next version)
 
+- Routine card on the Workout tab: the workout name disappears when many weekdays are set ("Sun + Mon + Tue + …" takes its place). Always show the name as the title; write the days compactly: "Every day" for all 7, ranges like "Mon–Fri", otherwise short "Sun · Wed · Fri", on one line under the name.
+
 ## Done in Kinetic 2.16.0
 
 - Restyle the whole app after the user's reference screenshots (style only, no copying of names, logos or artwork):
