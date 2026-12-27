@@ -2,6 +2,22 @@
 
 ## Open (next version)
 
+### Fuel 1.3.0: new layout (reference screenshots), in Kinetic's colors and UI
+
+Layout and structure follow the user's screenshots; colors, corners, typography, buttons and tab bar come from Kinetic 2.17.0
+(flat dark grey, 6 px corners, thin dividers, one accent, green for reached goals). No emoji, illustrations, gems, streaks or "Pro".
+
+- Bring Fuel's theme and shared components (colors, ui, Dialog, tab bar) up to Kinetic 2.17.0.
+- Food tab: one scrolling day page with sections, each with a title and an accent link on the right:
+  - Summary (link: Details): arc gauge with kcal remaining in the middle, eaten left, goal right; carbs / protein / fat bars with "0 / 248 g" below.
+  - Meals: one card, a row per meal with a progress ring (line icon inside), name, "0 / 677 kcal" and a square + button; dividers between rows. Row opens the meal, + opens add food.
+  - Water: goal, big amount, row of tappable glasses (drawn shapes) to add water.
+  - Weight: goal weight, big current weight with - and +, "See progress" link to the Weight tab.
+- Day details page: Goal card (kcal and macro bars), Meals card with a meal switcher and that meal's bars, Nutrition facts, "Track food" button at the bottom.
+- Meal page: 2x2 block with kcal, carbs, protein, fat; bars against the meal's goal; logged foods; "Track now" button at the bottom.
+- Add food page: meal name as title, square option tiles with line icons (search, barcode, saved meals, manual), search field with accent outline, filters, list rows with name + portion, kcal and a + button; bottom bar with number of added items and "Done".
+- Goal per meal: split of the daily kcal and macros over the meals (default 30/40/25/5 %, editable in Settings).
+
 ## Done in Kinetic 2.17.0
 
 - More detailed neck muscles (replace the single "Neck" muscle, kept in a "Neck" group): Neck flexors (SCM / deep neck flexors), Neck extensors (splenius / upper neck extensors), Scalenes (side), Levator scapulae. Migration by exercise name: Neck Curl → flexors; Neck Extension → extensors (+ levator scapulae); Neck Side Crunch / lateral neck → scalenes (+ SCM). Existing custom groups get the new muscles in their Neck group (withNewMuscles).
