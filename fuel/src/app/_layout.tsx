@@ -29,7 +29,7 @@ function ThemedApp() {
       {!prefs.onboarded ? <Onboarding /> : (
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.bg },
+          headerStyle: { backgroundColor: colors.mf ? colors.surface : colors.bg },
           headerTintColor: colors.text,
           headerShadowVisible: false,
           headerTitleStyle: fonts.bold ? { fontFamily: fonts.bold } : { fontWeight: '700' },

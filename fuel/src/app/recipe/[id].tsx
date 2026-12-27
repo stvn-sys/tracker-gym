@@ -66,7 +66,7 @@ export default function RecipeEditor() {
             <Text style={styles.dim}>{line(ing)}</Text>
           </View>
           <Pressable onPress={() => setIngredients((l) => l.filter((_, j) => j !== i))} hitSlop={8}
-            style={{ width: 34, height: 34, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 34, height: 34, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ color: colors.danger, fontWeight: '800' }}>✕</Text>
           </Pressable>
         </Card>

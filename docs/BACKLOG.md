@@ -2,7 +2,9 @@
 
 ## Open (next version)
 
-### Fuel 1.3.0: new layout (reference screenshots), in Kinetic's colors and UI
+## Done in Fuel 1.3.0
+
+New layout after the user's reference screenshots, in Kinetic's colors and UI.
 
 Layout and structure follow the user's screenshots; colors, corners, typography, buttons and tab bar come from Kinetic 2.17.0
 (flat dark grey, 6 px corners, thin dividers, one accent, green for reached goals). No emoji, illustrations, gems, streaks or "Pro".

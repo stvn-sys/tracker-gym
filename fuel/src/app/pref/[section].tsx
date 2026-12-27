@@ -15,7 +15,8 @@ import { Button, inputStyle, styles } from '../../components/ui';
 import { APP_VERSION } from '../../data/appInfo';
 import { runAutoMacros } from '../../repo/autoMacros';
 import { exportAll, importAll, importFromKinetic, resetAll } from '../../repo/backup';
-import { DEFAULT_GOALS, getGoals, setGoals, type Goals } from '../../repo/kv';
+import { DEFAULT_GOALS, getGoals, getMealSplit, setGoals, setMealSplit, type Goals } from '../../repo/kv';
+import { DEFAULT_SPLIT, mealGoal, MEAL_LABEL, MEALS, type MealSplit } from '../../domain/meals';
 import { latestBodyweightKg, logBodyweight } from '../../repo/bodyweight';
 import { formatBodyweight, fromDisplay } from '../../domain/units';
 import { ACCENTS, colors, isHex, RETRO_PRESETS, type Accent } from '../../theme/colors';
@@ -210,7 +211,32 @@ function GoalsSection() {
         </FieldRow>
       ))}
     </Group>
+    <MealSplitGroup goals={goals} />
     </>
+  );
+}
+
+/** Share of the day goal per meal; used for the meal rings and bars. */
+function MealSplitGroup({ goals }: { goals: Goals }) {
+  const db = useSQLiteContext();
+  const { bump } = useDataVersion();
+  const [split, setSplit] = useState<MealSplit>(DEFAULT_SPLIT);
+  useEffect(() => { getMealSplit(db).then(setSplit); }, [db]);
+  const sum = MEALS.reduce((a, m) => a + split[m], 0);
+  return (
+    <Group title="Goal per meal (%)" footer={`${MEALS.map((m) => `${MEAL_LABEL[m]} ${Math.round(mealGoal(goals, split, m).calories)}`).join(' · ')} kcal.${sum === 100 ? '' : ` This adds up to ${sum}%, so the shares are scaled to fit your day goal.`}`}>
+      {MEALS.map((m) => (
+        <FieldRow key={m} label={MEAL_LABEL[m]}>
+          <CommitInput key={`${m}-${split[m]}`} initial={String(split[m])} keyboardType="number-pad" style={smallInput}
+            onCommit={(t) => {
+              const v = parseFloat(t.replace(',', '.'));
+              const next = { ...split, [m]: Number.isFinite(v) && v >= 0 ? v : split[m] };
+              setSplit(next);
+              setMealSplit(db, next).then(bump);
+            }} />
+        </FieldRow>
+      ))}
+    </Group>
   );
 }
 
@@ -263,7 +289,7 @@ function LookSection() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
               {(Object.keys(ACCENTS) as Accent[]).map((a) => (
                 <Pressable key={a} onPress={() => setPrefs({ accent: a })} accessibilityLabel={a}
-                  style={{ width: 40, height: 40, borderRadius: colors.retro ? 0 : 20, backgroundColor: ACCENTS[a], borderWidth: prefs.accent === a ? 3 : 0, borderColor: colors.text }} />
+                  style={{ width: 40, height: 40, borderRadius: colors.retro ? 0 : 6, backgroundColor: ACCENTS[a], borderWidth: prefs.accent === a ? 3 : 0, borderColor: colors.text }} />
               ))}
             </View>
           </View>

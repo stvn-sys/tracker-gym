@@ -61,17 +61,18 @@ export function applyTheme(theme: ThemeName, accent: Accent, retro?: { bg: strin
   fonts.semibold = undefined;
   colors.mf = false;
   if (theme === 'mf') {
-    // Near-monochrome: black background, white text, white primary buttons with black text.
+    // Flat dark grey: page, slightly lighter cards, darker input cells, one accent (Settings › Look), green for logged sets.
     Object.assign(colors, {
-      bg: '#000000', surface: '#121214', surfaceAlt: '#1E1E21', border: '#2A2A2E',
-      text: '#FFFFFF', textDim: '#8C8C93', accent: '#FFFFFF', accentDim: '#2C2C30',
-      danger: '#FF5A52', success: '#FFFFFF', onAccent: '#000000', retro: false, mf: true, radius: 18,
+      bg: '#1C1C1F', surface: '#28282C', surfaceAlt: '#161618', border: '#38383D',
+      text: '#F2F2F3', textDim: '#9B9BA1', accent: ACCENTS[accent] ?? ACCENTS.blue, accentDim: '',
+      danger: '#FF5A52', success: '#2FBF71', onAccent: '#FFFFFF', retro: false, mf: true, radius: 6,
     });
     fonts.body = 'Inter_400Regular';
     fonts.medium = 'Inter_500Medium';
     fonts.semibold = 'Inter_600SemiBold';
     fonts.bold = 'Inter_700Bold';
     fonts.pixel = undefined;
+    colors.accentDim = mixHex(colors.accent, colors.surface, 0.7);
     return;
   }
   if (theme === 'retro') {
@@ -95,7 +96,7 @@ export function applyTheme(theme: ThemeName, accent: Accent, retro?: { bg: strin
   colors.accent = ACCENTS[accent] ?? ACCENTS.blue;
   colors.accentDim = mixHex(colors.accent, colors.bg, 0.72);
   // Positive states (calories left, resume, completed sets, goal reached) follow the accent too.
-  colors.success = colors.accent;
+  colors.success = '#34C77B';
   colors.onAccent = '#06121F';
   colors.retro = false;
   colors.radius = 14;

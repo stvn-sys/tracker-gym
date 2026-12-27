@@ -33,7 +33,7 @@ export function WidgetCard({ title, action, onAction, onPress, children }: { tit
         <Text style={{ color: colors.textDim, fontWeight: '700', letterSpacing: 0.5, fontSize: 13 }}>{title.toUpperCase()}</Text>
         {action && (
           <Pressable onPress={onAction} hitSlop={10}
-            style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: colors.retro ? 0 : 999, backgroundColor: colors.accentDim }}>
+            style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.accentDim }}>
             <Text style={{ color: colors.accent, fontWeight: '800' }}>{action}</Text>
           </Pressable>
         )}

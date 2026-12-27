@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { newId, now } from '../domain/ids';
-import { sumMacros, type Macros } from '../domain/meals';
+import { sumMacros, type Macros, type Meal } from '../domain/meals';
+import { addFood } from './food';
 
 export interface Ingredient extends Macros { name: string }
 export interface Recipe { id: string; name: string; servings: number; ingredients: Ingredient[] }
@@ -37,6 +38,12 @@ export async function saveRecipe(db: SQLiteDatabase, id: string | null, r: Recip
   await db.runAsync('INSERT INTO recipes (id, name, servings, ingredients, updated_at) VALUES (?, ?, ?, ?, ?)',
     nid, r.name.trim(), r.servings, JSON.stringify(r.ingredients), t);
   return nid;
+}
+
+/** Logs one serving, ingredient by ingredient. */
+export async function logServing(db: SQLiteDatabase, r: Recipe, date: string, meal: Meal) {
+  const k = 1 / (r.servings > 0 ? r.servings : 1);
+  for (const i of r.ingredients) await addFood(db, date, meal, { name: i.name, calories: i.calories * k, proteinG: i.proteinG * k, fatG: i.fatG * k, carbsG: i.carbsG * k });
 }
 
 export async function deleteRecipe(db: SQLiteDatabase, id: string) {

@@ -36,7 +36,7 @@ export function SubTabRow({ route }: { route: string }) {
           const on = s === current;
           return (
             <Pressable key={s} onPress={() => set(route, s)}
-              style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: colors.retro ? 0 : 999, backgroundColor: on ? colors.accent : colors.surfaceAlt }}>
+              style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: colors.retro ? 0 : 6, backgroundColor: on ? colors.accent : colors.surfaceAlt }}>
               <Text style={{ color: on ? colors.onAccent : colors.text, fontWeight: '700', fontSize: 13 }}>{s}</Text>
             </Pressable>
           );

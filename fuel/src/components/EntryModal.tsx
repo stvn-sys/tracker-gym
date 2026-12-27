@@ -38,7 +38,7 @@ function EntryForm({ title, fields, onSave, onClose, children }: Props) {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: '#000a' }} onPress={onClose} />
-      <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 20, borderTopRightRadius: colors.retro ? 0 : 20, padding: 16, gap: 12, maxHeight: '85%', marginBottom: keyboard }}>
+      <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: colors.retro ? 0 : 6, borderTopRightRadius: colors.retro ? 0 : 6, padding: 16, gap: 12, maxHeight: '85%', marginBottom: keyboard }}>
         <Text style={[styles.section, { marginTop: 0 }]}>{title}</Text>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 10 }}>
           {children}

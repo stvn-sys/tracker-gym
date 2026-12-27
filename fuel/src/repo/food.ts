@@ -45,6 +45,19 @@ export async function recentFoods(db: SQLiteDatabase, limit = 12): Promise<FoodI
   return rows.map(map).map(({ name, calories, proteinG, fatG, carbsG }) => ({ name, calories, proteinG, fatG, carbsG }));
 }
 
+/** Foods you log most often (latest version of each name). */
+export async function frequentFoods(db: SQLiteDatabase, limit = 30): Promise<FoodInput[]> {
+  const rows = await db.getAllAsync<Row>(
+    `SELECT f.* FROM food_entries f
+     JOIN (SELECT name, COUNT(*) AS n, MAX(logged_at) AS last FROM food_entries
+           WHERE deleted_at IS NULL AND name != 'Quick add' GROUP BY name) c
+       ON c.name = f.name AND c.last = f.logged_at
+     WHERE f.deleted_at IS NULL GROUP BY f.name ORDER BY c.n DESC, c.last DESC LIMIT ?`,
+    limit,
+  );
+  return rows.map(map).map(({ name, calories, proteinG, fatG, carbsG }) => ({ name, calories, proteinG, fatG, carbsG }));
+}
+
 /** Copies a day's food (or one meal of it) to another day, with fresh ids. */
 export async function copyFood(db: SQLiteDatabase, from: string, to: string, meal?: Meal, toMeal?: Meal) {
   const items = (await foodForDate(db, from)).filter((f) => !meal || f.meal === meal);

@@ -12,7 +12,7 @@ export function Group({ children, title, footer }: { children: ReactNode; title?
       {title && <Text style={{ color: colors.textDim, fontSize: 13, fontWeight: '600', marginLeft: 16, letterSpacing: 0.4 }}>{title.toUpperCase()}</Text>}
       <View style={colors.retro
         ? { backgroundColor: colors.bg, borderWidth: 2, borderColor: colors.text, overflow: 'hidden' }
-        : { backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 18, overflow: 'hidden' }}>
+        : { backgroundColor: colors.surface, borderRadius: colors.retro ? 0 : 6, overflow: 'hidden' }}>
         {items.map((c, i) => (
           <View key={i}>
             {i > 0 && <View style={colors.retro
@@ -40,7 +40,7 @@ export function NavRow({ icon, tile, label, value, onPress }: { icon?: IconName;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: pressed ? colors.surfaceAlt : 'transparent' })}>
       {icon && <IconTile name={icon} color={colors.accent} />}
-      <Text style={{ color: colors.text, fontSize: 17, flexShrink: 0 }} numberOfLines={1}>{label}</Text>
+      <Text style={{ textTransform: 'uppercase', color: colors.text, fontSize: 17, flexShrink: 0 }} numberOfLines={1}>{label}</Text>
       <Text style={{ color: colors.textDim, fontSize: 15, flex: 1, textAlign: 'right' }} numberOfLines={1}>{value ?? ''}</Text>
       <Icon name="chevron" size={18} color={colors.textDim} />
     </Pressable>
@@ -72,7 +72,7 @@ export function ChoiceRow<T extends string | number>({ label, options, value, on
 
 export function Segmented<T extends string | number>({ options, value, onChange }: { options: { label: string; value: T }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <View style={{ flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: colors.retro ? 0 : 10, padding: 3 }}>
+    <View style={{ flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: colors.retro ? 0 : 6, padding: 3 }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -106,7 +106,7 @@ export function TimeRow({ label, hour, minute, onChange }: { label: string; hour
 
 export function Step({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} hitSlop={6} style={{ width: 34, height: 34, borderRadius: colors.retro ? 0 : 10, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable onPress={onPress} hitSlop={6} style={{ width: 34, height: 34, borderRadius: colors.retro ? 0 : 6, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );

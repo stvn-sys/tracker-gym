@@ -6,7 +6,8 @@ import { Icon, type IconName } from '../../components/Icon';
 import { BottomTabBar, Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { SubTabProvider, SubTabRow } from '../../components/SubTabs';
 import { colors, fonts } from '../../theme/colors';
-import { requestQuickAdd } from '../../components/quickAdd';
+import { foodDay } from '../../components/foodDay';
+import { localDate, mealForTime } from '../../domain/meals';
 
 function icon(name: IconName) {
   const TabIcon = ({ color }: { color: ColorValue }) => <Icon name={name} size={24} color={String(color)} />;
@@ -41,14 +42,11 @@ function IconTabBar({ state, descriptors }: BottomTabBarProps) {
   });
   const mid = Math.ceil(items.length / 2);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: insets.bottom + 10, borderTopWidth: 1, borderTopColor: colors.surface }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: insets.bottom + 10, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.mf ? colors.surface : undefined }}>
       {items.slice(0, mid)}
       <View style={{ flex: 1, alignItems: 'center' }}>
-        <Pressable accessibilityLabel="Add food" onPress={() => {
-          if (state.routes[state.index].name !== 'index') router.navigate('/');
-          // Let the Food tab come to the front before its Meals card opens search.
-          setTimeout(requestQuickAdd, 50);
-        }} style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginTop: -6 }}>
+        <Pressable accessibilityLabel="Add food" onPress={() => router.push({ pathname: '/add/[meal]', params: { meal: mealForTime(), date: foodDay.date ?? localDate() } })}
+          style={{ width: 48, height: 48, borderRadius: 8, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', marginTop: -6 }}>
           <Text style={{ color: colors.onAccent, fontSize: 30, lineHeight: 34, fontWeight: '500' }}>+</Text>
         </Pressable>
       </View>
@@ -82,10 +80,11 @@ export default function TabsLayout() {
       <Tabs
         tabBar={TabBarWithSubTabs}
         screenOptions={{
-          headerStyle: { backgroundColor: colors.bg },
+          headerStyle: { backgroundColor: colors.mf ? colors.surface : colors.bg },
           headerTintColor: colors.text,
-          headerTitleStyle: colors.mf ? { fontFamily: fonts.bold, fontSize: 30, letterSpacing: -0.6 } : fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 },
+          headerTitleStyle: colors.mf ? { fontFamily: fonts.bold, fontSize: 22, letterSpacing: 0 } : fonts.bold ? { fontFamily: fonts.bold, fontSize: 28 } : { fontWeight: '800', fontSize: 30, letterSpacing: -0.5 },
           headerTitleAlign: 'left',
+          headerTitle: ({ children }) => <Text numberOfLines={1} style={{ textTransform: 'uppercase', color: colors.text, fontFamily: fonts.bold, fontSize: 22 }}>{children}</Text>,
           headerShadowVisible: false,
           tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.surface },
           tabBarActiveTintColor: colors.accent,

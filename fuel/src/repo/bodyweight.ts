@@ -25,6 +25,14 @@ export async function latestBodyweightKg(db: SQLiteDatabase): Promise<number | n
   return r?.weight_kg ?? null;
 }
 
+/** Latest weight on or before a day. */
+export async function bodyweightOn(db: SQLiteDatabase, date: string): Promise<number | null> {
+  const r = await db.getFirstAsync<{ weight_kg: number }>(
+    'SELECT weight_kg FROM bodyweight_logs WHERE deleted_at IS NULL AND date <= ? ORDER BY date DESC LIMIT 1', date,
+  );
+  return r?.weight_kg ?? null;
+}
+
 /** One entry per day; logging again the same day overwrites it. */
 export async function logBodyweight(db: SQLiteDatabase, weightKg: number, date = localDate()) {
   await db.runAsync(

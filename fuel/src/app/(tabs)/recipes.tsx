@@ -10,7 +10,7 @@ export default function Recipes() {
   const [today] = useState(() => localDate());
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: 40 }]}>
-      <Text style={styles.dim}>Save a meal from its ⋯ menu on the Food tab, or build a recipe once and log it whenever you eat it.</Text>
+      <Text style={styles.dim}>Open a meal on the Food tab and choose ⋯ › Save as meal, or build a recipe once and log it whenever you eat it.</Text>
       <RecipesView date={today} />
     </ScrollView>
   );
