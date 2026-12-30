@@ -2,6 +2,10 @@
 
 ## Open (next version)
 
+### Kinetic
+
+- Adding an exercise to a workout starts it with 1 set instead of 3.
+
 ## Done in Fuel 1.3.0
 
 New layout after the user's reference screenshots, in Kinetic's colors and UI.
