@@ -611,7 +611,7 @@ export default function ActiveWorkout() {
         onPick={async (ex) => {
           if (picker?.kind === 'swap' && picker.we) await swapExercise(db, picker.we, ex.id);
           else {
-            await addExerciseToWorkout(db, w.id, ex.id, 3, null, prefs.prefill);
+            await addExerciseToWorkout(db, w.id, ex.id, 1, null, prefs.prefill);
             setPage(pages.length);
           }
           setPicker(null);

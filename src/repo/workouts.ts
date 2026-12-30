@@ -117,7 +117,7 @@ async function prefillSets(db: SQLiteDatabase, weId: string, exerciseId: string,
 }
 
 export async function addExerciseToWorkout(
-  db: SQLiteDatabase, workoutId: string, exerciseId: string, targetSets = 3, targetReps: number | null = null, usePrevious = true,
+  db: SQLiteDatabase, workoutId: string, exerciseId: string, targetSets = 1, targetReps: number | null = null, usePrevious = true,
   targets: ExerciseTargets | null = null,
 ) {
   const pos = await db.getFirstAsync<{ n: number }>(

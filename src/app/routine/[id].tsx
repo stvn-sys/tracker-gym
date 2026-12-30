@@ -231,7 +231,7 @@ export default function WorkoutEditor() {
             setItems((l) => l.map((x) => (x.key === swapKey ? { ...x, exerciseId: ex.id } : x)));
             setSwapKey(null);
           } else {
-            setItems((l) => [...l, { key: `${ex.id}-${Date.now()}`, exerciseId: ex.id, targetSets: 3, targetReps: ex.repMin ?? 8, targetRepsMax: ex.repMax ?? 12, supersetId: null }]);
+            setItems((l) => [...l, { key: `${ex.id}-${Date.now()}`, exerciseId: ex.id, targetSets: 1, targetReps: ex.repMin ?? 8, targetRepsMax: ex.repMax ?? 12, supersetId: null }]);
           }
           setPicking(false);
         }}
