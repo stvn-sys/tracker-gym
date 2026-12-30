@@ -4,7 +4,7 @@
 
 ### Kinetic
 
-- Adding an exercise to a workout starts it with 1 set instead of 3.
+- Adding an exercise starts it with 1 set instead of 3, both in the workout editor (`src/app/routine/[id].tsx`) and during a workout (`addExercise` default in `src/repo/workouts.ts`). Existing workouts keep their sets.
 
 ## Done in Fuel 1.3.0
 
